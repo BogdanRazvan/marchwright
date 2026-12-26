@@ -58,12 +58,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 7000, // health
+    maxHp: 6654, // health
     armor: 38, // reduces physical damage (basic attacks, bleed)
     magicResist: 34, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 240, // degrees per second
-    attackDamage: 80, // per basic attack
+    attackDamage: 76, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 0, // its skills run on timers
@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'kings_offering',
       name: 'Offering',
       description:
-        'Kills his weakest summon, or an ally under {0.0.belowPct}% health. The most hurt of him and his allies gets a [shield:shield of {0.0.shieldPct}% of its max health] for [time:{0.0.durationSec}s].',
+        "Kills his weakest summon, or an ally under {0.0.belowPct}% health. He or his most hurt ally gets a [shield:shield of {0.0.shieldPct}% of its victim's max HP] for [time:{0.0.durationSec}s].",
       everySec: 8,
       steps: [
         {

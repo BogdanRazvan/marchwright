@@ -87,11 +87,11 @@ export default defineCharacter({
       id: 'bone_ward_bone_bishop',
       name: 'Bone Ward',
       description:
-        'Gives himself and allies next to him a [shield:shield of {0.0}] for [time:{0.0.durationSec}s].',
+        'Clads himself and allies next to him in bone, which [shield:blocks the next {0.0} basic attacks] on each.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
-          effects: [{ type: 'shield', amount: { flat: 350 }, durationSec: 4 }],
+          effects: [{ type: 'block', attacks: 2 }],
         },
       ],
     },
@@ -100,7 +100,7 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        'Every {0.intervalSec}s, kills your weakest summon ([dmg:{0.0.0.burst.damage} damage] around it) or an ally under {0.0.0.belowPct}% health: a [shield:{0.0.0.shieldPct}% of its health shield] for the most hurt ally.',
+        "Every {0.intervalSec}s, kills your weakest summon ([dmg:{0.0.0.burst.damage}] around it) or ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max HP].",
       triggers: [
         {
           trigger: 'onInterval',
@@ -112,9 +112,9 @@ export default defineCharacter({
                 {
                   type: 'offering',
                   belowPct: 25,
-                  shieldPct: 40,
+                  shieldPct: 35,
                   durationSec: 4,
-                  burst: { damage: 120, radius: 1 },
+                  burst: { damage: 100, radius: 1 },
                 },
               ],
             },

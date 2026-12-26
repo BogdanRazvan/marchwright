@@ -180,6 +180,8 @@ export interface PassiveDef {
     readonly sec: number;
     readonly hpPct: number;
     readonly look: 'pile' | 'phylactery';
+    /** Each unit that dies while it is down, friend or foe, brings it back this much sooner (the Necromancer). */
+    readonly soonerSec?: number;
     /** Each second it is down, enemies next to it get this ailment (spec 0166, the Ghast). */
     readonly rot?: Extract<Effect, { type: 'ailment' }>;
     /** Enemies that hit it join its chain (spec 0166, the Archlich). */
@@ -310,9 +312,10 @@ export interface TraitThreshold {
   };
   /**
    * A cannon for the team (spec 0112): `unit`, a summon placed before the battle. Each cast by one of the
-   * trait's units takes `reloadSec` off its wait for the next shot.
+   * trait's units takes `reloadSec` off its wait for the next shot. It has `starPct` % more health and attack
+   * damage, by the most stars any of the trait's units on the board has.
    */
-  readonly cannon?: { readonly unit: UnitId; readonly reloadSec?: number };
+  readonly cannon?: { readonly unit: UnitId; readonly reloadSec?: number; readonly starPct?: Scalar };
   /**
    * The Coven's hex (spec 0115): each ability a member casts puts `stacksPerCast` hex stacks on every
    * enemy it targets, once per enemy per cast. With `burst`, an enemy at the hex cap bursts: its stacks
@@ -338,7 +341,13 @@ export interface TraitThreshold {
    * Each cast by one of the trait's units feeds it `feed` (and `feedEgg` effects more); full, it hatches into
    * `hatch`. Broken first, it never does.
    */
-  readonly egg?: { readonly unit: UnitId; readonly hatch: UnitId; readonly feed: number };
+  readonly egg?: {
+    readonly unit: UnitId;
+    readonly hatch: UnitId;
+    readonly feed: number;
+    /** The dragon's extra health and attack damage in %, by the most stars any of the trait's units has. */
+    readonly starPct?: Scalar;
+  };
   /**
    * The Mirror Order (spec 0123): each member starts the fight with `charges` mirrors; each sends the next enemy
    * skill that would hurt it back at its caster, `pct` % of it (default 100). With `copy`, a member's next cast after an enemy's is that
@@ -347,9 +356,10 @@ export interface TraitThreshold {
   readonly mirror?: { readonly charges: number; readonly pct?: number; readonly copy?: boolean };
   /**
    * The Living Library (spec 0124): when a member's own skill lands on an enemy, it copies that enemy's skill as the
-   * team's page; the next member to cast also casts the page, right after its own skill.
+   * team's page; the next member to cast also casts the page, right after its own skill. A page deals, heals and
+   * shields for `pagePct` % of the skill (default 100).
    */
-  readonly ink?: { readonly pages: true };
+  readonly ink?: { readonly pages: true; readonly pagePct?: number };
   /**
    * The Hourglass Monks (spec 0125): once a fight, when a member would die, every member goes back `sec` seconds
    * (place, health never lower, mana); with `enemyMana`, the enemies' mana goes back too (never up).

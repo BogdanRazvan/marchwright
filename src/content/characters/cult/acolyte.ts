@@ -74,12 +74,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 640,
+    maxHp: 614,
     armor: 10,
     magicResist: 18,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 50,
+    attackDamage: 48,
     attackSpeed: 0.7,
     range: 3,
     maxMana: 60,
@@ -88,7 +88,7 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'offering',
-      name: 'Offering',
+      name: 'Tithe',
       description: 'Heals the most hurt ally for [heal:{0.0}] and feeds the egg {1.0.amount} mana.',
       steps: [
         {
@@ -128,7 +128,7 @@ export default defineCharacter({
       name: 'Devotion',
       role: 'Mends the faithful and feeds the egg.',
       description:
-        'When an ally dies within {0.within} cells, its last breath feeds the egg {0.0.0.amount} mana.',
+        'When an ally dies within {0.within} cells (even a summoned one), its last breath feeds the egg {0.0.0.amount} mana.',
       triggers: [
         {
           trigger: 'onAllyDeath',

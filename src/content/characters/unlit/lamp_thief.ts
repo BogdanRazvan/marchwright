@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'unlit_douse_2',
       name: 'Passing Candle',
       description:
-        'Hits her target for [magic:{0.0}], hides for [time:{1.0.durationSec}s]. Allies attack that enemy without leaving stealth. If it dies, the candle moves to the next.',
+        'Hits her target for [magic:{0.0}], hides for [time:{1.0.durationSec}s]. Your team can attack that enemy from stealth. If it dies, its nearest ally is marked next.',
       steps: [
         {
           target: { kind: 'currentTarget' },

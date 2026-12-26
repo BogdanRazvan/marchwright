@@ -133,7 +133,7 @@ export default defineCharacter({
       name: 'Hunger',
       role: 'Holds the line, then feeds.',
       description:
-        'Under {wolf.atPct}% HP he turns wolf and [heal:heals {wolf.healPct}%]. He and allies next to him [heal:heal {1.0.0.amount.pct.value}%]. His bites [heal:heal {wolf.stats.flat.lifeSteal}%] of their damage, his kills [heal:{0.0.0}].',
+        'Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], attacks [buff:{wolf.stats.pct.attackSpeed}% faster]. He and allies next to him [heal:heal {1.0.0.amount.pct.value}%]. Bites [heal:heal {wolf.stats.flat.lifeSteal}%] of damage dealt, kills [heal:{0.0.0}].',
       wolf: {
         atPct: 50,
         healPct: 30,

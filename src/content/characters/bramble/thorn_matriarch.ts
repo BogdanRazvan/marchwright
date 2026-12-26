@@ -79,12 +79,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1720,
+    maxHp: 1806,
     armor: 22,
     magicResist: 32,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 98,
+    attackDamage: 103,
     attackSpeed: 0.74,
     range: 3,
     maxMana: 80,
@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'bramble_briar_grasp_2',
       name: 'Briar Grasp',
       description:
-        'Hits her target and enemies next to it for [magic:{0.0}] and roots them for [time:{0.1.durationSec}s]. The roots leave thorn traps ([magic:{0.1.leaves.step.0.amount.pct.value}%]).',
+        'Her target and enemies next to it take [magic:{0.0}] and a [stun:{0.1.durationSec}s root]. Each root leaves a thorn trap that goes off for [magic:{0.1.leaves.step.0.amount.pct.value}%].',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -134,7 +134,7 @@ export default defineCharacter({
       name: 'Drink the Snare',
       role: 'Whoever strikes the snared drinks from them.',
       description:
-        'When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of her attack damage].',
+        "When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of the Thorn Matriarch's attack damage].",
       triggers: [
         {
           trigger: 'onAllyHit',

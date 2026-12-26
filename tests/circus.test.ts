@@ -151,14 +151,20 @@ describe('the Strongman line', () => {
     expect(eventsOf(r, 'shield').some((e) => e.target === me && e.source === me)).toBe(true);
   });
 
-  it('Titan of the Ring: throws every enemy next to him', () => {
-    const r = fight([setup('titan_of_the_ring', 3, 5, ready)], [loose(2, 4), loose(4, 4), loose(3, 4)]);
-    const thrown = new Set(
-      eventsOf(r, 'unitMoved')
-        .filter((e) => e.forced)
-        .map((e) => e.uid),
+  it('Titan of the Ring: throws every enemy next to him at the farthest one', () => {
+    const r = fight(
+      [setup('titan_of_the_ring', 3, 5, ready)],
+      [loose(2, 4), loose(4, 4), loose(3, 4), dummy(3, 0)],
     );
-    expect(thrown.size).toBe(3);
+    const thrown = eventsOf(r, 'unitMoved').filter((e) => e.forced);
+    expect(new Set(thrown.map((e) => e.uid)).size).toBe(3);
+    for (const e of thrown.slice(0, 3)) expect(Math.max(Math.abs(e.to.x - 3), e.to.y)).toBe(1);
+  });
+
+  it('Human Cannonball: with nobody to throw it at, the target is stunned where it stands', () => {
+    const r = fight([setup('strongman', 3, 5, ready)], [loose(3, 4)]);
+    expect(eventsOf(r, 'unitMoved').some((e) => e.forced)).toBe(false);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun')).toBe(true);
   });
 });
 
@@ -170,7 +176,7 @@ describe('the Acrobat line', () => {
     expect(Math.max(Math.abs(moved.to.x - 0), Math.abs(moved.to.y - 0))).toBe(1);
   });
 
-  it('Riposte: a dodge strikes the attacker back at once', () => {
+  it('Misdirection: a dodged blow lands on an enemy at once', () => {
     const acro = setup('acrobat', 3, 3, {
       bonus: { flat: { moveSpeed: -100, dodgeChance: 1, maxMana: 100000 } },
     });
@@ -206,7 +212,7 @@ describe('the Fire Eater line', () => {
     expect(burnt.size).toBe(2);
   });
 
-  it('Hot Coals: his attacks burn', () => {
+  it('Fire Breath: sets his target alight without a mana gift', () => {
     const r2 = fight([setup('fire_eater', 3, 6, still)], [dummy(3, 4)]);
     expect(eventsOf(r2, 'statusApplied').some((e) => e.status === 'fire')).toBe(true);
   });

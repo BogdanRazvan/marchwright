@@ -119,7 +119,7 @@ export default defineCharacter({
       name: 'Shared Embers',
       role: 'Embers leap from all he shelters.',
       description:
-        'Every {0.everyN}rd basic attack on him bursts embers: enemies next to him, or to an ally under Last Light, take [magic:{0.0.0}].',
+        'Every {0.everyN}rd basic attack on him sets off embers: enemies next to him, or to an ally under Last Light, take [magic:{0.0.0}].',
       triggers: [
         {
           trigger: 'onDamaged',

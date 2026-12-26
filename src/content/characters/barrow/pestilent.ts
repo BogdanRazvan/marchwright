@@ -91,25 +91,18 @@ export default defineCharacter({
       id: 'plague_flask_pestilent',
       name: 'Plague Flask',
       description:
-        'Hits the thickest crowd of enemies for [magic:{0.0} magic damage] and [poison:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Hits his target for [magic:{0.0} magic damage] and [poison:{0.1.perSec}] for [time:{0.1.durationSec}s]. Then all its poison spreads to enemies next to it.',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'densest',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                flat: 120,
-              },
-            },
-            { type: 'ailment', element: 'poison', dps: { flat: 17 }, burst: 1, coughs: true },
+            { type: 'damage', damageType: 'magic', amount: { flat: 190 } },
+            { type: 'ailment', element: 'poison', dps: { flat: 17 }, stacks: 2, burst: 1, coughs: true },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: false },
+          effects: [{ type: 'passPile', element: 'poison' }],
         },
       ],
     },

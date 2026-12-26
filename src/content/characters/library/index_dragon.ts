@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4600,
+    maxHp: 4462,
     armor: 24,
     magicResist: 36,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 285,
+    attackDamage: 276,
     attackSpeed: 0.76,
     range: 3,
     maxMana: 80,
@@ -118,7 +118,7 @@ export default defineCharacter({
       name: 'Bookmark',
       role: 'He never loses his place.',
       description:
-        'Worms bring him enemy shields. Stealing a buff [heal:heals them {1.0.0.amount.pct.value}%] and gives [buff:+{1.0.1.buff.stats.flat.armor} armor and magic resist]. When one dies, its buffs go to the nearest ally.',
+        'Worms bring him enemy shields. Stealing a buff [heal:heals them {1.0.0.amount.pct.value}%] and gives [buff:+{1.0.1.buff.stats.flat.armor} armor and magic resist], up to {1.0.1.buff.maxStacks} times. Dead worms pass buffs to an ally.',
       triggers: [
         {
           trigger: 'onSummonDeath',

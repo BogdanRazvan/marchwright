@@ -169,11 +169,11 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'riposte',
-      name: 'Riposte',
-      role: 'Hard to hit, and quick to answer.',
+      id: 'misdirection',
+      name: 'Misdirection',
+      role: 'Hard to hit, and the miss hits someone else.',
       description:
-        'When she dodges a melee attack, she strikes the attacker back, at most once every [time:{0.cooldownSec}s].',
+        'When she dodges a melee attack, the blow lands on an enemy next to the attacker for [dmg:{0.0.0}], at most once every [time:{0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onDodge',
@@ -182,11 +182,18 @@ export default defineCharacter({
           steps: [
             {
               target: {
-                kind: 'eventSource',
+                kind: 'area',
+                center: 'eventSource',
+                radius: 1,
+                team: 'enemies',
+                includeCenter: false,
+                max: 1,
               },
               effects: [
                 {
-                  type: 'extraAttack',
+                  type: 'damage',
+                  damageType: 'physical',
+                  amount: { pct: { of: 'selfAttackDamage', value: 130 } },
                 },
               ],
             },

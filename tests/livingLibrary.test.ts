@@ -43,8 +43,7 @@ describe('the Living Library trait', () => {
     expect(level(SIX.slice(0, 3))).toBe(0);
     expect(level(SIX.slice(0, 5))).toBe(0);
     expect(level(SIX)).toBe(1);
-    expect(trait[0]!.ink).toEqual({ pages: true });
-    expect(trait[1]!.ink).toEqual({ pages: true });
+    expect(trait.map((t) => t.ink?.pages)).toEqual([true, true]);
   });
 
   it('copies the skill of the enemy a member cast on, and the next member casts it too', () => {
@@ -67,15 +66,22 @@ describe('the Living Library trait', () => {
     expect(echoes(two, 'footnote').some((e) => e.ability === 't_zap')).toBe(false);
   });
 
-  it('at six, every enemy a member skill hits is silenced', () => {
-    const team = SIX.map((id, i) => setup(id, i, 7, quiet));
-    team[0] = setup('scribe', 3, 5, caster);
-    const r = fight(team, [dummy(3, 2)]);
-    const d = uidOf(r, 't_dummy', 'enemy');
-    expect(statuses(r, d, 'silence').length).toBeGreaterThan(0);
-    // At three, no silence from a plain skill hit.
-    const r3 = fight(team.slice(0, 3), [dummy(3, 2)]);
-    expect(statuses(r3, uidOf(r3, 't_dummy', 'enemy'), 'silence')).toHaveLength(0);
+  it('casts a page at only a share of the skill’s strength', () => {
+    const r = fight(
+      [setup('scribe', 3, 5, caster), setup('footnote', 4, 5, caster), setup('librarian', 0, 7, quiet)],
+      [setup('t_zapper', 3, 2, zapAgain)],
+    );
+    const zap = 220;
+    const page = echoes(r, 'footnote').find((e) => e.ability === 't_zap')!;
+    const hit = hits(r, page.uid, uidOf(r, 't_zapper', 'enemy')).find(
+      (d) => d.tick === page.tick && Math.abs(d.amount - (zap * trait[0]!.ink!.pagePct!) / 100) < 1,
+    );
+    expect(trait[0]!.ink!.pagePct).toBeLessThan(100);
+    expect(hit).toBeDefined();
+  });
+
+  it('casts a page harder at six than at three', () => {
+    expect(trait[1]!.ink!.pagePct!).toBeGreaterThan(trait[0]!.ink!.pagePct!);
   });
 });
 
@@ -393,7 +399,7 @@ describe('what each star adds (spec 0166)', () => {
       const at = casts(r, 'the_last_chapter')[0]!.tick;
       return eventsOf(r, 'mana').find((m) => m.uid === uidOf(r, 't_dummy') && m.tick === at)?.mana ?? 0;
     };
-    expect(run(5)).toBe(14);
+    expect(run(5)).toBe(8);
     expect(run(100)).toBe(0);
   });
 });

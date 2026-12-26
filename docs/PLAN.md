@@ -5909,3 +5909,37 @@ before). Four steps are just under the +100% floor, the same as before on units 
   but `main`, any Steam branch not on its list, and a version that is already up (a git tag per upload records that).
 - The Steam login is only in the job that uploads, where nothing from npm is installed, and is taken out of all that steamcmd prints.
 - It hasn't run yet: it needs our own app ID. `docs/steam-setup.md` lists what to set up, with the Steam Cloud values (task 14) and a Deck layout to start from (task 15).
+
+## Change: every unit, text and combination checked again (spec 0166 Part 4, 2026-12-26)
+
+Asked for by the user: are all abilities unique, is the text right, do the units look good, is everything balanced.
+
+- **Abilities**: 14 lines that still played like another one got their own (the table is in the spec). `tests/distinctAbilities.test.ts` now fails when two lines share a
+  skill, a passive or a name at any star; `tests/ownAbilities.test.ts` plays the new ones.
+- **Text**: about 130 texts rewritten. Chunin's skill, which has no mana bar, was missing from the panels, and Gorge didn't say how much health it gives.
+- **Looks**: only the Imperator was flawed. He now stands clear of the two men who carry his shield.
+- **Bonuses that broke their own promise**: six Moonbound got a weaker bonus than three, and the Dwarf cannon stayed at 1 star strength all run. The cannon and the
+  Cult's dragon are now as strong as the faction's unit with the most stars (`starPct`).
+- **Library**: a copied page has a share of the skill's strength (`pagePct`, 60% at three members, 80% at six); six members no longer silence.
+- **Oathbound** at four: the extra armour became health and attack damage for the Oathbound, which still counts at 3 stars.
+- **The Coven still works only at 1, 3 and 5** (spec 0115), but the drop at two and four is smaller: a lone witch hexes 1.7 times as hard (was 2.2) and every witch
+  is stronger herself.
+
+Each faction's team of up to six against every other's, at equal cost (share of fights won):
+
+| Star | Before | After |
+|---|---|---|
+| 1 | 15 to 74% | 32 to 63% |
+| 2 | 17 to 86% | 31 to 67% |
+| 3 | 16 to 93% | 36 to 73% |
+
+- **Units**: all within 0.26 of their cost peers (0.40 before). No rarity breaks. Every upgrade passes the +100% floor test, which five missed on the way.
+- **Pairs**: random teams, every pair at each star. No pair of two factions stands out for certain. The weakest pairs are two witches, 20 to 30% under the sum of their parts.
+- **Bosses**: the warband wins 67.4, 60.5 and 49.5% (69.3, 62.1 and 51.3% before), each boss within 8. The Ashen Marshal, the Hollow King and the Fallen Grandmaster were made weaker.
+- **Items**: Tempest Crown and Broken Oath raised; the Empress's Locket is 0.01 past its limit, less than the measurement can tell.
+- **Bot runs won**, seeds 1 to 500: 9.2% before, 9.0% after.
+- **Bonus budget** (`npm run factions`), still outside: Moonbound at six 6.8% and Oathbound at four 6.1% a slot (limit 5.5), Amberwood at four 5.8; Legion 3.2 (from 4), Library at three
+  2.6, Mirror Order 2.9 and Marksman at two 2.7 (from 3). The tool only plays 1 star act 1 fights; these were left because the faction fights above are even.
+
+A fresh review found 10 problems, all fixed. The main ones: the parts of a copied page that land later kept full strength; Plague Flask spread its poison twice when it
+killed; Human Cannonball could land on an enemy in stealth; the 3 star Abbot of Hours helped less than the 2 star.

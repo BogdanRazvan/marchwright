@@ -78,12 +78,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 800,
+    maxHp: 760,
     armor: 26,
     magicResist: 20,
     moveSpeed: 2,
     turnSpeed: 624,
-    attackDamage: 66,
+    attackDamage: 63,
     attackSpeed: 0.9,
     range: 1,
     maxMana: 70,
@@ -94,7 +94,7 @@ export default defineCharacter({
       id: 'bramble_rending_cut',
       name: 'Rending Cut',
       description:
-        'Cuts her target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. All bleed on it bursts and [heal:heals her {1.0}%] of it.',
+        "Cuts her target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. Then all the target's bleed lands at once, and she [heal:heals {1.0}% of that damage].",
       steps: [
         {
           target: { kind: 'currentTarget' },

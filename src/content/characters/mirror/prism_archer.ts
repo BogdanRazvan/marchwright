@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'shatter_prism_archer',
       name: 'Shatter',
       description:
-        'Pulls back all his shards: [dmg:{0.0}] each where they were, [dmg:{0.0.cut.pct.value}%] once to enemies beside their way. If {0.0.mirrorAt} or more are hit, he gets [buff:1 mirror].',
+        'Pulls back all his shards: [dmg:{0.0}] per shard stuck in an enemy, [dmg:{0.0.cut.pct.value}%] once to others by their path. If he hits {0.0.mirrorAt} or more, he gets [buff:a mirror].',
       steps: [
         {
           target: { kind: 'self' },

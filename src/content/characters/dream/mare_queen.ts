@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4000,
+    maxHp: 3837,
     armor: 44,
     magicResist: 36,
     moveSpeed: 2,
     turnSpeed: 624,
-    attackDamage: 300,
+    attackDamage: 287,
     attackSpeed: 0.92,
     range: 1,
     maxMana: 70,
@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'night_ride_mare_queen',
       name: 'Night Ride',
       description:
-        'Strikes her target for [dmg:{0.1}], and it falls asleep for [time:{0.2.durationSec}s]. If it was already asleep, nothing can hurt her until it wakes.',
+        'Strikes her target for [dmg:{0.1}]: it sleeps [time:{0.2.durationSec}s], enemies next to it flee {1.0} cells. If it already slept, nothing hurts her until it wakes.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -106,11 +106,15 @@ export default defineCharacter({
             { type: 'refuge' },
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 270 } },
               damageType: 'physical',
+              amount: { pct: { of: 'selfAttackDamage', value: 270 } },
             },
             { type: 'sleep', durationSec: 2.5 },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: false },
+          effects: [{ type: 'knockback', cells: 2, outward: true }],
         },
       ],
     },
@@ -119,7 +123,7 @@ export default defineCharacter({
       name: 'Feeds on Fear',
       role: 'She drinks the dreams of the sleeping.',
       description:
-        'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies. When she kills one, the enemy nearest it falls asleep for [time:{0.0.0.durationSec}s].',
+        'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies. Killing one gives her [buff:{0.0.0} mana] and [heal:heals her {0.0.1.amount.pct.value}% of max HP].',
       dreamer: { seesBoth: true, vsSleepersPct: 85 },
       triggers: [
         {
@@ -127,8 +131,11 @@ export default defineCharacter({
           targetHas: 'asleep',
           steps: [
             {
-              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1, awake: true },
-              effects: [{ type: 'sleep', durationSec: 2 }],
+              target: { kind: 'self' },
+              effects: [
+                { type: 'gainMana', amount: { flat: 50 } },
+                { type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 15 } } },
+              ],
             },
           ],
         },

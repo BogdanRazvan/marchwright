@@ -124,7 +124,7 @@ export default defineCharacter({
       name: 'The Dark Closes In',
       role: 'When one light goes out, all go out.',
       description:
-        'Every {0.everyN}rd attack on him bursts embers by him and allies under Last Light for [magic:{0.0.0}]. If one of those dies, the others hide for [time:{1.0.0.durationSec}s].',
+        'Every {0.everyN}rd attack on him, foes next to him or to an ally under Last Light take [magic:{0.0.0}]. If such an ally dies, all your units hide [time:{1.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onDamaged',

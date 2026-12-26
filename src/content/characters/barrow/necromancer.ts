@@ -98,15 +98,10 @@ export default defineCharacter({
     passive: {
       id: 'phylactery',
       name: 'Phylactery',
-      role: 'Kill him and his soul waits in the jar.',
+      role: 'The dead wake him.',
       description:
-        'The first time he dies each fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit it {reassemble.hits} times first.',
-      reassemble: {
-        hits: 4,
-        sec: 6,
-        hpPct: 50,
-        look: 'phylactery',
-      },
+        'Once a fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] in [time:{reassemble.sec}s], {reassemble.soonerSec}s sooner for each unit that dies, unless enemies hit it {reassemble.hits} times.',
+      reassemble: { hits: 4, sec: 8, hpPct: 50, look: 'phylactery', soonerSec: 2 },
     },
   },
   upgrade: ['lich'],

@@ -117,7 +117,7 @@ export default defineCharacter({
       name: 'Foreseen',
       role: 'He shoots where you will be.',
       description:
-        "His attacks can't be dodged or blocked. Every {0.everyN}rd lands on that cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}], or [weak:{-0.0.0.left.0.buff.stats.pct.attackSpeed}% attack and move slow] if it left.",
+        "His attacks can't be dodged or blocked. Every {0.everyN}rd hits the same cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}]. An enemy that left is [weak:slowed {-0.0.0.left.0.buff.stats.pct.attackSpeed}%] for [time:{0.0.0.left.0.buff.durationSec}s].",
       sureShot: true,
       triggers: [
         {

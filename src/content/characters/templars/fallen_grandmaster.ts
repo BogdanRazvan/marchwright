@@ -65,12 +65,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 9800, // health
+    maxHp: 9408, // health
     armor: 60, // reduces physical damage (basic attacks, bleed)
     magicResist: 42, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 240, // degrees per second
-    attackDamage: 140, // per basic attack
+    attackDamage: 134, // per basic attack
     attackSpeed: 0.65, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 0, // its skills run on timers
@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'grandmaster_bulwark',
       name: 'Bulwark',
       description:
-        'He and all his allies get a [shield:shield of {0.0.amount.pct.value}% of their max health] for [time:{0.0.durationSec}s].',
+        'He and all his allies get a [shield:shield of {0.0.amount.pct.value}% of their max HP] for [time:{0.0.durationSec}s].',
       everySec: 9,
       steps: [
         {
@@ -147,7 +147,7 @@ export default defineCharacter({
       id: 'last_rites',
       name: 'Last Rites',
       description:
-        'He and allies within {0.target.radius} cells [heal:heal {0.0.hps.pct.value}% of their max health per second] for [time:{0.0.durationSec}s].',
+        'He and allies within {0.target.radius} cells [heal:heal {0.0.hps.pct.value}% of their max HP per second] for [time:{0.0.durationSec}s].',
       everySec: 9,
       steps: [
         {

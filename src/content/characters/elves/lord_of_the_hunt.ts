@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1460, // health
+    maxHp: 1518, // health
     armor: 18, // reduces physical damage (basic attacks, bleed)
     magicResist: 18, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 119, // per basic attack
+    attackDamage: 124, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 5, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -112,7 +112,7 @@ export default defineCharacter({
       name: 'The Wild Hunt',
       role: 'Each beast that falls drives on the rest.',
       description:
-        'Starts each fight with {0.0.0} dire boars and a great stag that [stun:stun] on first hit. When one dies, the rest [heal:heal {1.0.0.amount.pct.value}% of max health] and [buff:attack {1.0.1.buff.stats.pct.attackSpeed}% faster].',
+        'Starts each fight with {0.0.0} dire boars and a great stag that [stun:stun] on first hit. When one dies, the rest [heal:heal {1.0.0.amount.pct.value}% of max HP] and [buff:attack {1.0.1.buff.stats.pct.attackSpeed}% faster].',
       triggers: [
         {
           trigger: 'onBattleStart',

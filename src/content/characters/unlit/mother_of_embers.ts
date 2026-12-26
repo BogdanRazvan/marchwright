@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4100,
+    maxHp: 3813,
     armor: 36,
     magicResist: 41,
     moveSpeed: 1.7,
     turnSpeed: 480,
-    attackDamage: 279,
+    attackDamage: 259,
     attackSpeed: 0.76,
     range: 3,
     maxMana: 80,
@@ -128,7 +128,7 @@ export default defineCharacter({
       name: 'Longest Night',
       role: 'The third dark falls on everyone.',
       description:
-        'Every {0.everyN}rd hit silences for [time:{0.0.0.durationSec}s], every {1.everyN}rd Blackout all enemies for [time:{1.0.0.durationSec}s]. Mana filled while silenced is lost and deals [magic:{0.0.0.onFull.0.effects.0}].',
+        'Every {0.everyN}rd hit silences for [time:{0.0.0.durationSec}s], every {1.everyN}rd Blackout all enemies for [time:{1.0.0.durationSec}s]. An enemy whose mana fills then loses it and takes [magic:{0.0.0.onFull.0.effects.0}].',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -102,65 +102,33 @@ export default defineCharacter({
       id: 'human_cannonball_titan_of_the_ring',
       name: 'Human Cannonball',
       description:
-        'Throws enemies next to him back for [dmg:{0.0}]. If one hits another, both take [dmg:{0.1.slam.0.amount.pct.value}%] and a [stun:{0.1.slam.1}s stun]. He [shield:shields himself for {1.0.amount.pct.value}% max health].',
+        'Throws each enemy next to him at the farthest one for [dmg:{0.0}]: both take [dmg:{0.1.slam.0.amount.pct.value}%] and a [stun:{0.1.slam.1}s stun]. Gains a [time:{1.0.durationSec}s] [shield:shield of {1.0.amount.pct.value}% of max HP].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 100,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 100 } },
             },
             {
-              type: 'knockback',
-              cells: 3,
-              stunIfBlocked: 1,
+              type: 'hurl',
+              stunIfHeld: 1,
               slam: [
                 {
                   type: 'damage',
                   damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 140,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 80 } },
                 },
-                {
-                  type: 'stun',
-                  durationSec: 1.25,
-                },
+                { type: 'stun', durationSec: 1.25 },
               ],
             },
           ],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 15,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 15 } }, durationSec: 4 }],
         },
       ],
     },

@@ -171,7 +171,7 @@ const holdsOf = (k: LegionUnit): Record<Beat, Hold> => {
 
 const IN = 6;
 /** How much higher the Imperator's frame is: he does not walk. */
-const UP = 24;
+const UP = 29;
 
 /** Horsehair on a helmet whose bowl is centred on x, y. */
 function crest(
@@ -291,12 +291,13 @@ function carrier(
     ink.limb([hip[0] + s, hip[1] + 2], foot, 1.5, s > 0 ? FAR_SKIN : skin);
     ink.limb(foot, [foot[0] + 2.4, foot[1]], 0.9, LEATHER);
   }
-  ink.form(chest[1], hip[1] + 1, () => [x - 4, x + 4], METAL);
-  for (let y = chest[1] + 2; y < hip[1]; y += 2) for (let i = -4; i <= 4; i++) ink.set(x + i, y, 'C');
+  // Red under a leather belt: in his gold they would read as the legs of a table.
+  ink.form(chest[1] + 1, hip[1] + 1, () => [x - 4, x + 4], RED);
+  ink.limb([x - 4, hip[1]], [x + 4, hip[1]], 0.6, LEATHER);
   ink.form(hip[1], hip[1] + 5, (t) => [x - 4 - t * 1.4, x + 4 + t * 1.4], ['T', 'U', 'V']);
   for (const s of [-1, 1])
     ink.limb([chest[0] + s * 4, chest[1] + 2], [chest[0] + s * 6, top + 1], 1.4, s > 0 ? FAR_SKIN : skin);
-  const [hx, hy] = [Math.round(chest[0]), chest[1] - 3 + Math.round(Math.sin(wave) * 0.4)];
+  const [hx, hy] = [Math.round(chest[0]), chest[1] - 4 + Math.round(Math.sin(wave) * 0.4)];
   ink.stamp(
     ['..ABBC..', '.ABBBBC.', 'GGGGGGGH', 'BkkkkkkC', 'BkFkkFkC', 'BCkkkkBC', '.CkmmkC.'],
     hx - 4,
@@ -370,7 +371,7 @@ class Drawer {
     // The shield he stands on dips as its bearers step.
     const deck =
       floor -
-      25 +
+      30 +
       (borne ? Math.max(0, sink) * 0.8 : 0) +
       (p.gait !== undefined ? (p.gait % 4 === 1 ? 1 : 0) : 0);
     const ground = borne ? deck - 2 : floor;

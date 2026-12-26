@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'dragons_breath_dragon_breath',
       name: "Dragon's Breath",
       description:
-        'Fire on his target and {1.target.beyond} cells behind it: [magic:{0.0}]. They burn for [time:{0.1}s] and spread toward enemies: [burn:{0.1.zone.effects.0.perSec}] for [time:{0.1.zone.effects.0.durationSec}s].',
+        'Fire on his target and {1.target.beyond} cells behind it: [magic:{0.0}]. The ground burns for [time:{0.1}s] and spreads toward enemies: [burn:{0.1.zone.effects.0.perSec}] for [time:{0.1.zone.effects.0.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -144,7 +144,7 @@ export default defineCharacter({
       name: 'Kindled',
       role: 'Burns hotter once the dragon is out.',
       description:
-        'At the hatch his ground erupts for [magic:{0.0.1.effects.0}], and he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and adds [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s].',
+        'Enemies his ground burns feed the egg. At the hatch it erupts for [magic:{0.0.1.effects.0}]; he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and his hits add [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onEggHatch',

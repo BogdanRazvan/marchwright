@@ -83,12 +83,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2900,
+    maxHp: 2644,
     armor: 24,
     magicResist: 32,
     moveSpeed: 1.9,
     turnSpeed: 624,
-    attackDamage: 240,
+    attackDamage: 219,
     attackSpeed: 0.8,
     range: 3,
     maxMana: 70,
@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'word_of_power_illuminator',
       name: 'Word of Power',
       description:
-        'Target takes [magic:{0.0}]. It and the enemy by it get one (every {1.allEvery}rd cast, all): [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% slow] for [time:{1.1.buff.durationSec}s], [stun:{1.2.durationSec}s stun].',
+        'Target takes [magic:{0.0}]. It and the enemy nearest it get [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% slow] for [time:{1.1.buff.durationSec}s] or [stun:{1.2.durationSec}s stun] at random (every {1.allEvery}rd cast, all).',
       steps: [
         {
           target: { kind: 'currentTarget' },

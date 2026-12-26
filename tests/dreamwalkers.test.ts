@@ -37,8 +37,8 @@ describe('the Dreamwalkers trait', () => {
     expect(level(SIX.slice(0, 5))).toBe(0);
     expect(level(SIX)).toBe(1);
     expect(trait.map((t) => t.dream)).toEqual([
-      { openSleepSec: 3, openCount: 1, vsSleepersPct: 30 },
-      { openSleepSec: 3, openCount: 2, wakeStunSec: 0.5, vsSleepersPct: 35 },
+      { openSleepSec: 3, openCount: 1, vsSleepersPct: 25 },
+      { openSleepSec: 3, openCount: 2, wakeStunSec: 0.5, vsSleepersPct: 25 },
     ]);
   });
 
@@ -303,15 +303,27 @@ describe('what each star adds (spec 0166)', () => {
     );
   });
 
-  it('Night Hag: when she kills a sleeper, the enemy nearest it falls asleep', () => {
+  it('Night Ride: the enemies next to her sleeping target are driven away from it', () => {
     const r = fight(
-      [setup('night_hag', 3, 3, caster)],
-      [setup('t_dummy', 3, 2, { ...still, hpPct: 1 }), setup('t_dummy', 6, 0, tough)],
+      [setup('nightmare', 3, 4, caster)],
+      [setup('t_dummy', 3, 3, tough), setup('t_dummy', 4, 2, { bonus: { flat: { maxHp: 100000 } } })],
     );
-    const [a, b] = enemies(r);
-    const at = died(r, a!)!;
-    expect(statuses(r, a!, 'asleep').some((s) => s.tick <= at && s.untilTick! > at)).toBe(true);
-    expect(statuses(r, b!, 'asleep')[0]!.tick).toBe(at);
+    const fled = eventsOf(r, 'unitMoved').find((e) => e.forced)!;
+    expect(fled.uid).toBe(enemies(r)[1]);
+    expect(fled.to).toEqual({ x: 6, y: 0 });
+  });
+
+  it('Night Hag: killing a sleeper gives her mana', () => {
+    const run = (prey: string) => {
+      const r = fight(
+        [setup('night_hag', 3, 3, { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } })],
+        [setup('t_dummy', 3, 2, tough), setup(prey, 4, 2, { ...still, hpPct: 50 })],
+      );
+      const casts = eventsOf(r, 'abilityCast').filter((e) => e.uid === uidOf(r, 'night_hag'));
+      return casts[1]!.tick - casts[0]!.tick;
+    };
+    // The ride leaves it asleep and nearly dead: her next blow kills it.
+    expect(run('t_striker')).toBeLessThan(run('t_dummy') * 0.8);
   });
 
   it('Mare Queen: cast on a sleeper, nothing hurts her until it wakes', () => {

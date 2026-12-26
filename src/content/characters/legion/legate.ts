@@ -80,12 +80,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1479,
+    maxHp: 1307,
     armor: 40,
     magicResist: 30,
     moveSpeed: 1.5,
     turnSpeed: 480,
-    attackDamage: 82,
+    attackDamage: 72,
     attackSpeed: 0.75,
     range: 1,
     maxMana: 80,
@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'form_testudo',
       name: 'Form Testudo',
       description:
-        'Legion allies jump to free cells around him. Each Legion unit gets a [shield:shield of {1.0.amount.pct.value}% of his max health] per ally next to it (at least one) for [time:{1.0.durationSec}s].',
+        'Legion allies jump to free cells around him. Each Legion unit gets a [shield:shield of {1.0.amount.pct.value}% of his max HP] per ally next to it (at least one) for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -135,7 +135,7 @@ export default defineCharacter({
       name: 'Triumph',
       role: 'Every fallen enemy is a victory the whole army feels.',
       description:
-        'When an enemy dies, he and every ally get a [shield:shield of {0.0.0.amount.pct.value}% of his max health] for [time:{0.0.0.durationSec}s], at most once every [time:{triggers.0.cooldownSec}s].',
+        'When an enemy dies, he and every ally get a [shield:shield of {0.0.0.amount.pct.value}% of his max HP] for [time:{0.0.0.durationSec}s], at most once every [time:{triggers.0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onEnemyDeath',

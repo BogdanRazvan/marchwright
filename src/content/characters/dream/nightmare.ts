@@ -75,12 +75,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 800,
+    maxHp: 824,
     armor: 24,
     magicResist: 22,
     moveSpeed: 2,
     turnSpeed: 624,
-    attackDamage: 62,
+    attackDamage: 64,
     attackSpeed: 0.88,
     range: 1,
     maxMana: 70,
@@ -90,28 +90,23 @@ export default defineCharacter({
     cast: {
       id: 'night_ride',
       name: 'Night Ride',
-      description: 'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
+      description:
+        'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s]. Enemies next to it flee in fear, {1.0} cells away.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
               damageType: 'physical',
+              amount: { pct: { of: 'selfAttackDamage', value: 200 } },
             },
-            {
-              type: 'sleep',
-              durationSec: 1.5,
-            },
+            { type: 'sleep', durationSec: 1.5 },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: false },
+          effects: [{ type: 'knockback', cells: 2, outward: true }],
         },
       ],
     },

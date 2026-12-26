@@ -102,7 +102,7 @@ export default defineCharacter({
     },
     passive: {
       id: 'unbroken',
-      name: 'Unbroken',
+      name: 'Unshaken',
       role: 'Turns blows back, hits harder when hurt, and holds the line in death.',
       description:
         'Blocks the [shield:first attack] from each enemy and [dmg:returns {stats.flat.reflectBlocked}% of its damage]. Deals [dmg:up to {stats.flat.damageWhenHurt}% more] as he loses health. Leaves a taunting statue when he dies.',

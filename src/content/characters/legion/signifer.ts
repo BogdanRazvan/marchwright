@@ -75,12 +75,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 680,
+    maxHp: 741,
     armor: 12,
     magicResist: 20,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 41,
+    attackDamage: 45,
     attackSpeed: 0.7,
     range: 3,
     maxMana: 70,
@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'raise_standard',
       name: 'Raise the Standard',
       description:
-        'Plants a standard nearby that makes allies around it [buff:attack faster]. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max health] instead.',
+        'Plants a standard nearby that makes allies around it [buff:attack faster]. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
           target: {

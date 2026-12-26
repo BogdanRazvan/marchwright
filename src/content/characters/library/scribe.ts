@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 655,
+    maxHp: 709,
     armor: 12,
     magicResist: 18,
     moveSpeed: 1.9,
     turnSpeed: 624,
-    attackDamage: 61,
+    attackDamage: 66,
     attackSpeed: 0.75,
     range: 3,
     maxMana: 70,
@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'word_of_power',
       name: 'Word of Power',
       description:
-        'Hits his target for [magic:{0.0}], plus one at random: [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% less speed] for [time:{1.1.buff.durationSec}s], or a [stun:{1.2.durationSec}s stun].',
+        'Hits his target for [magic:{0.0}], plus one at random: [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% attack and move slow] for [time:{1.1.buff.durationSec}s], or a [stun:{1.2.durationSec}s stun].',
       steps: [
         {
           target: {

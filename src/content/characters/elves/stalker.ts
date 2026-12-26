@@ -95,8 +95,8 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'scent_of_blood',
-      name: 'Scent of Blood',
+      id: 'weakest_first',
+      name: 'Weakest First',
       role: 'Picks off whoever is closest to death.',
       description:
         'Always shoots the enemy in reach with the least health. Each kill gives him [buff:{0.0.0} mana].',

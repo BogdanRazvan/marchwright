@@ -176,7 +176,7 @@ export default defineCharacter({
       name: 'Last Quarry',
       role: 'Shoots silver, then hunts down his mark.',
       description:
-        'Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], leaps at his target for [dmg:{0.0.1}] and [stun:stuns it {0.0.2}s]. Bites on silvered foes add [dmg:{1.0.0}].',
+        'Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], attacks [buff:{wolf.stats.pct.attackSpeed}% faster] and leaps at his target for [dmg:{0.0.1}] and a [stun:{0.0.2}s stun]. Bites on silver add [dmg:{1.0.0.amount.pct.value}%].',
       wolf: {
         atPct: 50,
         healPct: 15,

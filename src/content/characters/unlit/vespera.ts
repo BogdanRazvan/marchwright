@@ -84,12 +84,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1920,
+    maxHp: 1843,
     armor: 26,
     magicResist: 34,
     moveSpeed: 1.7,
     turnSpeed: 480,
-    attackDamage: 139,
+    attackDamage: 133,
     attackSpeed: 0.74,
     range: 3,
     maxMana: 80,
@@ -131,7 +131,7 @@ export default defineCharacter({
       name: 'Choked Flame',
       role: 'A skill held in too long burns.',
       description:
-        'Every {0.everyN}rd hit silences her target for [time:{0.0.0.durationSec}s]. An enemy she silenced that fills its mana loses it all and takes [magic:{0.0.0.onFull.0.effects.0}].',
+        "Every {0.everyN}rd hit silences her target for [time:{0.0.0.durationSec}s]. If an enemy's mana fills while she has it silenced, it loses all of it and takes [magic:{0.0.0.onFull.0.effects.0}].",
       triggers: [
         {
           trigger: 'onAttackHit',

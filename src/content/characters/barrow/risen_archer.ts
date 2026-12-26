@@ -71,7 +71,7 @@ export default defineCharacter({
       name: 'Risen',
       role: 'Bones with a bow.',
       description:
-        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max health] every second. Once dead, it never rises again.',
+        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max HP] every second. Once dead, it never rises again.',
       stats: { flat: { decayPct: 5 } },
     },
   },

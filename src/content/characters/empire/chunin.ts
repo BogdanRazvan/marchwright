@@ -67,12 +67,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1940, // health
+    maxHp: 1707, // health
     armor: 25, // reduces physical damage (basic attacks, bleed)
     magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second
     turnSpeed: 768, // degrees per second
-    attackDamage: 132, // per basic attack
+    attackDamage: 116, // per basic attack
     attackSpeed: 1.25, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 0, // casts its ability when mana is full (0: no active ability)
@@ -84,41 +84,38 @@ export default defineCharacter({
       name: 'Shuriken',
       everyAttacks: 5,
       description:
-        'Every {everyAttacks}th attack, he also throws a shuriken at a random enemy for [dmg:{0.0}].',
+        'Every {everyAttacks}th attack, he also throws a shuriken at every enemy within {0.target.radius} cells for [dmg:{0.0}].',
       steps: [
         {
-          target: {
-            kind: 'random',
-            team: 'enemies',
-            count: 1,
-          },
+          target: { kind: 'area', center: 'self', radius: 3, team: 'enemies' },
           effects: [
             {
               type: 'damage',
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 210,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 75 } },
             },
           ],
         },
       ],
     },
     passive: {
-      id: 'quickening',
-      name: 'Quickening',
-      role: 'Speeds up while he stays on one foe.',
-      description:
-        'Each attack in a row on the same enemy makes him attack [buff:{stats.flat.rampAttackSpeed}% faster], up to [buff:{stats.flat.rampCap}%].',
-      stats: {
-        flat: {
-          rampAttackSpeed: 12,
-          rampCap: 60,
+      triggers: [
+        {
+          trigger: 'onLowHealth',
+          hpThreshold: 0.5,
+          oncePerBattle: true,
+          steps: [
+            { target: { kind: 'self' }, effects: [{ type: 'decoy', durationSec: 3, hpPct: 40 }] },
+            { target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'leap' }] },
+            { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 1.5 }] },
+          ],
         },
-      },
+      ],
+      id: 'substitution',
+      name: 'Substitution',
+      role: 'What you cut down was a log.',
+      description:
+        'The first time he drops under {0.hpThreshold%} health, he leaves a decoy for [time:{0.0.0}s] that enemies by it must attack, leaps to the farthest enemy and hides [time:{0.2.0}s].',
     },
   },
   upgrade: ['jonin'],

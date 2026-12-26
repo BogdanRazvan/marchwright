@@ -105,7 +105,7 @@ export default defineCharacter({
       name: 'Reassemble',
       role: 'Falls apart, then pulls itself back together.',
       description:
-        'Once a fight, a bone pile instead of dead. He [heal:gets up with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit the pile {reassemble.hits} times first.',
+        'Once a fight, he falls to a bone pile instead of dying. He [heal:gets up with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit the pile {reassemble.hits} times first.',
       reassemble: { hits: 6, sec: 2, hpPct: 40, look: 'pile' },
     },
   },

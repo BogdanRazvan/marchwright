@@ -105,14 +105,15 @@ export default defineCharacter({
     passive: {
       id: 'phylactery',
       name: 'Phylactery',
-      role: 'Kill him and his soul waits in the jar.',
+      role: 'The dead wake him.',
       description:
-        'Once a fight, he falls to a phylactery, not dead. He [heal:returns with {reassemble.hpPct}% health] in [time:{reassemble.sec}s] unless it is hit {reassemble.hits} times. Whoever hits it is chained.',
+        'Once a fight, he becomes a phylactery: [heal:back with {reassemble.hpPct}% health] in [time:{reassemble.sec}s], {reassemble.soonerSec}s sooner per death, unless hit {reassemble.hits} times. Whoever hits it is chained.',
       reassemble: {
         hits: 6,
-        sec: 6,
+        sec: 8,
         hpPct: 50,
         look: 'phylactery',
+        soonerSec: 2,
         chain: { type: 'soulChain', durationSec: 5, sharePct: 50, raises: 'risen_minion' },
       },
     },

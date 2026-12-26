@@ -37,12 +37,14 @@ export const moonstalk: AbilityDef = {
   ],
 };
 
+/** The max HP a wolf gains when an enemy dies gorged on: read by Gorge's text and by its growth below. */
+const GORGE_HP_PCT = 8;
+
 /** Farmhand line: a huge bite that feeds him; a kill soon after makes him grow (his passive). */
 export const gorge: AbilityDef = {
   id: 'gorge',
   name: 'Gorge',
-  description:
-    'Bites his target for [dmg:{0.1}] and [heal:heals for {1.0.amount.pct.value}%] of the damage dealt. If it dies within [time:{0.0.buff.durationSec}s], he gains max HP for the rest of the fight.',
+  description: `Bites his target for [dmg:{0.1}] and [heal:heals for {1.0.amount.pct.value}%] of the damage. If it dies within [time:{0.0.buff.durationSec}s], he gains ${GORGE_HP_PCT}% max HP this fight.`,
   steps: [
     {
       target: { kind: 'currentTarget' },
@@ -202,7 +204,7 @@ export const alphasRoar: AbilityDef = {
 
 /**
  * Gorge's growth, on the Farmhand line's passive: a wolf who sees an enemy die while gorged on (within the
- * bite's mark) gains max health for the rest of the fight, stacking, and heals that much.
+ * bite's mark) gains max HP for the rest of the fight, stacking, and heals that much.
  */
 export const gorgeGrowth: TriggeredEffect = {
   trigger: 'onEnemyDeath',
@@ -212,8 +214,11 @@ export const gorgeGrowth: TriggeredEffect = {
     {
       target: { kind: 'self' },
       effects: [
-        { type: 'buff', buff: { id: 'engorged', stacking: 'stack', stats: { pct: { maxHp: 8 } } } },
-        { type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 8 } } },
+        {
+          type: 'buff',
+          buff: { id: 'engorged', stacking: 'stack', stats: { pct: { maxHp: GORGE_HP_PCT } } },
+        },
+        { type: 'heal', amount: { pct: { of: 'selfMaxHp', value: GORGE_HP_PCT } } },
       ],
     },
   ],

@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2760, // health
+    maxHp: 2843, // health
     armor: 30, // reduces physical damage (basic attacks, bleed)
     magicResist: 22, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 2.0, // cells per second
     turnSpeed: 624, // degrees per second
-    attackDamage: 234, // per basic attack
+    attackDamage: 241, // per basic attack
     attackSpeed: 0.85, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -78,15 +78,15 @@ export default defineCharacter({
       id: 'sand_volley_horse_lord',
       name: 'Sand Volley',
       description:
-        'Shoots his target and every enemy next to it for [dmg:{0.0}] each. They [weak:miss {0.1.buff.stats.flat.missChance%} of their attacks] for [time:{0.1.buff.durationSec}s].',
+        'Shoots every enemy within {0.target.radius} cells for [dmg:{0.0}] each. They [weak:miss {0.1.buff.stats.flat.missChance%} of their attacks] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
-          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
+          target: { kind: 'area', center: 'self', radius: 4, team: 'enemies' },
           effects: [
             {
               type: 'damage',
               damageType: 'physical',
-              amount: { pct: { of: 'selfAttackDamage', value: 110 } },
+              amount: { pct: { of: 'selfAttackDamage', value: 80 } },
             },
             {
               type: 'buff',

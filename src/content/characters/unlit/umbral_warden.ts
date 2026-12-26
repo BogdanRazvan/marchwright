@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'unlit_swallow_light_3',
       name: 'Swallow the Sun',
       description:
-        'Heals [heal:{0.0}]. For [time:{0.1.durationSec}s], swallows the next skill within {0.1.radius} cells: +[heal:{0.1.steps.0.effects.0}], hits back for [magic:{0.1.steps.1.effects.0}], all Unlit hide for [time:{0.1.steps.2.effects.0.durationSec}s].',
+        'Heals [heal:{0.0}]. For [time:{0.1.durationSec}s], swallows the next enemy skill within {0.1.radius} cells: heals [heal:{0.1.steps.0.effects.0.amount.pct.value}%], hits the caster for [magic:{0.1.steps.1.effects.0}], hides Unlit [time:{0.1.steps.2.effects.0.durationSec}s].',
       steps: [
         {
           target: { kind: 'self' },

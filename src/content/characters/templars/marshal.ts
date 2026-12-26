@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1410, // health
+    maxHp: 1602, // health
     armor: 70, // reduces physical damage (basic attacks, bleed)
     magicResist: 35, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 336, // degrees per second
-    attackDamage: 78, // per basic attack
+    attackDamage: 88, // per basic attack
     attackSpeed: 0.62, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 90, // casts its ability when mana is full (0: no active ability)
@@ -79,23 +79,12 @@ export default defineCharacter({
       id: 'bulwark',
       name: 'Bulwark',
       description:
-        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. If enemies break it, it bursts and enemies next to him take [dmg:{0.0.onBreak.0.effects.0} damage].',
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Enemies next to him, or to an ally under his Sworn Shield, [stun:must attack him for {1.0}s].',
       steps: [
+        { target: { kind: 'self' }, effects: [{ type: 'shield', amount: { flat: 380 }, durationSec: 6 }] },
         {
-          target: { kind: 'self' },
-          effects: [
-            {
-              type: 'shield',
-              amount: { flat: 338 },
-              durationSec: 6,
-              onBreak: [
-                {
-                  target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-                  effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 140 } }],
-                },
-              ],
-            },
-          ],
+          target: { kind: 'around', team: 'enemies', status: 'marshal_ward', radius: 1 },
+          effects: [{ type: 'taunt', durationSec: 2.5 }],
         },
       ],
     },

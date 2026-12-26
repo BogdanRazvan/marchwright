@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1470,
+    maxHp: 1426,
     armor: 18,
     magicResist: 26,
     moveSpeed: 1.9,
     turnSpeed: 624,
-    attackDamage: 134,
+    attackDamage: 130,
     attackSpeed: 0.78,
     range: 3,
     maxMana: 70,
@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'word_of_power_copyist',
       name: 'Word of Power',
       description:
-        'Target takes [magic:{0.0}]. It and the enemy nearest it get [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% slow] for [time:{1.1.buff.durationSec}s] or a [stun:{1.2.durationSec}s stun], at random.',
+        'Target takes [magic:{0.0}]. It and the enemy nearest it get one at random: [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% slow] for [time:{1.1.buff.durationSec}s] or a [stun:{1.2.durationSec}s stun].',
       steps: [
         {
           target: { kind: 'currentTarget' },

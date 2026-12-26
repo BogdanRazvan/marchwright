@@ -94,7 +94,7 @@ export default defineCharacter({
       id: 'unlit_douse_3',
       name: 'Blinding Candle',
       description:
-        'Hits her target for [magic:{0.0}], hides for [time:{1.0.durationSec}s]. It only reaches adjacent cells, allies hit it from stealth. The candle moves on at its death.',
+        'Hits her target for [magic:{0.0}], hides for [time:{1.0.durationSec}s]. It only reaches adjacent cells; your team can hit it from stealth. At its death it passes on.',
       steps: [
         {
           target: { kind: 'currentTarget' },

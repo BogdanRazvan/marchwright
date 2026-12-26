@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'shatter_glass_archer',
       name: 'Shatter',
       description:
-        'Pulls back every shard he has lodged: [dmg:{0.0}] for each where it was, and [dmg:{0.0.cut.pct.value}%] once to enemies beside their way.',
+        "Pulls back all his shards. An enemy takes [dmg:{0.0}] per shard stuck in it; others next to the shards' path take [dmg:{0.0.cut.pct.value}%] once.",
       steps: [
         {
           target: { kind: 'self' },

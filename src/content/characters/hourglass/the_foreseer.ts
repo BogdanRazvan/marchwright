@@ -101,7 +101,7 @@ export default defineCharacter({
       id: 'foretold_the_foreseer',
       name: 'Foretold',
       description:
-        'Shoots the enemy with the most mana for [dmg:{0.0}]; it loses {0.1.amount} mana. It hits that cell again [time:{0.2.delaySec}s] later for [dmg:{0.2.effects.0.amount.pct.value}%], or slows it if it left.',
+        'Shoots the enemy with the most mana for [dmg:{0.0}]; it loses {0.1.amount} mana. [time:{0.2.delaySec}s] later he hits its cell again for [dmg:{0.2.effects.0.amount.pct.value}%], or [weak:slows it {-0.2.left.0.buff.stats.pct.attackSpeed}%] if it left.',
       steps: [
         {
           target: { kind: 'mostMana', team: 'enemies' },
@@ -144,7 +144,7 @@ export default defineCharacter({
       name: 'Foreseen',
       role: 'He shoots where you will be.',
       description:
-        "His attacks can't be dodged or blocked. Every {0.everyN}rd lands on that cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}], or [weak:{-0.0.0.left.0.buff.stats.pct.attackSpeed}% attack and move slow] if it left.",
+        "His attacks can't be dodged or blocked. Every {0.everyN}rd hits the same cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}]. An enemy that left is [weak:slowed {-0.0.0.left.0.buff.stats.pct.attackSpeed}%] for [time:{0.0.0.left.0.buff.durationSec}s].",
       sureShot: true,
       triggers: [
         {

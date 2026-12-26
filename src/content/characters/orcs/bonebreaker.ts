@@ -170,7 +170,7 @@ export default defineCharacter({
       name: 'Scent of Blood',
       role: 'Throws faster at anything already bleeding.',
       description:
-        'Attacking a bleeding enemy makes all attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
+        'After he attacks a bleeding enemy, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttack',

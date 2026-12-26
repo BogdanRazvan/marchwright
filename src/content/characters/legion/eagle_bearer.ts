@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'raise_standard_eagle_bearer',
       name: 'Raise the Standard',
       description:
-        'Plants a standard that [buff:speeds up] and [heal:heals] allies, or [heal:heals hers by {0.0.full.0.amount.pct.value}%] if it stands. [stun:Stuns] enemies within {1.target.radius} cells of her [stun:for {1.0}s].',
+        'Plants a standard that [buff:speeds up] and [heal:heals] allies near it. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}%] instead. [stun:Stuns enemies within {1.target.radius} cells of her for {1.0}s].',
       steps: [
         {
           target: {

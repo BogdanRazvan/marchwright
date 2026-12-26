@@ -69,12 +69,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1615, // health
+    maxHp: 1534, // health
     armor: 20, // reduces physical damage (basic attacks, bleed)
     magicResist: 25, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 147, // per basic attack
+    attackDamage: 140, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -88,7 +88,7 @@ export default defineCharacter({
       // now throws the target back first, and the runes land on the way back to the fight, so it must
       // cross them to re-engage.
       description:
-        'Pushes his target back {0.0} cells and carves {1.0} runes. Stepping on one [stun:roots {1.0.step.0}s] and deals [magic:{1.0.step.1}]. After [time:{1.0.durationSec}s], the runes explode for [magic:{1.0.burst.0}] and [frost:{1.0.burst.1.perSec}] for [time:{1.0.burst.1.durationSec}s].',
+        'Pushes his target {0.0} cells, carves {1.0} runes. Stepping on one deals [magic:{1.0.step.1} damage] and [stun:roots for {1.0.step.0}s]. After [time:{1.0.durationSec}s] they explode for [magic:{1.0.burst.0} damage], [frost:{1.0.burst.1.perSec}] for [time:{1.0.burst.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },

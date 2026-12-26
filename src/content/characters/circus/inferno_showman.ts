@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3800,
+    maxHp: 4104,
     armor: 18,
     magicResist: 34,
     moveSpeed: 2.0,
     turnSpeed: 480,
-    attackDamage: 205,
+    attackDamage: 221,
     attackSpeed: 0.75,
     range: 3,
     maxMana: 65,
@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'fire_breath_inferno_showman',
       name: 'Fire Breath',
       description:
-        'Breathes fire in a line for [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s] and a [stun:push]. Enemies next to him burn too. At death, [burn:burns] pass to nearby enemies.',
+        'Breathes fire in a line: [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s] and a [stun:push]. Enemies next to him burn too. The dead pass their [burn:burn] to those nearby.',
       steps: [
         {
           target: {
@@ -158,33 +158,16 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'hot_coals',
-      name: 'Hot Coals',
-      role: 'Everything he touches burns.',
+      id: 'fed_by_fire',
+      name: 'Fed by Fire',
+      role: 'The more they burn, the sooner he breathes.',
       description:
-        'Each basic attack adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s].',
+        'Fire feeds him: each basic attack that hits a [burn:burning] enemy gives him [buff:{0.0.0} mana].',
       triggers: [
         {
           trigger: 'onAttackHit',
-          steps: [
-            {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'ailment',
-                  element: 'fire',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 15,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
+          targetHas: 'fire',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 10 } }] }],
         },
       ],
     },

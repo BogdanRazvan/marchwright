@@ -33,12 +33,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3717, // health: fragile for its worth, it needs plate in front of it
+    maxHp: 4176, // health: fragile for its worth, it needs plate in front of it
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 28, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 0, // a machine never moves, and nothing can push it
     turnSpeed: 60, // degrees per second: its top turns slowly to each new target
-    attackDamage: 444, // per basic attack (per enemy hit; the outer ring takes edgePct of it)
+    attackDamage: 499, // per basic attack (per enemy hit; the outer ring takes edgePct of it)
     attackSpeed: 0.4, // attacks per second: rare, heavy shots
     range: BOARD_W, // anywhere on the board...
     minRange: 2, // ...but never an enemy next to it

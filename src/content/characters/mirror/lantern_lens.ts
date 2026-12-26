@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'focus_beam_lantern_lens',
       name: 'Focus Beam',
       description:
-        'His target and enemies {1.target.beyond} cells behind take [magic:{0.0}]. The beam bounces off each ally with a mirror at the enemy by it: [magic:{2.0.amount.pct.value}%].',
+        "His target and enemies up to {1.target.beyond} cells behind it take [magic:{0.0}]. Each ally with a mirror bounces it to that ally's nearest enemy: [magic:{2.0.amount.pct.value}%].",
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -130,7 +130,7 @@ export default defineCharacter({
       name: 'Burning Glass',
       role: 'Light that burns.',
       description:
-        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Each cast adds [buff:{1.0.0.buff.stats.pct.attackDamage}% attack damage], up to {1.0.0.buff.maxStacks} times.',
+        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Each cast gives him [buff:+{1.0.0.buff.stats.pct.attackDamage}% attack damage] for the rest of the fight, up to {1.0.0.buff.maxStacks} times.',
       triggers: [
         {
           trigger: 'onAttackHit',

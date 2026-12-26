@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2000,
+    maxHp: 1940,
     armor: 54,
     magicResist: 28,
     moveSpeed: 1.5,
     turnSpeed: 480,
-    attackDamage: 138,
+    attackDamage: 134,
     attackSpeed: 0.6,
     range: 1,
     maxMana: 80,
@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'bellow_gorebelly',
       name: 'Bellow',
       description:
-        'Enemies within {0.target.radius} cells must [stun:attack him for {0.0}s], but [weak:move {-0.1.buff.stats.pct.moveSpeed}% and attack {-0.1.buff.stats.pct.attackSpeed}% slower]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max health] per enemy for [time:{1.0.durationSec}s].',
+        'Enemies within {0.target.radius} cells must [stun:attack him for {0.0}s], but [weak:move {-0.1.buff.stats.pct.moveSpeed}% and attack {-0.1.buff.stats.pct.attackSpeed}% slower]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max HP] per enemy for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -153,7 +153,7 @@ export default defineCharacter({
       name: 'Blood Feast',
       role: 'Every death on the field fills his belly.',
       description:
-        'When any other unit dies, friend or foe, he [heal:heals {0.0.0.amount.pct.value}% of his max health].',
+        'When any other unit dies, friend or foe, he [heal:heals {0.0.0.amount.pct.value}% of his max HP].',
       triggers: [
         {
           trigger: 'onAllyDeath',

@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4910, // health
+    maxHp: 5057, // health
     armor: 76, // reduces physical damage (basic attacks, bleed)
     magicResist: 44, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 336, // degrees per second
-    attackDamage: 254, // per basic attack
+    attackDamage: 262, // per basic attack
     attackSpeed: 0.72, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'sand_wall_sandstorm_lord',
       name: 'Sand Wall',
       description:
-        'A sand wall as wide as the field [shield:stops enemy ranged attacks] for [time:{0.0}s]; shooters [weak:attack {-0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.onBlock.0}s]. When it falls, enemies by it are [stun:stunned {0.0.onFall.0}s].',
+        "A sand wall as wide as the field [shield:stops enemy ranged attacks] for [time:{0.0}s] and [weak:slows the shooters' attacks {-0.0.onBlock.0.buff.stats.pct.attackSpeed}%] for [time:{0.0.onBlock.0}s]. Its fall [stun:stuns enemies by it for {0.0.onFall.0}s].",
       steps: [
         {
           target: { kind: 'self' },

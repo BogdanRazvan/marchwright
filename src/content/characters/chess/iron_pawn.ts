@@ -128,7 +128,7 @@ export default defineCharacter({
       name: 'Promotion',
       role: 'Every pawn carries a crown in his pack.',
       description:
-        'Strikes each enemy the first time it walks up. On their back row he becomes a queen: [buff:+{piece.promotePct}% health and attack damage], and a Veteran Pawn joins you.',
+        'Strikes each enemy that first steps next to him. On their back row: [buff:+{piece.promotePct}% health and attack damage], a new Veteran Pawn, and queen moves (Court bonus).',
       piece: { kind: 'pawn', promotePct: 50, promoteCalls: 'veteran_pawn' },
       triggers: [
         {

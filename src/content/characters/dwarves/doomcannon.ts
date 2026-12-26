@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3100, // health
+    maxHp: 3286, // health
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.4, // cells per second
     turnSpeed: 336, // degrees per second (slow)
-    attackDamage: 545, // per basic attack
+    attackDamage: 578, // per basic attack
     attackSpeed: 0.55, // attacks per second
     range: 5, // 1 = melee, else how many cells away it can attack
     maxMana: 75, // casts its ability when mana is full (0: no active ability)
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'overload_doom',
       name: 'Overload',
       description:
-        'Shells the biggest crowd: enemies in a 5×5 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells outward. Any that cannot move are [stun:stunned for {0.0.effects.1.stunIfBlocked}s].',
+        'Shells the biggest crowd: after [time:{0.0.delaySec}s], enemies in a 5×5 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells out. Any that cannot move are [stun:stunned for {0.0.effects.1.stunIfBlocked}s].',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },

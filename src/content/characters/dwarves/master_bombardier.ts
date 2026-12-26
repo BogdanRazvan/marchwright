@@ -74,7 +74,7 @@ export default defineCharacter({
       id: 'overload',
       name: 'Overload',
       description:
-        'Shells the biggest crowd: enemies in a 3×3 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells outward.',
+        'Shells the biggest crowd. [time:{0.0.delaySec}s] later, enemies in a 3×3 there take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells outward.',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },

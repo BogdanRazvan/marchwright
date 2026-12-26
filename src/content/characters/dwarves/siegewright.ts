@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'overload_siege',
       name: 'Overload',
       description:
-        'Shells the biggest crowd: enemies in a 3×3 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells outward. Any that cannot move are [stun:stunned for {0.0.effects.1.stunIfBlocked}s].',
+        'Shells the biggest crowd: after [time:{0.0.delaySec}s], enemies in a 3×3 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells out. Any that cannot move are [stun:stunned for {0.0.effects.1.stunIfBlocked}s].',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },

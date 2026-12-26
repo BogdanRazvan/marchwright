@@ -61,12 +61,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3238, // health
+    maxHp: 3537, // health
     armor: 46, // reduces physical damage (basic attacks, bleed)
     magicResist: 23, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 336, // degrees per second
-    attackDamage: 169, // per basic attack
+    attackDamage: 184, // per basic attack
     attackSpeed: 0.72, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -94,7 +94,7 @@ export default defineCharacter({
       name: 'Old Bones',
       role: 'Holds the front; the more an attacker is cursed, the softer its blows. Curses around her keep her standing.',
       description:
-        'Takes [shield:{stats.flat.hexGuardPct}% less damage] per [hex:hex stack] on the attacker. Every {0.everyN}rd hit she takes [heal:heals {0.0.0.amount.pct.value}% of her max health] per [hex:hex stack] on enemies next to her.',
+        'Takes [shield:{stats.flat.hexGuardPct}% less damage] per [hex:hex stack] on the attacker. Every {0.everyN}rd hit she takes [heal:heals {0.0.0.amount.pct.value}% of her max HP] per [hex:hex stack] on enemies next to her.',
       stats: { flat: { hexGuardPct: 5 } },
       triggers: [
         {

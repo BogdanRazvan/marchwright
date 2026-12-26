@@ -117,7 +117,7 @@ export default defineCharacter({
       name: 'Fimbulwinter',
       role: 'The great winter: chills the enemy rows one by one, front to back.',
       description:
-        'Every [time:{0.intervalSec}s], gives the next enemy row [frost:{0.0.0.chill.perSec}] for [time:{0.0.0.chill.durationSec}s], front to back. Chilled ({ailment.frost.chilledAt}+ frost) enemies his team brings under {shatterBelowPct}% health [dmg:die] (not bosses).',
+        'Every [time:{0.intervalSec}s], gives the next enemy row [frost:{0.0.0.chill.perSec}] for [time:{0.0.0.chill.durationSec}s], front to back. Chilled ({ailment.frost.chilledAt}+ frost) enemies [dmg:die] when hit below {shatterBelowPct}% health, except bosses.',
       shatterBelowPct: 15,
       triggers: [
         {

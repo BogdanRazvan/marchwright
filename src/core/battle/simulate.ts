@@ -16,6 +16,7 @@ import {
   type Trigger,
   type TriggeredEffect,
 } from '../effects/types';
+import { weaker } from '../effects/weaker';
 import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
 import { createRng, type Rng } from '../rng';
 import { atLevel } from '../scalar';
@@ -584,7 +585,15 @@ const ORTHOGONALS: readonly (readonly [number, number])[] = [
 ];
 
 /** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
-const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull', 'sleep']);
+const CONTROL: ReadonlySet<Effect['type']> = new Set([
+  'stun',
+  'root',
+  'taunt',
+  'knockback',
+  'pull',
+  'hurl',
+  'sleep',
+]);
 const DIRS: readonly (readonly [number, number])[] = [
   [0, -1],
   [0, 1],
@@ -707,7 +716,13 @@ class Battle {
    */
   readonly eggs: Record<
     Team,
-    { readonly unit: Unit; readonly hatch: UnitId; readonly feed: number; dragon: Unit | null } | null
+    {
+      readonly unit: Unit;
+      readonly hatch: UnitId;
+      readonly feed: number;
+      readonly starPct: number;
+      dragon: Unit | null;
+    } | null
   > = {
     player: null,
     enemy: null,
@@ -716,7 +731,10 @@ class Battle {
    * The Living Library (spec 0124): each team's ink faction (the trait with `ink.pages` active) and the page it
    * holds, the enemy skill the next member to cast also casts.
    */
-  readonly ink: Record<Team, { readonly faction: string; page: AbilityDef | null } | null> = {
+  readonly ink: Record<
+    Team,
+    { readonly faction: string; page: AbilityDef | null; readonly power: number } | null
+  > = {
     player: null,
     enemy: null,
   };
@@ -1179,11 +1197,21 @@ class Battle {
         Boolean(this.grid.has(y * BOARD_W + x) || !placeable(this.terrainAt(x, y))),
       );
       if (!cell) return;
-      const unit = this.makeUnit(team, { def: spec.unit, items: [], cell }, true);
+      const pct = atLevel(spec.starPct ?? 0, this.memberStars(team, a.trait));
+      const bonus: StatMods = { pct: { maxHp: pct, attackDamage: pct } };
+      const unit = this.makeUnit(team, { def: spec.unit, items: [], cell, bonus }, true);
       const reload = spec.reloadSec ? this.sec(spec.reloadSec) : 0;
       this.cannons[team] = { unit, trait: a.trait, reload };
       return;
     }
+  }
+
+  /** The most stars any of a team's members of `trait` has: what its cannon or dragon grows by. */
+  memberStars(team: Team, trait: string): number {
+    const members = this.units.filter(
+      (u) => u.team === team && u.def.faction === trait && u.def.pool !== 'summon',
+    );
+    return Math.max(1, ...members.map((u) => u.level));
   }
 
   /** The dragon egg (spec 0122): on the free cell of the team's half nearest the middle of its back row. */
@@ -1196,7 +1224,8 @@ class Battle {
       );
       if (!cell) return;
       const unit = this.makeUnit(team, { def: spec.unit, items: [], cell }, true);
-      this.eggs[team] = { unit, hatch: spec.hatch, feed: spec.feed, dragon: null };
+      const starPct = atLevel(spec.starPct ?? 0, this.memberStars(team, a.trait));
+      this.eggs[team] = { unit, hatch: spec.hatch, feed: spec.feed, starPct, dragon: null };
       return;
     }
   }
@@ -1220,7 +1249,7 @@ class Battle {
   openInk(team: Team): void {
     for (const a of this.traits[team]) {
       const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.ink : undefined;
-      if (spec?.pages) this.ink[team] = { faction: a.trait, page: null };
+      if (spec?.pages) this.ink[team] = { faction: a.trait, page: null, power: (spec.pagePct ?? 100) / 100 };
     }
   }
 
@@ -1256,7 +1285,7 @@ class Battle {
       foe.ability.steps.length > 0 &&
       foe.ability.everyAttacks === undefined
     )
-      ink.page = foe.ability;
+      ink.page = weaker(foe.ability, ink.power);
   }
 
   /** The Hourglass Monks (spec 0125): a team whose trait rewinds keeps a clock for it, unspent. */
@@ -1828,11 +1857,11 @@ class Battle {
     this.grid.delete(cellKey(egg.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: egg.uid, killer: null, left: true });
     for (const b of this.bombs.filter((x) => x.on === egg)) this.burstBomb(b);
-    let pct = 0;
+    let pct = e.starPct;
     for (const a of this.units)
       if (a.alive && a.team === team && a.def.passive?.hoard)
         pct += atLevel(a.def.passive.hoard.pct, a.level);
-    const bonus: StatMods | undefined = pct > 0 ? { pct: { maxHp: pct, attackDamage: pct } } : undefined;
+    const bonus: StatMods | undefined = pct !== 0 ? { pct: { maxHp: pct, attackDamage: pct } } : undefined;
     const dragon = this.makeUnit(
       team,
       { def: e.hatch, items: [], cell: { ...egg.cell }, ...(bonus ? { bonus } : {}) },
@@ -4307,6 +4336,9 @@ class Battle {
           this.amount(owner, target, e.amount, pc, prevDamage) *
           (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1) *
           (low && e.lowHpBonusPct !== undefined ? 1 + atLevel(e.lowHpBonusPct, owner.level) / 100 : 1) *
+          (e.loneBonusPct !== undefined && this.alliesAround(target, target.team, target) === 0
+            ? 1 + atLevel(e.loneBonusPct, owner.level) / 100
+            : 1) *
           (e.vsHexedMult !== undefined && target.piles.hex ? atLevel(e.vsHexedMult, owner.level) : 1) *
           (e.perAdjacentAllyPct !== undefined
             ? 1 +
@@ -4563,9 +4595,11 @@ class Battle {
           };
         return 0;
       case 'passPile': {
-        const pile = pc.eventTarget?.piles[e.element];
-        if (pile && target.alive && target !== pc.eventTarget)
-          this.copyStacks(target, e.element, pile.stacks.slice());
+        // A skill has no event: it spreads what its target carries.
+        // Killed by it, the target has already spread it (its own death does that).
+        const from = pc.eventTarget ?? (owner.target?.alive ? owner.target : null);
+        const pile = from?.piles[e.element];
+        if (pile && target.alive && target !== from) this.copyStacks(target, e.element, pile.stacks.slice());
         return 0;
       }
       case 'untouchable': {
@@ -4731,7 +4765,11 @@ class Battle {
           this.apply(
             owner,
             kept,
-            { type: 'shield', amount: { flat: took * atLevel(e.shieldEach, owner.level) }, durationSec: 5 },
+            {
+              type: 'shield',
+              amount: { flat: took * atLevel(e.shieldEach, owner.level) },
+              durationSec: e.shieldSec ?? 5,
+            },
             pc,
             0,
           );
@@ -4772,7 +4810,9 @@ class Battle {
       case 'knockback': {
         const cells = Math.round(atLevel(e.cells, owner.level));
         const from = target.cell;
-        const middle = e.outward && pc.blast && cheb(pc.blast, from) > 0 ? pc.blast : owner.cell;
+        // Away from where a blast fell; a skill without one drives them away from its target.
+        const hub = e.outward ? (pc.blast ?? owner.target?.cell) : undefined;
+        const middle = hub && cheb(hub, from) > 0 ? hub : owner.cell;
         if (e.domino) this.pushLine(owner, target, middle, cells);
         const pushed = this.slide(target, { cell: middle }, cells, true);
         if (e.slam && target.alive && cheb(from, target.cell) < cells) {
@@ -4919,6 +4959,9 @@ class Battle {
           true,
           true,
         );
+        return 0;
+      case 'hurl':
+        this.hurl(owner, target, e, pc, prevDamage);
         return 0;
       case 'root':
       case 'stealth': {
@@ -5340,6 +5383,22 @@ class Battle {
     if (!best) return false;
     this.shove(mover, best, [best], true);
     return true;
+  }
+
+  /** Human Cannonball: `u` is thrown at the enemy farthest from the thrower, and both take the landing. */
+  hurl(owner: Unit, u: Unit, e: Extract<Effect, { type: 'hurl' }>, pc: ProcCtx, prevDamage: number): void {
+    if (!u.alive) return;
+    let at: Unit | null = null;
+    for (const o of this.enemiesOf(owner)) {
+      if (o === u || !o.alive || this.lifted(o) || this.untouchable(o) || this.down(o)) continue;
+      if (this.hiddenFrom(owner, o)) continue;
+      if (!at || cheb(owner.cell, o.cell) > cheb(owner.cell, at.cell)) at = o;
+    }
+    if (!at || (cheb(u.cell, at.cell) > 1 && !this.haul(u, at))) {
+      this.apply(owner, u, { type: 'stun', durationSec: e.stunIfHeld }, pc, prevDamage);
+      return;
+    }
+    for (const v of [u, at]) for (const f of e.slam) if (v.alive) this.apply(owner, v, f, pc, prevDamage);
   }
 
   /** Put `target` on `to` at once, having entered the cells of `path` on the way. */
@@ -6643,6 +6702,7 @@ class Battle {
     }
     if (this.collapse(u)) return;
     u.alive = false;
+    this.hasten();
     const chain = u.soulChain;
     u.soulChain = null;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
@@ -6772,6 +6832,15 @@ class Battle {
       this.wake(u, true);
     }
     return true;
+  }
+
+  /** A phylactery drinks the soul of whoever just died, on either side: it opens sooner. */
+  hasten(): void {
+    for (const o of this.units) {
+      const sooner = o.def.passive?.reassemble?.soonerSec;
+      if (sooner && o.alive && this.down(o))
+        o.downUntil = Math.max(this.tick + 1, o.downUntil - this.sec(sooner));
+    }
   }
 
   /** A bone pile that rots (spec 0166, the Ghast): once a second it sickens the enemies next to it. */

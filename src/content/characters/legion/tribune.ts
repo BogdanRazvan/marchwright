@@ -101,7 +101,7 @@ export default defineCharacter({
       id: 'hold_the_line_tribune',
       name: 'Hold the Line',
       description:
-        'Swaps with the most hurt ally next to him and [shield:shields it for {1.0.amount.pct.value}% of his max health]. [shield:Blocks {2.0} basic attacks], deals [dmg:{3.0}] around him.',
+        'Swaps with the most hurt ally by him and [shield:shields it] (himself if worse hurt) [shield:for {1.0.amount.pct.value}% of his max HP]. [shield:Blocks {2.0} attacks], hits enemies by him for [dmg:{3.0.amount.pct.value}%].',
       steps: [
         {
           target: {

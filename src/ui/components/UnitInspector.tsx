@@ -166,7 +166,7 @@ export function UnitInspector({
           </div>
         )}
         {d.bossSkills && <HiddenSkills def={d} used={usedSkills(result, uid, d, now.tick)} />}
-        {ab && d.stats.maxMana > 0 && (
+        {ab && (d.stats.maxMana > 0 || ab.everyAttacks !== undefined) && (
           <div className="tt-ability">
             <b className="tt-ability-name">
               {ab.name} <SpellTag ability={ab} faction={d.faction} />

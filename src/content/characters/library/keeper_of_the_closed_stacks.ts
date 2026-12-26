@@ -85,12 +85,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2660,
+    maxHp: 2683,
     armor: 46,
     magicResist: 42,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 202,
+    attackDamage: 204,
     attackSpeed: 0.75,
     range: 1,
     maxMana: 80,
@@ -118,7 +118,7 @@ export default defineCharacter({
       name: 'Quiet, Please',
       role: 'No one speaks in his stacks.',
       description:
-        'Silenced enemies lose {1.0.0.amount} mana a second, shared by Library allies. First time under {0.hpThreshold%} health, he silences for [time:{0.0.0.durationSec}s] and taunts for [time:{0.0.1.durationSec}s] all next to him.',
+        'Silenced enemies lose {1.0.0.amount} mana a second, shared by Library allies. First time under {0.hpThreshold%} health, he silences ([time:{0.0.0.durationSec}s]) and [stun:taunts ({0.0.1.durationSec}s)] enemies next to him.',
       triggers: [
         {
           trigger: 'onLowHealth',
@@ -140,7 +140,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'all', team: 'enemies', has: 'silence' },
-              effects: [{ type: 'drainMana', amount: 5, gives: 'faction' }],
+              effects: [{ type: 'drainMana', amount: 4, gives: 'faction' }],
             },
           ],
         },

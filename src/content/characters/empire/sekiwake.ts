@@ -60,12 +60,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1650, // health
+    maxHp: 1732, // health
     armor: 60, // reduces physical damage (basic attacks, bleed)
     magicResist: 35, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 336, // degrees per second (slow)
-    attackDamage: 95, // per basic attack
+    attackDamage: 100, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Braced',
       role: 'Digs in when the fight turns against him.',
       description:
-        'The first time he drops under {0.hpThreshold%} health each fight, he gains a [shield:shield of {0.0.0.amount.pct.value}% of his max health] for [time:{0.0.0.durationSec}s].',
+        'The first time he drops under {0.hpThreshold%} health each fight, he gains a [shield:shield of {0.0.0.amount.pct.value}% of his max HP] for [time:{0.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onLowHealth',

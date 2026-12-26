@@ -65,12 +65,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 6600, // health
+    maxHp: 5139, // health
     armor: 40, // reduces physical damage (basic attacks, bleed)
     magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 184.8, // degrees per second
-    attackDamage: 85, // per basic attack
+    attackDamage: 66, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 0, // its skills run on timers
@@ -117,7 +117,7 @@ export default defineCharacter({
       id: 'martyrs_flame',
       name: "Martyr's Flame",
       description:
-        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. When it breaks, enemies within {0.0.onBreak.0.target.radius} cells take [burn:{0.0.onBreak.0.effects.0.perSec}] for [time:{0.0.onBreak.0.effects.0.durationSec}s].',
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. If enemies break it, those within {0.0.onBreak.0.target.radius} cells take [burn:{0.0.onBreak.0.effects.0.perSec}] for [time:{0.0.onBreak.0.effects.0.durationSec}s].',
       everySec: 9,
       steps: [
         {

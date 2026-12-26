@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'reflection_perfect_copy',
       name: 'Reflection',
       description:
-        "Takes the strongest enemy's lead in attack damage, attack speed, armor and magic resist for [time:{0.0.durationSec}s], then hits his target for [dmg:{1.0}].",
+        'For [time:{0.0.durationSec}s], [buff:steals the lead] of the enemy with most stars in attack damage, attack speed, armor and magic resist. Hits for [dmg:{1.0}].',
       steps: [
         {
           target: { kind: 'mostStars', team: 'enemies' },

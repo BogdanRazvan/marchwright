@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1438, // health
+    maxHp: 1496, // health
     armor: 20, // reduces physical damage (basic attacks, bleed)
     magicResist: 25, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 624, // degrees per second (fast)
-    attackDamage: 122, // per basic attack
+    attackDamage: 127, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 5, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -92,7 +92,7 @@ export default defineCharacter({
       name: 'Kitsune Flame',
       role: 'His fire jumps from foe to foe as they fall.',
       description:
-        'When an enemy burning from Fox Fire dies, its [burn:burn jumps] to the nearest enemy. It does not jump a second time.',
+        'Aims at the farthest enemy in reach. When an enemy burning from Fox Fire dies, its [burn:burn jumps] to the nearest enemy, but only once.',
     },
   },
   upgrade: ['grand_onmyoji'],

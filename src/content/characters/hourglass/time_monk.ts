@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'quicken_time_monk',
       name: 'Quicken',
       description:
-        'Enemies within {1.target.radius} cells lose {1.0.amount} mana. Allies within {0.target.radius} cells gain {0.1.amount.flat}, and [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] and [buff:+{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s].',
+        'Enemies within {1.target.radius} cells lose {1.0.amount} mana. He and allies within {0.target.radius} cells gain {0.1.amount.flat} mana, [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] and [buff:+{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },

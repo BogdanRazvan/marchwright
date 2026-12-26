@@ -92,42 +92,26 @@ export default defineCharacter({
       id: 'human_cannonball',
       name: 'Human Cannonball',
       description:
-        'Throws his target {0.1} cells back for [dmg:{0.0}]. If it hits another enemy, both take [dmg:{0.1.slam.0}] and are [stun:stunned for {0.1.slam.1}s].',
+        'Throws his target at the farthest enemy for [dmg:{0.0}]. Where it lands, both take [dmg:{0.1.slam.0.amount.pct.value}%] and a [stun:{0.1.slam.1}s stun].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 100,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 100 } },
             },
             {
-              type: 'knockback',
-              cells: 3,
-              stunIfBlocked: 1,
+              type: 'hurl',
+              stunIfHeld: 1,
               slam: [
                 {
                   type: 'damage',
                   damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 140,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 120 } },
                 },
-                {
-                  type: 'stun',
-                  durationSec: 1.25,
-                },
+                { type: 'stun', durationSec: 1 },
               ],
             },
           ],

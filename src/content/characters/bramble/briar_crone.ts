@@ -83,12 +83,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 800,
+    maxHp: 840,
     armor: 12,
     magicResist: 24,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 44,
+    attackDamage: 46,
     attackSpeed: 0.72,
     range: 3,
     maxMana: 80,
@@ -115,7 +115,7 @@ export default defineCharacter({
       name: 'Drink the Snare',
       role: 'Whoever strikes the snared drinks from them.',
       description:
-        'When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of her attack damage].',
+        "When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of the Briar Crone's attack damage].",
       triggers: [
         {
           trigger: 'onAllyHit',

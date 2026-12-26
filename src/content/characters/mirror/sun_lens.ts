@@ -87,12 +87,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3900,
+    maxHp: 4212,
     armor: 24,
     magicResist: 36,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 300,
+    attackDamage: 324,
     attackSpeed: 0.76,
     range: 3,
     maxMana: 60,
@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'focus_beam_sun_lens',
       name: 'Focus Beam',
       description:
-        'Hits his target and enemies up to {1.target.beyond} cells behind it for [magic:{0.0}]. Bounces off each ally with a mirror: [magic:{2.0.amount.pct.value}%]. Two beams [stun:stun {2.0.stunSec}s].',
+        'Hits his target and up to {1.target.beyond} cells behind it for [magic:{0.0}]. Each ally with a mirror bounces it on: [magic:{2.0.amount.pct.value}%]. Enemies hit twice are [stun:stunned {2.0.stunSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -136,7 +136,7 @@ export default defineCharacter({
       name: 'Burning Glass',
       role: 'Light that burns.',
       description:
-        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Each cast adds [buff:{1.0.0.buff.stats.pct.attackDamage}% attack damage], up to {1.0.0.buff.maxStacks} times.',
+        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Each cast gives him [buff:+{1.0.0.buff.stats.pct.attackDamage}% attack damage] for the rest of the fight, up to {1.0.0.buff.maxStacks} times.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'unlit_douse',
       name: 'Stolen Candle',
       description:
-        'Hits her target for [magic:{0.0}] and hides for [time:{1.0.durationSec}s]. For [time:{0.1.buff.durationSec}s], allies can attack that enemy without leaving stealth.',
+        'Hits her target for [magic:{0.0}] and hides for [time:{1.0.durationSec}s]. For [time:{0.1.buff.durationSec}s], she and her allies can attack that enemy without leaving stealth.',
       steps: [
         {
           target: { kind: 'currentTarget' },

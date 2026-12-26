@@ -71,7 +71,7 @@ export default defineCharacter({
       name: 'Risen',
       role: 'A fallen ally, back on its feet as bones.',
       description:
-        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max health] every second. Once dead, it never rises again.',
+        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max HP] every second. Once dead, it never rises again.',
       stats: { flat: { decayPct: 5 } },
     },
   },

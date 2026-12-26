@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3040,
+    maxHp: 2918,
     armor: 46,
     magicResist: 42,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 205,
+    attackDamage: 197,
     attackSpeed: 0.7,
     range: 1,
     maxMana: 80,
@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'rouse_waking_lord',
       name: 'Rouse',
       description:
-        "Gains a [shield:shield of {0.0}]; its breaker sleeps [time:{0.0.onBreak.0.effects.0.durationSec}s]. Allies near him heal [heal:{1.1.amount.pct.value}% of max HP], wake, and can't be stunned, rooted or lulled for [time:{1.2.buff.durationSec}s].",
+        "Gains a [time:{0.0.durationSec}s] [shield:shield of {0.0}]; who breaks it sleeps [time:{0.0.onBreak.0.effects.0.durationSec}s]. Allies within {1.target.radius} cells [heal:heal {1.1.amount.pct.value}%], wake, and can't be stunned, rooted or lulled for [time:{1.2.buff.durationSec}s].",
       steps: [
         {
           target: { kind: 'self' },

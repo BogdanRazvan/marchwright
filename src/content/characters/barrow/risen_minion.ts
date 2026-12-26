@@ -68,7 +68,7 @@ export default defineCharacter({
       name: 'Minion',
       role: 'Dug up to fight.',
       description:
-        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max health] every second. Once dead, it never rises again.',
+        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max HP] every second. Once dead, it never rises again.',
       stats: { flat: { decayPct: 7 } },
     },
   },

@@ -1020,7 +1020,7 @@ describe('hidden skills (AC-9)', () => {
     for (const u of bosses) {
       const a = contentDb.abilities[u.ability]!;
       const text = JSON.stringify([a.name, a.description, u.passive ?? '']);
-      expect(a.description, u.id).toBe('Fights with three hidden skills.');
+      expect(a.description, u.id).toBe('Its skills stay hidden until it uses them.');
       for (const k of u.bossSkills!) expect(text, `${u.id} ${k.id}`).not.toContain(k.name);
     }
   });
@@ -1245,6 +1245,6 @@ describe('relics (AC-13)', () => {
       eventsOf(r, 'shield')
         .filter((e) => e.tick === 0)
         .map((e) => e.amount),
-    ).toEqual([200]);
+    ).toEqual([280]);
   });
 });

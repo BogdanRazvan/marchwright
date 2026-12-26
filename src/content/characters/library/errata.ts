@@ -83,12 +83,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3120,
+    maxHp: 2875,
     armor: 24,
     magicResist: 38,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 280,
+    attackDamage: 258,
     attackSpeed: 0.76,
     range: 3,
     maxMana: 70,
@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'errata_errata',
       name: 'Errata',
       description:
-        'The enemy with most stars takes [magic:{0.0}], its attack damage and armor swap for [time:{0.1.durationSec}s], and up to {0.2}% of max HP goes to the most hurt ally.',
+        'Hits the enemy with most stars for [magic:{0.0}], swaps its attack damage and armor for [time:{0.1.durationSec}s]. Your most hurt ally takes [heal:up to {0.2}% of its health].',
       steps: [
         {
           target: { kind: 'mostStars', team: 'enemies' },

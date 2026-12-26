@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'bellow_mountainhide',
       name: 'Bellow',
       description:
-        'Enemies within {0.target.radius} cells must [stun:attack him for {0.0}s], but [weak:move {-0.1.buff.stats.pct.moveSpeed}% and attack {-0.1.buff.stats.pct.attackSpeed}% slower]. He gains a [shield:shield of {1.0.amount.pct.value}% of max health] per enemy and [buff:{2.0.buff.stacks} rage stacks].',
+        'Enemies within {0.target.radius} cells [stun:must attack him for {0.0}s], but move [weak:{-0.1.buff.stats.pct.moveSpeed}%], attack [weak:{-0.1.buff.stats.pct.attackSpeed}% slower]. He gains [buff:{2.0.buff.stacks} rage stacks] and a [time:{1.0.durationSec}s] [shield:shield of {1.0.amount.pct.value}% max HP per enemy].',
       steps: [
         {
           target: {
@@ -165,7 +165,7 @@ export default defineCharacter({
       name: 'Blood Feast',
       role: 'Every death on the field fills his belly.',
       description:
-        'When any other unit dies, friend or foe, he [heal:heals {0.0.0.amount.pct.value}% of his max health].',
+        'When any other unit dies, friend or foe, he [heal:heals {0.0.0.amount.pct.value}% of his max HP].',
       triggers: [
         {
           trigger: 'onAllyDeath',

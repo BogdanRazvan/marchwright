@@ -109,7 +109,7 @@ export default defineCharacter({
       name: 'Silvering',
       role: 'Silvers the hurt.',
       description:
-        'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror], which sends the next enemy skill to hurt it back at the caster.',
+        'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror], which sends the next enemy skill that hits that ally back at its caster.',
       triggers: [
         {
           trigger: 'onCast',

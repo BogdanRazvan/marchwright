@@ -123,7 +123,7 @@ export interface CharacterDef {
 export const hiddenSkills = (boss: string): AbilityDef => ({
   id: `${boss}_hidden`,
   name: 'Hidden skills',
-  description: 'Fights with three hidden skills.',
+  description: 'Its skills stay hidden until it uses them.',
   steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
 });
 

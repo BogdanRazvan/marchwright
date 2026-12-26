@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'slow_time_last_moment',
       name: 'Slow Time',
       description:
-        'Hits his target and enemies by it for [dmg:{0.0}], [weak:slowed {-0.1.buff.stats.pct.attackSpeed}%] for [time:{0.1.buff.durationSec}s]. Its time stops for [time:{1.0.durationSec}s]: damage to it waits, then lands at once.',
+        'Hits his target and enemies next to it for [dmg:{0.0}] and [weak:slows them {-0.1.buff.stats.pct.attackSpeed}%] for [time:{0.1.buff.durationSec}s]. [stun:Stuns his target {1.0.durationSec}s]; damage to it lands when that ends.',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },

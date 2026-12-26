@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 6680, // health
+    maxHp: 6880, // health
     armor: 32, // reduces physical damage (basic attacks, bleed)
     magicResist: 48, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 334, // per basic attack
+    attackDamage: 344, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 190, // casts its ability when mana is full (0: no active ability)
@@ -78,10 +78,10 @@ export default defineCharacter({
       id: 'command_vizier_of_night',
       name: 'Whispered Command',
       description:
-        'Steals the [buff:buffs] of the enemy with the most stars, then makes it [stun:fight for you until it dies]. Its killer then does for [time:{0.1.killerSec}s]. Bosses cannot be turned.',
+        'Steals the [buff:buffs] of the enemy with the most stars (no boss or summon) and makes it [stun:fight for you until it dies]. Its killer then fights for you for [time:{0.1.killerSec}s].',
       steps: [
         {
-          target: { kind: 'mostStars', team: 'enemies' },
+          target: { kind: 'mostStars', team: 'enemies', duellable: true },
           effects: [{ type: 'stealBuffs' }, { type: 'charm', durationSec: 0, killerSec: 4 }],
         },
       ],

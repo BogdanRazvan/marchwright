@@ -44,6 +44,19 @@ describe('the cannon', () => {
     expect(cannonSpot('player', undefined, () => true)).toBeNull();
   });
 
+  it('grows with the stars of the dwarves who brought it', () => {
+    const maxHp = (ids: string[]) => {
+      const r = fight({ player: ids.map((id, i) => setup(id, i + 2, 5)) });
+      return eventsOf(r, 'unitSpawned').find((e) => e.def === 'dwarf_cannon')!.maxHp;
+    };
+    const one = maxHp(['anvilguard', 'sapper', 'thunderer']);
+    const two = maxHp(['forgewarden', 'blastminer', 'boomgunner']);
+    const three = maxHp(['anvil_thane', 'master_of_mines', 'thunderlord']);
+    const pct = contentDb.traits.dwarves!.thresholds[0]!.cannon!.starPct as readonly number[];
+    expect(two / one).toBeCloseTo(1 + pct[1]! / 100, 1);
+    expect(three / one).toBeCloseTo(1 + pct[2]! / 100, 1);
+  });
+
   it('does not keep its side in the fight', () => {
     const r = fight({
       player: trio.map((u) => ({ ...u, bonus: { pct: { maxHp: -99 } } })),

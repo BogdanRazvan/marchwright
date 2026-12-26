@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'hew_frostbane',
       name: 'Hew',
       description:
-        'Strikes for [dmg:{0.0}]. A [frost:chilled] target takes [dmg:{0.0.breakChill.bonusPct}% more], loses its frost, and the blow jumps to the next one. A kill puts [frost:{0.0.ifKills.effects.0.stacks} frost] on enemies by it.',
+        'Strikes for [dmg:{0.0} damage], [dmg:{0.0.breakChill.bonusPct}% more] if [frost:chilled], ending the frost, then hits the next chilled enemy. A kill puts [frost:{0.0.ifKills.effects.0.stacks} frost stacks] on enemies beside it.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -100,7 +100,7 @@ export default defineCharacter({
     },
     passive: {
       id: 'shatter',
-      name: 'Shatter',
+      name: 'Ice Breaker',
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
         'Deals [dmg:{stats.flat.vsChilledPct}% more damage] to [frost:chilled ({ailment.frost.chilledAt}+ frost stacks)] enemies. Every {0.everyN}th hit in a row on the same enemy adds [frost:{0.0.0.stacks} frost stacks].',

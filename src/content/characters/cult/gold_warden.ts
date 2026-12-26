@@ -98,13 +98,13 @@ export default defineCharacter({
       id: 'tribute_gold_warden',
       name: 'Tribute',
       description:
-        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or dragon, with a [shield:shield of {0.1.shieldEach}] for each mana.',
+        'Hits the enemy with the most mana for [magic:{0.0}]. Up to {0.1.amount} of its mana goes to the egg or dragon, plus a [time:{0.1.shieldSec}s] [shield:shield of {0.1.shieldEach} per mana].',
       steps: [
         {
           target: { kind: 'mostMana', team: 'enemies' },
           effects: [
             { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 170 } }, damageType: 'magic' },
-            { type: 'drainMana', amount: 30, feed: true, shieldEach: 6 },
+            { type: 'drainMana', amount: 30, feed: true, shieldEach: 6, shieldSec: 5 },
           ],
         },
       ],

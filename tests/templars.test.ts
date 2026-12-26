@@ -59,7 +59,10 @@ describe('templars', () => {
   });
 
   it('Crusader blocks the first three attacks of a fight', () => {
-    const r = battle([setup('crusader', 3, 5)], [setup('t_striker', 3, 4)]);
+    const r = battle(
+      [setup('crusader', 3, 5)],
+      [setup('t_striker', 3, 4, { bonus: { flat: { maxHp: 5000 } } })],
+    );
     const hits = eventsOf(r, 'damage').filter(
       (d) => d.target === uidOf(r, 'crusader') && d.cause === 'attack',
     );

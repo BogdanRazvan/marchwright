@@ -113,7 +113,7 @@ export type TargetSelector =
     }
   /** Units within `radius` of the owner, or of an ally of the owner that carries `status` (spec 0166, the Ash Sovereign). */
   | { readonly kind: 'around'; readonly team: TeamRel; readonly status: StatusId; readonly radius: number }
-  /** The enemy with the most of this ailment left to deal (spec 0166, the Thorn Stalker); none has any: the current target. */
+  /** The enemy with the most of this ailment left to deal (spec 0166, the Briar Stalker); none has any: the current target. */
   | { readonly kind: 'mostAilment'; readonly element: AilmentElement }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
@@ -206,6 +206,8 @@ export type Effect =
       readonly again?: true;
       /** Soul Rend (spec 0052): this % more on a target under half health. */
       readonly lowHpBonusPct?: Scalar;
+      /** This % more against a target with no ally of its own next to it (the Shade). */
+      readonly loneBonusPct?: Scalar;
       /** Rook Witch (spec 0115): times this on a target already hexed. */
       readonly vsHexedMult?: Scalar;
       /** Pale Hunter: kills a target under this % of its health outright (never a boss or a statue). */
@@ -541,6 +543,11 @@ export type Effect =
    * The owner steps straight away from the target until it is `to` cells away, as far as free cells
    * allow (Ashigaru's Shove). Not while rooted.
    */
+  /**
+   * Human Cannonball: the target flies to the free cell next to the enemy farthest from the caster, and `slam`
+   * lands on both. With no other enemy, no free cell, or a target that can't be moved, it is stunned where it stands.
+   */
+  | { readonly type: 'hurl'; readonly slam: readonly Effect[]; readonly stunIfHeld: Scalar }
   | { readonly type: 'stepBack'; readonly to: Scalar }
   /**
    * The owner rides to a random free cell from which it can still hit the target: within its range,
@@ -650,6 +657,8 @@ export type Effect =
       readonly gives?: 'faction' | 'next';
       /** With `feed`: the egg or dragon also gets a shield of this much for each mana (spec 0166, the Gold Warden). */
       readonly shieldEach?: Scalar;
+      /** How long that shield lasts; 5 when left out. */
+      readonly shieldSec?: Scalar;
     }
   /** The target and the owner's most hurt ally trade health shares, `maxPct`% of their max at most; never a boss. */
   | { readonly type: 'tradeHealth'; readonly maxPct: Scalar }

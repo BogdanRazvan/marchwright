@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2200, // health
+    maxHp: 2310, // health
     armor: 25, // reduces physical damage (basic attacks, bleed)
     magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 336, // degrees per second
-    attackDamage: 200, // per basic attack
+    attackDamage: 210, // per basic attack
     attackSpeed: 0.65, // attacks per second
     range: 6, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -77,7 +77,7 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'benediction',
-      name: 'Benediction',
+      name: 'Mass Blessing',
       description:
         "Heals up to {0.target.max} allies in the most hurt ally's row, splitting [heal:{0.0} health] evenly. They gain [buff:+{0.1.buff.stats.flat.armor} armor and +{0.1.buff.stats.flat.magicResist} magic resist] for [time:{0.1}s].",
       steps: [

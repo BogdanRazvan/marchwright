@@ -94,7 +94,7 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'offering_zealot',
-      name: 'Offering',
+      name: 'Tithe',
       description: 'Heals the most hurt ally for [heal:{0.0}] and feeds the egg {1.0.amount} mana.',
       steps: [
         {
@@ -134,7 +134,7 @@ export default defineCharacter({
       name: 'Devotion',
       role: 'Mends the faithful and feeds the egg.',
       description:
-        'When an ally dies within {0.within} cells, the egg gains {0.0.0.amount} mana. When he dies, it gains {1.0.0.amount} and the most hurt ally heals [heal:{1.1.0}].',
+        'When an ally (or summon) dies within {0.within} cells, the egg gains {0.0.0.amount} mana. When he dies, it gains {1.0.0.amount} and the most hurt ally heals [heal:{1.1.0}].',
       triggers: [
         {
           trigger: 'onAllyDeath',

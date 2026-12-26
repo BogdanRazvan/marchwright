@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 770, // health
+    maxHp: 739, // health
     armor: 15, // reduces physical damage (basic attacks, bleed)
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 73, // per basic attack
+    attackDamage: 70, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 5, // 1 = melee, else how many cells away it can attack
     maxMana: 90, // casts its ability when mana is full (0: no active ability)
@@ -92,7 +92,7 @@ export default defineCharacter({
       name: 'Paper Seal',
       role: 'Every few blows, a talisman bursts on his target.',
       description:
-        'Every {0.everyN}rd attack also bursts a talisman on his target for [magic:{0.0.0} magic damage].',
+        'Aims at the farthest enemy in reach. Every {0.everyN}rd attack also bursts a talisman on his target for [magic:{0.0.0} magic damage].',
       triggers: [
         {
           trigger: 'onAttackHit',

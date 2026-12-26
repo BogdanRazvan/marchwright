@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'pendulum_second_hand',
       name: 'Pendulum',
       description:
-        'For [time:{0.0.durationSec}s], damage to him and allies next to him waits, and he taunts. Then half lands on him, half on enemies by him. Its dealers are [stun:stunned {0.0.stunSec}s].',
+        'For [time:{0.0.durationSec}s], damage to him and allies by him waits, and enemies by him [stun:must attack him]. Then he takes {0.0.selfPct}% and they {0.0.aroundPct}%; whoever dealt it is [stun:stunned {0.0.stunSec}s].',
       steps: [
         {
           target: { kind: 'self' },

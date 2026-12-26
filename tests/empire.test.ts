@@ -88,17 +88,21 @@ describe('Eastern Dynasty mechanics', () => {
     expect(first?.target).toBe(uidOf(r, 't_archer', 'enemy'));
   });
 
-  it('Quickening: attacks in a row on one enemy speed up, to a cap', () => {
-    const r = battle([setup('chunin', 3, 5, tough)], [setup('t_dummy', 3, 4)]);
-    const me = uidOf(r, 'chunin');
-    const ticks = eventsOf(r, 'attack')
-      .filter((a) => a.uid === me)
-      .map((a) => a.tick);
-    const gaps = ticks.slice(1).map((t, i) => t - (ticks[i] ?? 0));
-    expect(gaps[0]).toBeGreaterThan(gaps[gaps.length - 1] ?? Infinity);
-    // Capped at +60%: the shortest gap is no shorter than the base gap / 1.6 (rounded to ticks).
-    const base = ctx.config.battle.ticksPerSecond / ((units.chunin?.stats.attackSpeed ?? 1) * tempo);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(Math.floor(base / 1.6));
+  it('Substitution: under half health he leaves a decoy, leaps to the farthest enemy and hides, once', () => {
+    const hurt = { bonus: { flat: { moveSpeed: -100 } } };
+    const post = { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } };
+    const r = battle(
+      [setup('chunin', 3, 5, hurt)],
+      [setup('t_striker', 3, 4, post), setup('t_dummy', 0, 0, post)],
+    );
+    const mine = eventsOf(r, 'unitSpawned').filter((e) => e.def === 'chunin');
+    expect(mine).toHaveLength(2);
+    const [me, decoy] = mine.map((e) => e.uid);
+    const taunt = eventsOf(r, 'statusApplied').find((s) => s.status === 'taunt' && s.source === decoy);
+    expect(taunt?.uid).toBe(uidOf(r, 't_striker', 'enemy'));
+    expect(eventsOf(r, 'statusApplied').some((s) => s.uid === me && s.status === 'stealth')).toBe(true);
+    const leap = eventsOf(r, 'unitMoved').find((e) => e.uid === me)!;
+    expect(Math.max(leap.to.x, leap.to.y)).toBeLessThanOrEqual(1);
   });
 
   it('Shuriken: every 5th attack, without changing target', () => {

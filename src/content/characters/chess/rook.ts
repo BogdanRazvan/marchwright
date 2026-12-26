@@ -144,7 +144,8 @@ export default defineCharacter({
       id: 'battering_ram',
       name: 'Battering Ram',
       role: 'A wall that walks, and walls push.',
-      description: 'Every {0.everyN}rd hit knocks his target back {0.0.0.cells} cell.',
+      description:
+        'Every {0.everyN}rd hit knocks his target back {0.0.0.cells} cell. He steps up to it and [dmg:attacks again] for free.',
       piece: {
         kind: 'rook',
       },
@@ -154,15 +155,8 @@ export default defineCharacter({
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'knockback',
-                  cells: 1,
-                },
-              ],
+              target: { kind: 'eventTarget' },
+              effects: [{ type: 'knockback', cells: 1 }, { type: 'dash' }, { type: 'extraAttack' }],
             },
           ],
         },

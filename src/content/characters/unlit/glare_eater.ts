@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'unlit_swallow_light_2',
       name: 'Spit Light',
       description:
-        'Heals [heal:{0.0}]. For [time:{0.1.durationSec}s], swallows the next enemy skill within {0.1.radius} cells: it heals him [heal:{0.1.steps.0.effects.0}] and hits its caster for [magic:{0.1.steps.1.effects.0}].',
+        'Heals [heal:{0.0}]. For [time:{0.1.durationSec}s], he swallows the next enemy skill within {0.1.radius} cells: he heals [heal:{0.1.steps.0.effects.0}] and hits the caster for [magic:{0.1.steps.1.effects.0}].',
       steps: [
         {
           target: { kind: 'self' },

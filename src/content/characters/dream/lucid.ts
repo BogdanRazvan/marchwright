@@ -113,7 +113,7 @@ export default defineCharacter({
       name: 'Heavy Eyes',
       role: 'Her voice makes the eyelids heavy.',
       description:
-        'Each hit makes her target [weak:{-0.0.0.buff.stats.pct.attackSpeed}% slower to attack] for [time:{0.0.0.buff.durationSec}s]. At {0.0.0.buff.maxStacks} stacks it falls asleep for [time:{1.0.0.durationSec}s], and they end.',
+        'Each hit makes her target [weak:{-0.0.0.buff.stats.pct.attackSpeed}% slower to attack] for [time:{0.0.0.buff.durationSec}s]. At {0.0.0.buff.maxStacks} stacks it falls asleep for [time:{1.0.0.durationSec}s] and the stacks are gone.',
       dreamer: { seesBoth: true },
       triggers: [
         {

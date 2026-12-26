@@ -71,14 +71,14 @@ describe('the Dragon Cult trait', () => {
     );
     expect(waiting.ticks).toBeGreaterThan(5 * 20);
     expect(offered(waiting)).not.toContain(uidOf(waiting, 'dragon_egg'));
-    // Hatched: the dragon is the only summon on the board.
+    // Hatched: the dragon is the only summon on the board, and hurt allies go before it.
     const hatched = fight(
       [setup('acolyte', 1, 5, caster), setup('scale_guard', 2, 5, caster), setup('bone_priest', 5, 5, quiet)],
       [dummy()],
     );
     const dragon = spawned(hatched, 'dragon_whelp')[0]!;
     expect(hatched.ticks).toBeGreaterThan(dragon.tick + 5 * 20);
-    expect(offered(hatched)).toEqual([]);
+    expect(offered(hatched)).not.toContain(dragon.uid);
   });
 
   it('a cultist cast feeds the egg the tier amount; nothing else does', () => {

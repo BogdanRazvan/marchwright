@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2552, // health
+    maxHp: 2952, // health
     armor: 22, // reduces physical damage (basic attacks, bleed)
     magicResist: 38, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 420, // degrees per second
-    attackDamage: 189, // per basic attack
+    attackDamage: 219, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'doom_brew_witch_queen',
       name: 'Doom Brew',
       description:
-        'The most hexed enemy in reach bursts: enemies within {0.0.radius} cells get its [hex:stacks] and a [time:{0.0.root}s root]. With no Coven bonus, it takes [magic:{0.0.otherwise.0}].',
+        'The most hexed enemy in reach bursts for damage; enemies within {0.0.radius} cells get its [hex:stacks] and a [stun:{0.0.root}s root]. No Coven bonus: it takes [magic:{0.0.otherwise.0}].',
       steps: [
         {
           target: { kind: 'mostHexed' },

@@ -79,7 +79,10 @@ describe('Barbed', () => {
     expect(barbs.every((e) => e.tick >= (firstCast?.tick ?? 0))).toBe(true);
   });
 
-  it('Harpooner has no passive', () => {
-    expect(units.harpooner?.passive).toBeUndefined();
+  it('Harpooner: a bleeding enemy that dies gives him mana, whoever killed it', () => {
+    expect(units.harpooner?.passive?.triggers?.[0]).toMatchObject({
+      trigger: 'onEnemyDeath',
+      targetHas: 'bleed',
+    });
   });
 });

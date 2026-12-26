@@ -90,7 +90,7 @@ export default defineCharacter({
       id: 'fire_breath',
       name: 'Fire Breath',
       description:
-        'Breathes fire in a line for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s]. When a burning enemy dies, its [burn:burn] passes to enemies next to it.',
+        'Breathes fire in a line for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s]. An enemy that dies with this burn passes it to enemies next to it.',
       steps: [
         {
           target: {
@@ -125,33 +125,16 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'hot_coals',
-      name: 'Hot Coals',
-      role: 'Everything he touches burns.',
+      id: 'fed_by_fire',
+      name: 'Fed by Fire',
+      role: 'The more they burn, the sooner he breathes.',
       description:
-        'Each basic attack adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s].',
+        'Fire feeds him: each basic attack that hits a [burn:burning] enemy gives him [buff:{0.0.0} mana].',
       triggers: [
         {
           trigger: 'onAttackHit',
-          steps: [
-            {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'ailment',
-                  element: 'fire',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 15,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
+          targetHas: 'fire',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 10 } }] }],
         },
       ],
     },

@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'noon_ray_high_noon',
       name: 'Noon Ray',
       description:
-        'Two beams turn around him, each hitting enemies for [magic:{0.0.effects.0}] and [burn:{0.0.effects.1.perSec}] for [time:{0.0.effects.1.durationSec}s]. Then they burn the most hurt {0.0.settle.pulses} times for [magic:{0.0.settle.effects.0.amount.pct.value}%].',
+        'Two beams circle him: [magic:{0.0.effects.0}] and [burn:{0.0.effects.1.perSec}] for [time:{0.0.effects.1.durationSec}s] to enemies within {0.0.reach} cells. Then they hit the most hurt enemy there {0.0.settle.pulses} times for [magic:{0.0.settle.effects.0.amount.pct.value}%].',
       steps: [
         {
           target: { kind: 'currentTarget' },

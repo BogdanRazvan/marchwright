@@ -61,12 +61,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 437, // health
+    maxHp: 528, // health
     armor: 10, // reduces physical damage (basic attacks, bleed)
     magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 33, // per basic attack
+    attackDamage: 39, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'wither',
       name: 'Wither',
       description:
-        'Curses the most hexed enemy in reach: it takes [magic:{0.0}] and has [weak:{-0.1.buff.stats.pct.attackDamage}% less attack damage] for [time:{0.1.buff.durationSec}s].',
+        'The most hexed enemy in reach takes [magic:{0.0}] and deals [weak:{-0.1.buff.stats.pct.attackDamage}% less] with attacks for [time:{0.1.buff.durationSec}s]. Then every hexed enemy takes [magic:{1.0.amount.pct.value}%].',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -92,6 +92,12 @@ export default defineCharacter({
                 stacking: 'refresh',
               },
             },
+          ],
+        },
+        {
+          target: { kind: 'all', team: 'enemies', has: 'hex' },
+          effects: [
+            { type: 'damage', damageType: 'magic', amount: { pct: { of: 'selfAttackDamage', value: 40 } } },
           ],
         },
       ],

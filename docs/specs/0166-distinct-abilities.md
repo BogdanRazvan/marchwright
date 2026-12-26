@@ -183,6 +183,33 @@ Approved on 2026-12-26. Each star keeps what the star before it does, so a 2 sta
 | Dragon Knight (3 star) | Whoever breaks one of his shields burns. He guards the hatched dragon as he does the egg. |
 | Mirror Saint (2 star) | A mirror given to one of the linked pair goes to both. |
 
+## Part 4: the second look (2026-12-26)
+
+The user asked for another check of every ability, text, look and combination. Four reviewers read all 369 units. These lines still
+played like another one, or shared a name, and changed:
+
+| Unit or line | What it does now |
+| --- | --- |
+| Necromancer line | Phylactery: the pause before he comes back is shorter for every unit that dies in it. |
+| Strongman line | Human Cannonball: throws his target into the farthest enemy. |
+| Acrobat line | Misdirection: a blow he dodges lands on an enemy next to the attacker. |
+| Chunin | Shuriken: every fifth attack hits every enemy near him. Substitution: under half health he leaves a decoy and hides. |
+| Hedge Witch line | Wither also hits every hexed enemy for a part. |
+| Nightmare line | Night Ride drives off the enemies next to her target. |
+| Fire Eater line | Fed by Fire: hitting burning enemies gives him mana. |
+| Priest | Searing Faith: the ally he blesses burns what it attacks. |
+| Plague Bearer line | Plague Flask spreads the poison already on the target. |
+| Shade line | Soul Rend hits a target with no friend beside it twice as hard. |
+| Rook | Battering Ram pushes his target, follows it and strikes again. |
+| Rikishi | Tachiai holds his target in place and makes it fight him. |
+| Bone Priest line | Bone Ward blocks two basic attacks each for him and the allies next to him. |
+| Marshal, Moon Priestess, Horse Lord, Harpooner | Bulwark taunts; Moonlight dazzles; Sand Volley hits everyone near; Blood in the Water. |
+
+New names, since two things shared one: Briar Stalker (was Thorn Stalker), Mass Blessing, Unshaken, Ice Breaker, Tithe, Weakest First.
+
+The faction bonuses changed too: the Dwarf cannon and the Cult's dragon are now as strong as their unit with the most stars, a Library page has a
+share of the skill's strength, and at 6 the Library casts pages harder instead of silencing. Numbers in `docs/PLAN.md`.
+
 ## How it gets built
 
 - One batch per faction, each its own commit: first The Unlit, then Bramble, Chess, Dream, Hourglass, Library,

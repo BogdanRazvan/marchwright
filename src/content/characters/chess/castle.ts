@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'castling_castle',
       name: 'Castling',
       description:
-        'Swaps with the most hurt ally, gains a [shield:shield of {1.0.amount.pct.value}% of max HP] and taunts for [time:{2.0.durationSec}s]. Rams the fullest row or column: [dmg:{3.0}], {3.1.cells} cells back.',
+        'Swaps with the most hurt ally, gains a [time:{1.0.durationSec}s] [shield:shield of {1.0.amount.pct.value}% max HP], [stun:taunts for {2.0.durationSec}s]. Rams the fullest row or column {3.1.cells} cells back: [dmg:{3.0}].',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', hurtOnly: true },

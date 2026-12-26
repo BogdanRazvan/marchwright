@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'bellow',
       name: 'Bellow',
       description:
-        'Enemies within {0.target.radius} cells must [stun:attack him for {0.0}s]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max health] per enemy for [time:{1.0.durationSec}s].',
+        'Enemies within {0.target.radius} cells must [stun:attack him for {0.0}s]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max HP] per enemy for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -132,7 +132,7 @@ export default defineCharacter({
       name: 'Blood Feast',
       role: 'Every death on the field fills his belly.',
       description:
-        'When any other unit dies, friend or foe, he [heal:heals {0.0.0.amount.pct.value}% of his max health].',
+        'When any other unit dies, friend or foe, he [heal:heals {0.0.0.amount.pct.value}% of his max HP].',
       triggers: [
         {
           trigger: 'onAllyDeath',

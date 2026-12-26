@@ -22,10 +22,10 @@ describe('items of spec 0161', () => {
     const e = itemDefs.headsmans_axe!.triggers![0]!.steps[0]!.effects[0]!;
     const line = e.type === 'damage' ? Number(e.executeBelowPct) / 100 : 0;
     // The lowest health the foe was ever seen at and lived, and whether it fell to 0 from under the line.
-    const lows = (foe: string) => {
+    const lows = (foe: string, hpPct = 100) => {
       const r = battle(
         [setup('t_striker', 2, 3, { items: ['headsmans_axe'], ...tough })],
-        [setup(foe, 2, 2, { bonus: { flat: { attackDamage: -100000, maxHp: 1500 } } })],
+        [setup(foe, 2, 2, { hpPct, bonus: { flat: { attackDamage: -100000, maxHp: 1500 } } })],
       );
       const uid = uidOf(r, foe, 'enemy');
       const max = eventsOf(r, 'unitSpawned').find((u) => u.uid === uid)!.maxHp;
@@ -34,7 +34,7 @@ describe('items of spec 0161', () => {
     };
     expect(line).toBeGreaterThan(0);
     expect(lows('t_striker')).toBeGreaterThanOrEqual(line);
-    expect(lows('marshal')).toBeLessThan(line);
+    expect(lows('ashen_marshal', 11)).toBeLessThan(line);
   });
 
   it("Sentinel's Visor blocks the first attacks", () => {

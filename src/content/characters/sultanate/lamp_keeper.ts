@@ -60,12 +60,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 997, // health
+    maxHp: 1027, // health
     armor: 16, // reduces physical damage (basic attacks, bleed)
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 60, // per basic attack
+    attackDamage: 62, // per basic attack
     attackSpeed: 0.72, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Three Wishes',
       role: 'Each spell grants the next wish: haste, a shield, a blow.',
       description:
-        'Casts grant wishes in turn: [buff:djinn haste], a [shield:djinn shield of {1.0.0.amount.pct.value}% health], or [magic:{2.0.0}] to his target. Each makes his djinn hit [buff:{0.0.1.buff.stats.pct.attackDamage}% harder].',
+        'Casts grant wishes in turn: [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster djinn], [shield:djinn shield of {1.0.0.amount.pct.value}% health], or [magic:{2.0.0}]. Each gives the djinn [buff:{0.0.1.buff.stats.pct.attackDamage}% damage and {0.0.1.buff.stats.pct.maxHp}% health].',
       triggers: [
         {
           trigger: 'onCast',

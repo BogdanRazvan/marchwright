@@ -151,7 +151,7 @@ export default defineCharacter({
       name: 'Howl',
       role: 'Heals as a woman, rallies as a wolf.',
       description:
-        'Under {wolf.atPct}% HP she turns wolf. Then every [time:{0.intervalSec}s], allies within {0.0.target.radius} cells attack [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.1.buff.durationSec}s] and Moonbound turn wolf; foes next to her are [stun:stunned {0.1.0}s].',
+        'Under {wolf.atPct}% HP she turns wolf, [heal:heals {wolf.healPct}%]. Every [time:{0.intervalSec}s], allies within {0.0.target.radius} cells attack [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.1.buff.durationSec}s], Moonbound turn wolf, foes by her are [stun:stunned {0.1.0}s].',
       wolf: {
         atPct: 50,
         healPct: 20,

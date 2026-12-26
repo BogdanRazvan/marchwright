@@ -305,7 +305,7 @@ describe('the Bramble Stalker line', () => {
     expect(eventsOf(r, 'heal').some((e) => e.target === me && e.tick === cast.tick)).toBe(true);
   });
 
-  it('the Thorn Stalker leaps to the enemy that bleeds most', () => {
+  it('the Briar Stalker leaps to the enemy that bleeds most', () => {
     const leaps = (id: string) => {
       const r = fight(
         [

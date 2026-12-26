@@ -167,7 +167,7 @@ export default defineCharacter({
       name: 'Lead the Pack',
       role: 'Turns first and takes the pack with him.',
       description:
-        'Under {wolf.atPct}% HP he and every Moonbound ally turn wolf and [heal:heal {0.2.0.amount.pct.value}%]. He attacks [buff:{wolf.stats.pct.attackSpeed}% faster], plus [buff:{0.1.0.buff.stats.pct.attackSpeed}%] for [time:{0.1.0.buff.durationSec}s] on turning and on each kill.',
+        'Under {wolf.atPct}% HP he turns wolf and [heal:heals {wolf.healPct}%], then all Moonbound turn wolf and [heal:heal {0.2.0.amount.pct.value}%]. He attacks [buff:{wolf.stats.pct.attackSpeed}% faster], plus [buff:{0.1.0.buff.stats.pct.attackSpeed}%] for [time:{0.1.0.buff.durationSec}s] on turning and each kill.',
       wolf: {
         atPct: 70,
         healPct: 15,

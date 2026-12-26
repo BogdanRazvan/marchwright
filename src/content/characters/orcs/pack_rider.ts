@@ -145,7 +145,7 @@ export default defineCharacter({
       name: 'Pack Hunt',
       role: 'His wolf bites whatever the pack bites.',
       description:
-        "When an ally's attack hits the enemy he is fighting, his wolf bites it too for [dmg:{0.0.0}], at most once every {0.cooldownSec}s.",
+        "When an ally's attack hits his own target, his wolf bites it too for [dmg:{0.0.0}], at most once a second.",
       triggers: [
         {
           trigger: 'onAllyHit',

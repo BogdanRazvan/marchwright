@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1670, // health
+    maxHp: 1720, // health
     armor: 14, // reduces physical damage (basic attacks, bleed)
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 100, // per basic attack
+    attackDamage: 103, // per basic attack
     attackSpeed: 0.72, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'sunflare_solar_oracle',
       name: 'Sunflare',
       description:
-        'A ray hits enemies in line with her target: [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s], [weak:{0.2.buff.stats.flat.missChance%} misses] for [time:{0.2}s]. The most hurt ally [heal:heals {1.0.amount.pct.value}%].',
+        'A ray hits enemies in line with her target for [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s] and [weak:{0.2.buff.stats.flat.missChance%} missed attacks] for [time:{0.2}s]. The most hurt ally [heal:heals {1.0.amount.pct.value}%].',
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },

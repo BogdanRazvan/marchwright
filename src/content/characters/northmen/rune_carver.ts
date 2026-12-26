@@ -66,12 +66,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 960, // health
+    maxHp: 893, // health
     armor: 15, // reduces physical damage (basic attacks, bleed)
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 86, // per basic attack
+    attackDamage: 80, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'rune_carver_runes',
       name: 'Carve Runes',
       description:
-        'Carves {0.0} runes by his target. Stepping on one [stun:roots {0.0.step.0}s] and deals [magic:{0.0.step.1}]. After [time:{0.0.durationSec}s], they explode and hit enemies nearby for [magic:{0.0.burst.0}] and [frost:{0.0.burst.1.perSec}] for [time:{0.0.burst.1.durationSec}s].',
+        'Carves {0.0} runes by his target. Stepping on one deals [magic:{0.0.step.1} damage] and [stun:roots for {0.0.step.0}s]. After [time:{0.0.durationSec}s] they explode nearby for [magic:{0.0.burst.0} damage] and [frost:{0.0.burst.1.perSec}] for [time:{0.0.burst.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },

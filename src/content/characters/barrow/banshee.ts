@@ -87,11 +87,11 @@ export default defineCharacter({
       id: 'soul_rend_banshee',
       name: 'Soul Rend',
       description:
-        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount}] under half health. If it dies, she leaps to the most hurt enemy, [time:untouchable for {2.0}s].',
+        'Strikes for [magic:{0.0} magic damage], or [magic:{0.0.loneAmount}] if the target stands alone. If it dies, she leaps to the most hurt enemy, [time:untouchable for {2.0}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
-          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 320 }, lowHpBonusPct: 100 }],
+          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 320 }, loneBonusPct: 100 }],
         },
         {
           target: { kind: 'lowest', team: 'enemies', by: 'hpPct' },
@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
       description:
-        'When combat begins, leaps to the farthest enemy and becomes [time:untouchable for {0.1.0}s]. When an ally dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
+        'When combat begins, leaps to the farthest enemy, [time:untouchable for {0.1.0}s]. When an ally or summon dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
       triggers: [
         {
           trigger: 'onBattleStart',

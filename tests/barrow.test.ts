@@ -9,11 +9,11 @@ const defOf = (r: BattleResult, uid: number): string | undefined =>
   eventsOf(r, 'unitSpawned').find((e) => e.uid === uid)?.def;
 
 describe('the faction', () => {
-  it('is a deep trait at 3 and 7 that raises 1, then 2', () => {
+  it('is a deep trait at 3 and 7 that raises 1, then 4', () => {
     const t = ctx.content.db.traits.barrow!;
     expect(t.thresholds.map((x) => [x.count, x.match ?? 'atLeast', x.rise?.count])).toEqual([
       [3, 'atLeast', 1],
-      [7, 'atLeast', 2],
+      [7, 'atLeast', 4],
     ]);
   });
 });

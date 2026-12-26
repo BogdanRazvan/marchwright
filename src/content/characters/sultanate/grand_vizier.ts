@@ -59,12 +59,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 970, // health
+    maxHp: 950, // health
     armor: 18, // reduces physical damage (basic attacks, bleed)
     magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 58, // per basic attack
+    attackDamage: 57, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -75,10 +75,10 @@ export default defineCharacter({
       id: 'command',
       name: 'Whispered Command',
       description:
-        'Whispers to the enemy with the most stars, which then [stun:fights for you for {0.0}s]. Bosses cannot be turned.',
+        'Whispers to the enemy with the most stars (never a boss or a summon), which then [stun:fights for you for {0.0}s].',
       steps: [
         {
-          target: { kind: 'mostStars', team: 'enemies' },
+          target: { kind: 'mostStars', team: 'enemies', duellable: true },
           effects: [{ type: 'charm', durationSec: 3 }],
         },
       ],

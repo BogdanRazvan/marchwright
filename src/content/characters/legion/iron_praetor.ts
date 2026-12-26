@@ -114,7 +114,7 @@ export default defineCharacter({
       id: 'praetor_testudo',
       name: 'Form Testudo',
       description:
-        'Legion allies close in around him. He and every ally get a [shield:shield of {1.0.amount.pct.value}% of their max health] per ally next to them (at least one) for [time:{1.0.durationSec}s].',
+        'Legion allies close in around him. He and every ally get a [shield:shield of {1.0.amount.pct.value}% of their max HP] per ally next to them (at least one) for [time:{1.0.durationSec}s].',
       everySec: 8,
       steps: [
         { target: { kind: 'self' }, effects: [{ type: 'formUp' }] },

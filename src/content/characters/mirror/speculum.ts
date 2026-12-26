@@ -119,7 +119,7 @@ export default defineCharacter({
       name: 'Polished Plate',
       role: 'Arrows bounce off him.',
       description:
-        'Ranged attacks on him hit back for [dmg:{0.0.0.amount.pct.value}%]. A mirror he gave [shield:shields its holder for {1.0.0.amount.pct.value}% of his max HP] and sends [magic:{1.1.0.amount.pct.value}%] to all around the caster.',
+        'Ranged attacks on him send [dmg:{0.0.0.amount.pct.value}%] back. Mirrors he gave, when used, [shield:shield the holder for {1.0.0.amount.pct.value}% of his max HP] and deal [magic:{1.1.0.amount.pct.value}% of the skill] around the caster.',
       triggers: [
         {
           trigger: 'onDamaged',

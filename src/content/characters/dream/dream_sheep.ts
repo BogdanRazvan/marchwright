@@ -112,7 +112,7 @@ export default defineCharacter({
       name: 'Drowsy Fleece',
       role: 'Soft as a pillow.',
       description:
-        'Every [time:{0.intervalSec}s] enemies next to it lose [weak:{-0.0.0.buff.stats.pct.attackSpeed}% attack speed] and [weak:{-0.0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.0.buff.durationSec}s], up to {0.0.0.buff.maxStacks} times at once.',
+        'Every [time:{0.intervalSec}s], enemies next to it lose [weak:{-0.0.0.buff.stats.pct.attackSpeed}% attack speed] and [weak:{-0.0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.0.buff.durationSec}s]. Stacks up to {0.0.0.buff.maxStacks} times.',
       dreamer: {
         seesBoth: true,
       },

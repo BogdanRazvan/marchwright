@@ -103,7 +103,7 @@ export default defineCharacter({
       name: "Martyr's Oath",
       role: 'Takes part of every blow aimed at the allies beside him.',
       description:
-        'Takes [shield:{oath.share%} of damage] to allies next to him. Once, at {oath.lastStand.atPct%} health: [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of it and Judgement hits all next to him.',
+        'Takes [shield:{oath.share%} of damage] to non-summoned allies next to him. Once, at {oath.lastStand.atPct%} health: [shield:untouchable {oath.lastStand.durationSec}s], [heal:heals them {oath.lastStand.healShare%}] of it and Judgement hits all around him.',
       oath: { share: 0.4, radius: 1, lastStand: { atPct: 0.3, durationSec: 2, healShare: 0.45 } },
       triggers: [
         {

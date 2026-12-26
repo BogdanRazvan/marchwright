@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'rouse_somnambulist',
       name: 'Rouse',
       description:
-        'Gains a [shield:shield of {0.0}]: whoever breaks it sleeps for [time:{0.0.onBreak.0.effects.0.durationSec}s]. Heals allies near him [heal:{1.1.amount.pct.value}% of max HP] and ends their sleep, stuns and roots.',
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]: whoever breaks it sleeps [time:{0.0.onBreak.0.effects.0.durationSec}s]. Allies within {1.target.radius} cells [heal:heal {1.1.amount.pct.value}% of max HP]; their sleep, stuns and roots end.',
       steps: [
         {
           target: { kind: 'self' },

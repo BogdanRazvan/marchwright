@@ -93,7 +93,7 @@ export default defineCharacter({
     },
     passive: {
       id: 'shatter',
-      name: 'Shatter',
+      name: 'Ice Breaker',
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
         'Deals [dmg:{stats.flat.vsChilledPct}% more damage] to [frost:chilled ({ailment.frost.chilledAt}+ frost stacks)] enemies. Every {0.everyN}th hit in a row on the same enemy adds [frost:{0.0.0.stacks} frost stacks].',

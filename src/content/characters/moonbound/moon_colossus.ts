@@ -141,7 +141,7 @@ export default defineCharacter({
       name: 'Unnatural Vigor',
       role: 'Shrugs off blows, not spells.',
       description:
-        'Heals [heal:{0.0.0}] a second (double as a wolf), except for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%] and hits [buff:{wolf.stats.pct.attackDamage}% harder].',
+        'Heals [heal:{0.0.0}]/s (double as a wolf), but not for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], hits [buff:{wolf.stats.pct.attackDamage}% harder and faster].',
       wolf: {
         atPct: 50,
         healPct: 15,

@@ -108,7 +108,7 @@ export default defineCharacter({
       name: 'Blood Rage',
       role: 'Trades his guard for speed when wounded.',
       description:
-        'Deals [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health. Once under {0.hpThreshold%} health, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] but loses [dmg:{-0.0.0.buff.stats.pct.armor}% of his armor and magic resist].',
+        'His attacks deal [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health. Once under {0.hpThreshold%} health, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] but loses [dmg:{-0.0.0.buff.stats.pct.armor}% of armor and magic resist].',
       stats: { flat: { damageWhenHurt: 90 } },
       triggers: [
         {

@@ -83,22 +83,11 @@ export default defineCharacter({
       id: 'soul_rend',
       name: 'Soul Rend',
       description:
-        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount} magic damage] if it is under half health.',
+        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.loneAmount} magic damage] if no ally of its is next to it.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                flat: 200,
-              },
-              lowHpBonusPct: 100,
-            },
-          ],
+          target: { kind: 'currentTarget' },
+          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 200 }, loneBonusPct: 100 }],
         },
       ],
     },
@@ -107,7 +96,7 @@ export default defineCharacter({
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
       description:
-        'When combat begins, leaps to the farthest enemy and becomes [time:untouchable for {0.1.0}s]. When an ally dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
+        'When combat begins, leaps to the farthest enemy, [time:untouchable for {0.1.0}s]. When an ally or summon dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
       triggers: [
         {
           trigger: 'onBattleStart',

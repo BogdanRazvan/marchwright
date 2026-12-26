@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'royal_decree_regent',
       name: 'Royal Decree',
       description:
-        'All allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s]. His champion, the ally with the most stars, fills its mana.',
+        'All allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s]. His champion, the other ally with the most stars, gets full mana.',
       steps: [
         {
           target: { kind: 'all', team: 'allies' },

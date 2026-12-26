@@ -93,7 +93,8 @@ export default defineCharacter({
       id: 'shikigami',
       name: 'Shikigami',
       role: 'A paper fox spirit fights at his side.',
-      description: 'When combat begins, folds {0.0.0} paper fox to fight beside him.',
+      description:
+        'Aims at the farthest enemy in reach. When combat begins, folds {0.0.0} paper fox to fight beside him.',
       triggers: [
         {
           trigger: 'onBattleStart',

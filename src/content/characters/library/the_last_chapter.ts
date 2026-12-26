@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4800,
+    maxHp: 4284,
     armor: 40,
     magicResist: 48,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 272,
+    attackDamage: 242,
     attackSpeed: 0.78,
     range: 3,
     maxMana: 90,
@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'the_end_the_last_chapter',
       name: 'The End',
       description:
-        'Allies [heal:heal {0.0.amount.pct.value}%]. Enemies take [magic:{1.0}] or die under {1.0.executeBelowPct}%; a kill gives allies {3.0.amount.flat} mana. Once, the first fallen ally returns with {2.0}% health.',
+        'Heals allies [heal:{0.0.amount.pct.value}%]. Enemies take [magic:{1.0}] or die under {1.0.executeBelowPct}% health. Each kill gives allies {3.0.amount.flat} mana. Once, the first fallen ally returns at {2.0}%.',
       steps: [
         {
           target: { kind: 'all', team: 'allies' },
@@ -108,7 +108,7 @@ export default defineCharacter({
           effects: [
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+              amount: { pct: { of: 'selfAttackDamage', value: 54 } },
               damageType: 'magic',
               executeBelowPct: 11,
             },
@@ -117,7 +117,7 @@ export default defineCharacter({
         { target: { kind: 'self' }, effects: [{ type: 'writeBack', hpPct: 30 }] },
         {
           target: { kind: 'all', team: 'allies' },
-          effects: [{ type: 'gainMana', amount: { flat: 7 }, perKill: true }],
+          effects: [{ type: 'gainMana', amount: { flat: 4 }, perKill: true }],
         },
       ],
     },

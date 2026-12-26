@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'wyrmshield_dragon_knight',
       name: 'Wyrmshield',
       description:
-        'He and the egg or dragon get [shield:shields of {0.0.amount.pct.value}% of his max HP] for [time:{0.0.durationSec}s]; who breaks one gets [burn:{0.0.onBreak.0.effects.0.perSec}] for [time:{0.0.onBreak.0.effects.0.durationSec}s]. Enemies next to him must attack him for [time:{2.0}s].',
+        'He and the egg or dragon get [time:{0.0.durationSec}s] [shield:shields of {0.0.amount.pct.value}% of his max HP]; whoever breaks one takes [burn:{0.0.onBreak.0.effects.0.perSec}] for [time:{0.0.onBreak.0.effects.0.durationSec}s]. Enemies next to him [stun:must attack him for {2.0}s].',
       steps: [
         {
           target: {

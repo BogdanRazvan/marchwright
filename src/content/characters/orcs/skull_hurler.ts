@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1360,
+    maxHp: 1306,
     armor: 22,
     magicResist: 16,
     moveSpeed: 1.7,
     turnSpeed: 480,
-    attackDamage: 113,
+    attackDamage: 108,
     attackSpeed: 0.82,
     range: 3,
     maxMana: 70,
@@ -164,7 +164,7 @@ export default defineCharacter({
       name: 'Scent of Blood',
       role: 'Throws faster at anything already bleeding.',
       description:
-        'Attacking a bleeding enemy makes all attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
+        'After he attacks a bleeding enemy, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttack',

@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2700,
+    maxHp: 2592,
     armor: 24,
     magicResist: 32,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 215,
+    attackDamage: 206,
     attackSpeed: 0.72,
     range: 3,
     maxMana: 70,
@@ -128,7 +128,7 @@ export default defineCharacter({
       name: 'Heavy Eyes',
       role: 'Her voice makes the eyelids heavy.',
       description:
-        'Each hit makes her target [weak:{-0.0.0.buff.stats.pct.attackSpeed}% slower to attack] for [time:{0.0.0.buff.durationSec}s]. At {0.0.0.buff.maxStacks} stacks it falls asleep for [time:{1.0.0.durationSec}s], and they end.',
+        'Each hit makes her target [weak:{-0.0.0.buff.stats.pct.attackSpeed}% slower to attack] for [time:{0.0.0.buff.durationSec}s]. At {0.0.0.buff.maxStacks} stacks it falls asleep for [time:{1.0.0.durationSec}s] and the stacks are gone.',
       dreamer: { seesBoth: true },
       triggers: [
         {

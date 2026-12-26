@@ -58,7 +58,7 @@ describe('the Unlit trait', () => {
     expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stealth')).toBe(false);
   });
 
-  it('an attack made from stealth deals 62% more damage', () => {
+  it('an attack made from stealth deals more damage, by the trait’s share', () => {
     const r = fight(
       [
         setup('candle_thief', 3, 5, quiet),
@@ -75,8 +75,8 @@ describe('the Unlit trait', () => {
     expect(hits.length).toBeGreaterThan(2);
     const low = Math.min(...hits);
     const high = Math.max(...hits);
-    expect(high / low).toBeGreaterThan(1.57);
-    expect(high / low).toBeLessThan(1.67);
+    const share = 1 + ctx.content.db.traits.unlit!.thresholds[0]!.veil!.strikePct / 100;
+    expect(Math.abs(high / low - share)).toBeLessThan(0.05);
   });
 });
 

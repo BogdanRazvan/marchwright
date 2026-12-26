@@ -158,8 +158,7 @@ export default defineCharacter({
       id: 'newborn_drake',
       name: 'Newborn',
       role: 'Hatched to fight.',
-      description:
-        'Fights for its side but cannot keep it in the battle: once only summons are left, that side has lost.',
+      description: 'Fights like any unit, but if only summons are left on its side, that side loses.',
     },
   },
   upgrade: [],

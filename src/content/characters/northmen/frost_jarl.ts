@@ -158,7 +158,7 @@ export default defineCharacter({
       id: 'hew_the_ice',
       name: 'Hew the Ice',
       description:
-        'Hews his target for [dmg:{0.0} damage], [dmg:{0.0.breakChill.bonusPct}% more] if it carries frost, which ends the frost.',
+        'Hews his target for [dmg:{0.0} damage], [dmg:{0.0.breakChill.bonusPct}% more] if it is [frost:chilled ({ailment.frost.chilledAt}+ frost stacks)], which ends its frost.',
       everySec: 5,
       steps: [
         {

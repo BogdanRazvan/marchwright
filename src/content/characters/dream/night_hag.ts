@@ -95,18 +95,23 @@ export default defineCharacter({
     cast: {
       id: 'night_ride_night_hag',
       name: 'Night Ride',
-      description: 'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
+      description:
+        'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s]. Enemies next to it flee in fear, {1.0} cells away.',
       steps: [
         {
           target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 220 } },
               damageType: 'physical',
+              amount: { pct: { of: 'selfAttackDamage', value: 220 } },
             },
             { type: 'sleep', durationSec: 2 },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: false },
+          effects: [{ type: 'knockback', cells: 2, outward: true }],
         },
       ],
     },
@@ -115,18 +120,13 @@ export default defineCharacter({
       name: 'Feeds on Fear',
       role: 'She drinks the dreams of the sleeping.',
       description:
-        'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies. When she kills one, the enemy nearest it falls asleep for [time:{0.0.0.durationSec}s].',
+        'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies. Killing one gives her [buff:{0.0.0} mana].',
       dreamer: { seesBoth: true, vsSleepersPct: 90 },
       triggers: [
         {
           trigger: 'onKill',
           targetHas: 'asleep',
-          steps: [
-            {
-              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1, awake: true },
-              effects: [{ type: 'sleep', durationSec: 1.5 }],
-            },
-          ],
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 40 } }] }],
         },
       ],
     },

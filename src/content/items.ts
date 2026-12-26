@@ -1206,7 +1206,7 @@ export const forgedItems = [
           steps: [
             {
               target: { kind: 'all', team: 'enemies' },
-              effects: [magic(190), { type: 'stun', durationSec: 1.5 }],
+              effects: [magic(250), { type: 'stun', durationSec: 1.5 }],
             },
           ],
         },
@@ -1549,13 +1549,13 @@ export const relics = [
     'broken_oath',
     'Broken Oath',
     { flat: { maxHp: 420, armor: 18 } },
-    'At the start of battle, allies next to the holder gain a [shield:shield of {0.0.0.amount.pct.value}% of their max health].',
+    'At the start of battle, allies next to the holder gain a [shield:shield of {0.0.0.amount.pct.value}% of their max HP].',
     {
       trigger: 'onBattleStart',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
-          effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 20 } } }],
+          effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 28 } } }],
         },
       ],
     },

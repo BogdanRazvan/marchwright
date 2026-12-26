@@ -84,12 +84,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4420,
+    maxHp: 4729,
     armor: 34,
     magicResist: 26,
     moveSpeed: 2.0,
     turnSpeed: 480,
-    attackDamage: 290,
+    attackDamage: 310,
     attackSpeed: 1.0,
     range: 1,
     maxMana: 60,
@@ -156,7 +156,7 @@ export default defineCharacter({
       name: 'Pack Hunt',
       role: 'His wolf bites whatever the pack bites.',
       description:
-        "When an ally's attack hits the enemy he is fighting, his wolf bites it too for [dmg:{0.0.0}], at most once every {0.cooldownSec}s.",
+        "When an ally's attack hits his own target, his wolf bites it too for [dmg:{0.0.0}], at most once a second.",
       triggers: [
         {
           trigger: 'onAllyHit',

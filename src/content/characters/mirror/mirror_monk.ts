@@ -115,7 +115,7 @@ export default defineCharacter({
       name: 'Polished Plate',
       role: 'Arrows bounce off him.',
       description:
-        'Ranged basic attacks on him hit back for [dmg:{0.0.0.amount.pct.value}%]. When a mirror he gave is used, its holder gets a [shield:shield worth {1.0.0}] for [time:{1.0.0.durationSec}s].',
+        "Ranged attacks that hurt him send [dmg:{0.0.0.amount.pct.value}%] back. When a mirror he gave is used, its holder gets a [shield:shield worth {1.0.0.amount.pct.value}% of the Monk's max HP] for [time:{1.0.0.durationSec}s].",
       triggers: [
         {
           trigger: 'onDamaged',

@@ -79,12 +79,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1950,
+    maxHp: 2126,
     armor: 18,
     magicResist: 26,
     moveSpeed: 2.0,
     turnSpeed: 480,
-    attackDamage: 100,
+    attackDamage: 109,
     attackSpeed: 0.72,
     range: 3,
     maxMana: 65,
@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'fire_breath_flamebreather',
       name: 'Fire Breath',
       description:
-        'Breathes fire in a line for [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s] and a [stun:push back]. When a burning enemy dies, its [burn:burn] passes to enemies by it.',
+        'Breathes fire in a line for [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s] and a [stun:push]. Enemies that die with this burn pass it to those next to them.',
       steps: [
         {
           target: {
@@ -134,33 +134,16 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'hot_coals',
-      name: 'Hot Coals',
-      role: 'Everything he touches burns.',
+      id: 'fed_by_fire',
+      name: 'Fed by Fire',
+      role: 'The more they burn, the sooner he breathes.',
       description:
-        'Each basic attack adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s].',
+        'Fire feeds him: each basic attack that hits a [burn:burning] enemy gives him [buff:{0.0.0} mana].',
       triggers: [
         {
           trigger: 'onAttackHit',
-          steps: [
-            {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'ailment',
-                  element: 'fire',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 15,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
+          targetHas: 'fire',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 10 } }] }],
         },
       ],
     },

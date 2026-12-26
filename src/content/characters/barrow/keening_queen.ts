@@ -91,11 +91,11 @@ export default defineCharacter({
       id: 'soul_rend_keening_queen',
       name: 'Soul Rend',
       description:
-        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount}] under half health. If it dies, she leaps to the most hurt enemy, [time:untouchable for {2.0}s].',
+        'Strikes for [magic:{0.0} magic damage], or [magic:{0.0.loneAmount}] if the target stands alone. If it dies, she leaps to the most hurt enemy, [time:untouchable for {2.0}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
-          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 700 }, lowHpBonusPct: 100 }],
+          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 700 }, loneBonusPct: 100 }],
         },
         {
           target: { kind: 'lowest', team: 'enemies', by: 'hpPct' },
@@ -110,7 +110,7 @@ export default defineCharacter({
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
       description:
-        "Starts [time:untouchable for {0.1.0}s] by the farthest enemy. When an ally dies, enemies next to her are [stun:stunned {1.0.0}s] and can't cast for [time:{1.0.1.durationSec}s] (every {1.cooldownSec}s).",
+        'Leaps to the farthest enemy at the start, [time:untouchable for {0.1.0}s]. When an ally or summon dies, [stun:stuns enemies next to her {1.0.0}s], no casts for [time:{1.0.1.durationSec}s] (every {1.cooldownSec}s).',
       triggers: [
         {
           trigger: 'onBattleStart',

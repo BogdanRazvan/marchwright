@@ -103,13 +103,13 @@ export default defineCharacter({
       id: 'tribute_treasurer',
       name: 'Tribute',
       description:
-        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or dragon, with a [shield:shield of {0.1.shieldEach}] for each mana.',
+        'Hits the enemy with the most mana for [magic:{0.0}]. Up to {0.1.amount} of its mana goes to the egg or dragon, plus a [time:{0.1.shieldSec}s] [shield:shield of {0.1.shieldEach} per mana].',
       steps: [
         {
           target: { kind: 'mostMana', team: 'enemies' },
           effects: [
             { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 175 } }, damageType: 'magic' },
-            { type: 'drainMana', amount: 40, feed: true, shieldEach: 12 },
+            { type: 'drainMana', amount: 40, feed: true, shieldEach: 12, shieldSec: 5 },
           ],
         },
       ],

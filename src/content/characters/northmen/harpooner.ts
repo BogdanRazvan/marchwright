@@ -66,12 +66,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 837, // health
+    maxHp: 762, // health
     armor: 18, // reduces physical damage (basic attacks, bleed)
     magicResist: 12, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 74, // per basic attack
+    attackDamage: 67, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 65, // casts its ability when mana is full (0: no active ability)
@@ -91,6 +91,19 @@ export default defineCharacter({
             bleed(40),
             { type: 'pull', cells: 2 },
           ],
+        },
+      ],
+    },
+    passive: {
+      id: 'blood_in_the_water',
+      name: 'Blood in the Water',
+      role: 'Every bleeding kill draws the next harpoon.',
+      description: 'When a [bleed:bleeding] enemy dies, whoever killed it, he gains [buff:{0.0.0} mana].',
+      triggers: [
+        {
+          trigger: 'onEnemyDeath',
+          targetHas: 'bleed',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 25 } }] }],
         },
       ],
     },

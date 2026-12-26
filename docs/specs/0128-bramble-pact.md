@@ -32,7 +32,7 @@ and 20% a second at six (the bleed lasts 4s). Blurb: "Cut us and the cuts stay."
 | Bramble Imp → Briar Imp → Thornwarden | vanguard, common, melee tank | Thorn Lash: physical blow to the target and a bleed worth a share of her attack | Thorned Hide: an enemy whose basic attack hits him takes damage back |
 | Bramble Archer → Thornstalker → Thorn Marksman | marksman, common, range 3 | Barbed Shot: a barbed arrow and a bleed | Thorned Tips: her basic attacks leave a bleed |
 | Briar Crone → Thorn Matriarch → Mother of Brambles | mystic, rare, support/disabler, range 3 | Briar Grasp: magic to every enemy within 1 cell of the target, and roots them | Briar Ward: each cast shields the most hurt ally |
-| Bramble Stalker → Thorn Stalker → Bramble Reaper | blade, rare, melee | Rending Cut: a deep cut that hurts more against a wounded target, and a bleed | Sap Drinker: heals from her lifesteal |
+| Bramble Stalker → Briar Stalker → Bramble Reaper | blade, rare, melee | Rending Cut: a deep cut that hurts more against a wounded target, and a bleed | Sap Drinker: heals from her lifesteal |
 | Thorncaller → Briar Lord → The Briar Crown | mystic, unique, range 3 | Thorn Storm: magic and a bleed to enemies within 1 cell of the target | Briar Bloom: heals when an enemy falls within 2 cells |
 | Bramble Heart → Briar Colossus → The Thicket That Walks | vanguard, legendary, melee tank | Crushing Vines: shields him, then damages and roots enemies within 1 cell | The Thicket: every interval, damages and bleeds enemies within 1 cell |
 

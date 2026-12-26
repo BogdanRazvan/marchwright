@@ -119,7 +119,7 @@ export default defineCharacter({
       id: 'life_tithe',
       name: 'Life Tithe',
       description:
-        'Deals [magic:{0.0} magic damage] to {0.target.count} random enemies and heals her for [heal:{1.0.amount.pct.value}% of her max health].',
+        'Deals [magic:{0.0} magic damage] to {0.target.count} random enemies and heals her for [heal:{1.0.amount.pct.value}% of her max HP].',
       everySec: 6,
       steps: [
         { target: { kind: 'random', team: 'enemies', count: 2 }, effects: [hit('magic', 350)] },

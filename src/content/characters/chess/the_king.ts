@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'royal_decree_the_king',
       name: 'Royal Decree',
       description:
-        'All allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s]. His champion, the ally with the most stars, fills its mana.',
+        'All allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s]. His champion, the other ally with the most stars, gets full mana.',
       steps: [
         {
           target: { kind: 'all', team: 'allies' },
@@ -133,7 +133,7 @@ export default defineCharacter({
       name: 'Royal Presence',
       role: 'He never strikes a blow. He never has to.',
       description:
-        'Never attacks; gains {stats.flat.manaRegen} mana/s. Allies within {0.0.target.radius} cells: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage]. The first to strike him up close is [stun:stunned {1.0.0.durationSec}s], and they turn on it.',
+        'Never attacks; gains {stats.flat.manaRegen} mana/s. Allies within {0.0.target.radius} cells: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage]. The first enemy to hit him up close is [stun:stunned {1.0.0.durationSec}s]; those allies attack it.',
       piece: { kind: 'king', noAttack: true },
       stats: { flat: { manaRegen: 9 } },
       triggers: [

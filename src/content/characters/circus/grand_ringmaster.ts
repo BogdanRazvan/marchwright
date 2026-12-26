@@ -80,12 +80,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2314,
+    maxHp: 2527,
     armor: 32,
     magicResist: 38,
     moveSpeed: 2.0,
     turnSpeed: 480,
-    attackDamage: 109,
+    attackDamage: 119,
     attackSpeed: 0.75,
     range: 3,
     maxMana: 70,
@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'change_of_act_grand_ringmaster',
       name: 'Change of Act',
       description:
-        'The farthest enemy swaps with your front ally, takes [magic:{0.1}] and a [stun:{0.2}s stun]. Allies next to it get a [shield:shield of {1.0.amount.pct.value}% of his max health].',
+        'The farthest enemy swaps with your front ally: [magic:{0.1}] and a [stun:{0.2}s stun]. Allies next to it get a [time:{1.0.durationSec}s] [shield:shield of {1.0.amount.pct.value}% of his max HP].',
       steps: [
         {
           target: {

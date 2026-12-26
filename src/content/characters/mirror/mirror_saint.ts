@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'twin_light_mirror_saint',
       name: 'Twin Light',
       description:
-        'Heals the most hurt ally for [heal:{0.1}] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of heals on the other, and its new [buff:mirrors] too.',
+        "Heals the most hurt ally for [heal:{0.1}] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of the other's heals and all its new [buff:mirrors].",
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
@@ -114,7 +114,7 @@ export default defineCharacter({
       name: 'Silvering',
       role: 'Silvers the hurt.',
       description:
-        'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror], which sends the next enemy skill to hurt it back at the caster.',
+        'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror], which sends the next enemy skill that hits that ally back at its caster.',
       triggers: [
         {
           trigger: 'onCast',

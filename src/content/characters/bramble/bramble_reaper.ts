@@ -83,12 +83,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3750,
+    maxHp: 4133,
     armor: 46,
     magicResist: 35,
     moveSpeed: 2,
     turnSpeed: 624,
-    attackDamage: 310,
+    attackDamage: 342,
     attackSpeed: 0.94,
     range: 1,
     maxMana: 70,
@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'bramble_rending_cut_3',
       name: 'Rending Cut',
       description:
-        'Leaps to the most bleeding enemy and deals [dmg:{1.0}] and [bleed:{1.1.perSec}] for [time:{1.1.durationSec}s]. All bleed on and by it bursts and [heal:heals her {2.0}%] of it.',
+        'Leaps to the most bleeding enemy: [dmg:{1.0}], [bleed:{1.1.perSec}] for [time:{1.1.durationSec}s]. All bleed on it and enemies by it lands at once; she [heal:heals {2.0}% of it].',
       steps: [
         { target: { kind: 'mostAilment', element: 'bleed' }, effects: [{ type: 'leap' }] },
         {

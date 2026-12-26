@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 7208,
+    maxHp: 7048,
     armor: 38,
     magicResist: 46,
     moveSpeed: 1.9,
     turnSpeed: 624,
-    attackDamage: 392,
+    attackDamage: 383,
     attackSpeed: 0.88,
     range: 4,
     maxMana: 80,
@@ -131,7 +131,7 @@ export default defineCharacter({
       name: 'Unsleeping',
       role: 'His eyes never close.',
       description:
-        'Never sleeps. Deals {dreamer.vsSleepersPct}% more to sleepers, and {dreamer.echoPct}% of it again when they wake. His attacks on one also hit {0.0.target.beyond} cells behind it for [dmg:{0.0.0}].',
+        'Never sleeps. Deals {dreamer.vsSleepersPct}% more to sleepers, and {dreamer.echoPct}% of that hit again when they wake. His attacks on them also hit {0.0.target.beyond} cells behind: [dmg:{0.0.0}].',
       dreamer: { seesBoth: true, wakeful: true, vsSleepersPct: 25, echoPct: 25 },
       triggers: [
         {

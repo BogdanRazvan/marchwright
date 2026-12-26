@@ -84,7 +84,7 @@ export default defineCharacter({
       id: 'red_war_cry',
       name: 'War Cry',
       description:
-        'Gives himself and every ally {0.0.buff.stacks} stacks of [buff:bloodlust], each worth +{0.0.buff.stats.pct.attackDamage}% attack damage and +{0.0.buff.stats.pct.attackSpeed}% attack speed.',
+        'Gives himself and every ally {0.0.buff.stacks} [buff:rage stacks], each worth +{0.0.buff.stats.pct.attackDamage}% attack damage and +{0.0.buff.stats.pct.attackSpeed}% attack speed.',
       everySec: 6,
       steps: [{ target: { kind: 'all', team: 'allies' }, effects: [rage(12, undefined, 3)] }],
     },
@@ -118,7 +118,7 @@ export default defineCharacter({
       id: 'red_meat_hook',
       name: 'Meat Hook',
       description:
-        'Hooks the farthest enemy, drags it next to him and makes it take [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Hooks the farthest enemy, drags it next to him. It takes [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       everySec: 7,
       steps: [
         {

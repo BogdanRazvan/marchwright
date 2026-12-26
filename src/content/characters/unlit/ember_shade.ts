@@ -119,7 +119,7 @@ export default defineCharacter({
       name: 'Smoke Walk',
       role: 'She walks out of the smoke beside the weakest.',
       description:
-        'Dodges [shield:{stats.flat.dodgeChance%}] of attacks, then hides for [time:{0.0.0.durationSec}s]. Hiding makes enemies by her miss {1.0.0.buff.stats.flat.missChance%} for [time:{1.0.0.buff.durationSec}s]; she leaps to the weakest, at most every [time:{2.cooldownSec}s].',
+        'Dodges [shield:{stats.flat.dodgeChance%}] of basic attacks, hiding [time:{0.0.0.durationSec}s] after each. Hiding makes foes next to her [weak:miss {1.0.0.buff.stats.flat.missChance%}] for [time:{1.0.0.buff.durationSec}s]; she leaps to the weakest, at most every [time:{2.cooldownSec}s].',
       stats: { flat: { dodgeChance: 0.11 } },
       triggers: [
         {

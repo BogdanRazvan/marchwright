@@ -145,23 +145,22 @@ export default defineCharacter({
       id: 'into_the_ring',
       name: 'Into the Ring',
       role: 'Never walks in alone.',
-      description: 'Starts every fight with his great lion next to him.',
+      description:
+        'Starts every fight with his great lion next to him. The first time it dies, he [buff:calls another] after [time:{1.0.0.delaySec}s].',
       triggers: [
         {
           trigger: 'onBattleStart',
           steps: [
+            { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'great_lion', count: 1, max: 1 }] },
+          ],
+        },
+        {
+          trigger: 'onSummonDeath',
+          oncePerBattle: true,
+          steps: [
             {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'summon',
-                  unit: 'great_lion',
-                  count: 1,
-                  max: 1,
-                },
-              ],
+              target: { kind: 'self' },
+              effects: [{ type: 'summon', unit: 'great_lion', count: 1, max: 1, delaySec: 3 }],
             },
           ],
         },

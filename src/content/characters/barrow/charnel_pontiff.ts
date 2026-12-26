@@ -91,11 +91,11 @@ export default defineCharacter({
       id: 'bone_ward_charnel_pontiff',
       name: 'Bone Ward',
       description:
-        'Gives himself and allies next to him a [shield:shield of {0.0}] for [time:{0.0.durationSec}s].',
+        'Clads himself and allies next to him in bone, which [shield:blocks the next {0.0} basic attacks] on each.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
-          effects: [{ type: 'shield', amount: { flat: 440 }, durationSec: 4 }],
+          effects: [{ type: 'block', attacks: 2 }],
         },
       ],
     },
@@ -104,7 +104,7 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        'Every {0.intervalSec}s, kills a summon ([dmg:{0.0.0.burst.damage} damage] around it, back once after [time:{0.0.0.risesSec}s]) or a dying ally. The most hurt gets a [shield:{0.0.0.shieldPct}% of its health shield].',
+        "Every {0.intervalSec}s, kills a summon ([dmg:{0.0.0.burst.damage}] around it, back once in [time:{0.0.0.risesSec}s]) or ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max HP].",
       triggers: [
         {
           trigger: 'onInterval',

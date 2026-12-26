@@ -116,7 +116,7 @@ export default defineCharacter({
       name: 'Unholy Aura',
       role: 'A banner for the risen: the dead fight harder around him.',
       description:
-        'Your summons within {0.0.target.radius} cells of him attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and do not crumble.',
+        'Your summons within {0.0.target.radius} cells of him attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and stop losing health over time.',
       triggers: [
         {
           trigger: 'onInterval',

@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2020,
+    maxHp: 1787,
     armor: 30,
     magicResist: 40,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 143,
+    attackDamage: 127,
     attackSpeed: 0.75,
     range: 3,
     maxMana: 80,
@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'the_end_storyteller',
       name: 'The End',
       description:
-        'Heals allies [heal:{0.0.amount.pct.value}% of max HP]. Enemies take [magic:{1.0}]; those under {1.0.executeBelowPct}% health die. Once, the first fallen ally returns with {2.0}% health.',
+        "Heals allies [heal:{0.0.amount.pct.value}% of max HP]. Enemies take [magic:{1.0}]; under {1.0.executeBelowPct}% health they die (bosses don't). Once, the first fallen ally returns at {2.0}%.",
       steps: [
         {
           target: { kind: 'all', team: 'allies' },

@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 6000,
+    maxHp: 5580,
     armor: 40,
     magicResist: 48,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 300,
+    attackDamage: 279,
     attackSpeed: 0.8,
     range: 3,
     maxMana: 80,
@@ -117,7 +117,7 @@ export default defineCharacter({
       name: 'Prism Heart',
       role: 'Never alone in the glass.',
       description:
-        "A broken shard gives [buff:{1.0.0.charges} mirror]; enemies by it [bleed:{1.1.0.perSec}] (of attack damage) for [time:{1.1.0.durationSec}s]. When he would die, up to {standIn.times} times, he takes a shard's place.",
+        'Starts with {0.0.0.count} shards. A broken one gives him [buff:{1.0.0.charges} mirror], enemies by it [bleed:{1.1.0.perSec}] (of attack damage) for [time:{1.1.0.durationSec}s]. Up to {standIn.times} times, one dies in his place.',
       standIn: { hpPct: 25, times: 2 },
       triggers: [
         {

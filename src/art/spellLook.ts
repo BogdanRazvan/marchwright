@@ -448,6 +448,7 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   grasping_roots_world: { school: 'nature', delivery: 'nova' },
   // Eastern Dynasty (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
   vanish: { delivery: 'veil' },
+  shuriken: { delivery: 'volley' },
   flurry: { school: 'holy', delivery: 'flurry' },
   leaping_strike: { school: 'holy' },
   shove: { delivery: 'smite' },
@@ -541,6 +542,7 @@ export function spellLook(ability: Pick<AbilityDef, 'id' | 'steps'> | undefined,
           break;
         case 'knockback':
         case 'pull':
+        case 'hurl':
           flags.knockback = true;
           break;
         case 'shield':

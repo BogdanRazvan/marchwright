@@ -18,7 +18,7 @@ through the faction: **the briar grows with each star**: in bud, all thorns, in 
 | Bramble Imp, Briar Imp, Thornwarden                   | imp     | an acorn cup and a slab of bark; a thistle for hair, a spiked shield; a horned helm, a gate of woven briar       |
 | Bramble Archer, Thornstalker, Thorn Marksman          | dryad   | a closed bud; half open, her bow in leaf; a flower wider than her shoulders, a cloak of petals                   |
 | Briar Crone, Thorn Matriarch, Mother of Brambles      | crone   | bent under a thicket; briars risen behind her; a gown that is one great rose                                     |
-| Bramble Stalker, Thorn Stalker, Bramble Reaper        | stalker | a hood and one hooked thorn; two, and a mane of red leaves; horns, a cloak of briars, a scythe that is one thorn |
+| Bramble Stalker, Briar Stalker, Bramble Reaper        | stalker | a hood and one hooked thorn; two, and a mane of red leaves; horns, a cloak of briars, a scythe that is one thorn |
 | Thorncaller, Briar Lord, The Briar Crown              | lord    | twig antlers; a stag's full spread; he floats on roots before a wreath of thorns                                 |
 | Bramble Heart, Briar Colossus, The Thicket That Walks | hedge   | a rose burning in its ribs; bark slabs and boughs; the whole thicket in flower                                   |
 

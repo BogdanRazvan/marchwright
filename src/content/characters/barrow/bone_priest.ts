@@ -83,24 +83,11 @@ export default defineCharacter({
       id: 'bone_ward',
       name: 'Bone Ward',
       description:
-        'Gives himself and allies next to him a [shield:shield of {0.0}] for [time:{0.0.durationSec}s].',
+        'Clads himself and allies next to him in bone, which [shield:blocks the next {0.0} basic attacks] on each.',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'allies',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                flat: 175,
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
+          effects: [{ type: 'block', attacks: 2 }],
         },
       ],
     },
@@ -109,7 +96,7 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        "Every {0.intervalSec}s, kills your weakest summon (no dragon), else an ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max health].",
+        "Every {0.intervalSec}s, kills your weakest summon (no dragon), else an ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max HP].",
       triggers: [
         {
           trigger: 'onInterval',

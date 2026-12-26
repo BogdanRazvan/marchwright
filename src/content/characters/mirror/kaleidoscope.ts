@@ -113,7 +113,7 @@ export default defineCharacter({
       name: 'Prism Heart',
       role: 'Never alone in the glass.',
       description:
-        'Starts with {0.0.0.count} shards. When one breaks, he gets [buff:{1.0.0.charges} mirror] and enemies next to it [bleed:{1.1.0.perSec}] (of attack damage) for [time:{1.1.0.durationSec}s].',
+        'Starts with {0.0.0.count} shards. When one breaks, he gets [buff:{1.0.0.charges} mirror], and enemies next to it take [bleed:{1.1.0.perSec}] (of attack damage) for [time:{1.1.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

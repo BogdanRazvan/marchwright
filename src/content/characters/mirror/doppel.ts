@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'reflection_doppel',
       name: 'Reflection',
       description:
-        "Copies the strongest enemy's attack damage, attack speed, armor and magic resist for [time:{0.0.durationSec}s] where higher, then hits his target for [dmg:{1.0}].",
+        'For [time:{0.0.durationSec}s], takes on the [buff:attack damage, attack speed, armor and magic resist] of the enemy with most stars, if higher. Hits for [dmg:{1.0}].',
       steps: [
         { target: { kind: 'mostStars', team: 'enemies' }, effects: [{ type: 'mimic', durationSec: 5 }] },
         {

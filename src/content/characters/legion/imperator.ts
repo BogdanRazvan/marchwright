@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'form_testudo_imperator',
       name: 'Form Testudo',
       description:
-        'Legion allies jump in around him and get a [shield:shield of {1.0.amount.pct.value}% of his max health] per ally next to them for [time:{1.0.durationSec}s]. [stun:Pushes] enemies within {2.target.radius} cells [stun:{2.0} cell away].',
+        'Legion allies jump in around him and get a [shield:shield of {1.0.amount.pct.value}% of his max HP] per ally next to them for [time:{1.0.durationSec}s]. [stun:Pushes] enemies within {2.target.radius} cells [stun:{2.0} cell away].',
       steps: [
         {
           target: {
@@ -156,7 +156,7 @@ export default defineCharacter({
       name: 'Triumph',
       role: 'Every fallen enemy is a victory the whole army feels.',
       description:
-        'When an enemy dies, its killer takes the mana it had. He and every ally get a [shield:shield of {0.0.0.amount.pct.value}% of his max health] for [time:{0.0.0.durationSec}s], at most every [time:{triggers.0.cooldownSec}s].',
+        'When an enemy dies, its killer takes the mana it had. He and every ally get a [shield:shield of {0.0.0.amount.pct.value}% of his max HP] for [time:{0.0.0.durationSec}s], at most every [time:{triggers.0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onEnemyDeath',

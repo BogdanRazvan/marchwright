@@ -1,9 +1,9 @@
 import { defineCharacter } from '../define';
 
-/** Thorn Stalker, the Bramble Pact (spec 0128). */
+/** Briar Stalker, the Bramble Pact (spec 0128). */
 export default defineCharacter({
   id: 'thorn_stalker',
-  name: 'Thorn Stalker',
+  name: 'Briar Stalker',
   faction: 'bramble',
   class: 'blade',
   styles: ['dps'],
@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'bramble_rending_cut_2',
       name: 'Rending Cut',
       description:
-        'Leaps to the most bleeding enemy and deals [dmg:{1.0}] and [bleed:{1.1.perSec}] for [time:{1.1.durationSec}s]. All bleed on it bursts and [heal:heals her {2.0}%] of it.',
+        'Leaps to the most bleeding enemy for [dmg:{1.0}] and [bleed:{1.1.perSec}] for [time:{1.1.durationSec}s]. Then all its bleed lands at once, and she [heal:heals {2.0}% of that damage].',
       steps: [
         { target: { kind: 'mostAilment', element: 'bleed' }, effects: [{ type: 'leap' }] },
         {

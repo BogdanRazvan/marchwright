@@ -28,12 +28,13 @@ describe('sumo line roster', () => {
 });
 
 describe('Rikishi', () => {
-  it('Tachiai: charges its target and stuns it', () => {
+  it('Tachiai: charges its target and grips it: it cannot walk off and must attack him', () => {
     const r = battle([setup('rikishi', 3, 0, mana)], [setup('t_dummy', 3, 6)]);
     const dummy = uidOf(r, 't_dummy', 'enemy');
     const cast = eventsOf(r, 'abilityCast')[0];
     expect(cast).toBeDefined();
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.uid === dummy)).toBe(true);
+    for (const grip of ['root', 'taunt'])
+      expect(eventsOf(r, 'statusApplied').some((e) => e.status === grip && e.uid === dummy)).toBe(true);
   });
 
   it('Tsuppari: shoves back melee attackers now and then', () => {

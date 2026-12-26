@@ -36,6 +36,7 @@ describe('Reassemble', () => {
         setup('t_striker', 2, 3),
         setup('t_striker', 4, 3),
         setup('t_striker', 2, 4),
+        setup('t_striker', 4, 4),
       ],
     );
     const me = uidOf(r, 'shambler');

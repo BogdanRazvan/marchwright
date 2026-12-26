@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'knife_cascade_master_of_blades',
       name: 'Knife Cascade',
       description:
-        'Throws a knife for [dmg:{0.0}], and {1.target.count} bounces for [dmg:{1.0}]. A kill bounces once more. Every {0.0.torch.every}rd knife burns: [burn:{0.0.torch.effect.perSec}] for [time:{0.0.torch.effect.durationSec}s].',
+        'Throws a knife for [dmg:{0.0}] that bounces to {1.target.count} enemies for [dmg:{1.0.amount.pct.value}%]. A knife that kills bounces once more. Every {0.0.torch.every}rd burns: [burn:{0.0.torch.effect.perSec}] for [time:{0.0.torch.effect.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -144,7 +144,7 @@ export default defineCharacter({
       name: 'Stray Knife',
       role: 'A knife for the back row now and then.',
       description:
-        'Every {0.everyN}rd attack, he also throws a knife at a random enemy for [dmg:{0.0.0}]. Every {0.0.0.torch.every}rd knife burns: [burn:{0.0.0.torch.effect.perSec}] for [time:{0.0.0.torch.effect.durationSec}s].',
+        'Every {0.everyN}rd attack, he also throws a knife at a random enemy for [dmg:{0.0.0}]. A kill bounces once. Every {0.0.0.torch.every}rd knife burns: [burn:{0.0.0.torch.effect.perSec}] for [time:{0.0.0.torch.effect.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttack',

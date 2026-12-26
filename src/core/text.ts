@@ -12,6 +12,7 @@ import { atLevel } from './scalar';
  *   {-path}    a number without its minus, for words that already say "less" (-20 -> 20)
  *   {ailment.frost.cap}  an element's rule from config (spec 0055): cap, durationSec,
  *              perStack.attackSpeed, perStack.moveSpeed (shown without the minus), movingMult, chilledAt
+ *   {0.0.loneAmount}   the same against a target with no ally next to it (loneBonusPct added)
  *   {0.0.lowHpAmount}  a damage effect's full amount against a target under half health (lowHpBonusPct added, a share to the whole percent)
  *   {0.0.perSec}  an ailment effect's damage, the one way every text says it: "40 frost/s", or "40% burn/s" when it
  *              is a share (all the stacks it adds together: 2 stacks of 20 -> 40)
@@ -126,6 +127,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'knockback':
     case 'pull':
       return round1(atLevel(e.cells, o.level));
+    case 'hurl':
+      return round1(atLevel(e.stunIfHeld, o.level));
     case 'stepBack':
       return round1(atLevel(e.to, o.level));
     case 'buff':
@@ -253,6 +256,16 @@ function resolvePath(root: unknown, path: string, o?: TextOpts): unknown {
     // How long a zone lies there, from its first pulse to its last (spec 0166).
     if (seg === 'lastsSec' && isEffect(cur) && cur.type === 'zone') {
       cur = (atLevel(cur.pulses, o?.level ?? 1) - 1) * cur.everySec;
+      continue;
+    }
+    if (
+      seg === 'loneAmount' &&
+      o &&
+      isEffect(cur) &&
+      cur.type === 'damage' &&
+      cur.loneBonusPct !== undefined
+    ) {
+      cur = scaleAmount(cur.amount, 1 + atLevel(cur.loneBonusPct, o.level) / 100, o.level);
       continue;
     }
     if (
