@@ -54,7 +54,7 @@ common item. Floors 1 to 14 of acts 2 and 3 are harder, to make up for both.
   reduced motion on, a banner appears and goes without moving.
 
 *Rewards*
-- **AC-11**: Beating the act 1 boss pays 15 gold and the act 2 boss 20. A prize screen then shows three cards, and
+- **AC-11**: Beating the act 1 boss pays 35 gold (15 until 2026-12-26) and the act 2 boss 20. A prize screen then shows three cards, and
   you pick one: a random item (tier 3 in act 1, tier 4 in act 2), a unit chosen by the siege prize's rule (spec
   0104), or the relic of the boss you beat. The act cleared screen follows.
 - **AC-12**: With no unit to offer or no room for one, a second, different item of the same tier takes its place.

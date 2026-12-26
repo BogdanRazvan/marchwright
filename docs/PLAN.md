@@ -5967,3 +5967,23 @@ Teams of six with so many witches, the rest random, against teams of the same co
 
 Asked for by the user. New run always opens a panel with a check box for each trial, 0 to 10, and what it does. At first only Trial 0 is open; winning the highest open
 one opens the next. Trials stack, so ticking one ticks those below it. The seed moved from the foot of the title into this panel.
+
+## Change: act 1 is harder, and a returning unit keeps to the board limit (2026-12-26)
+
+Asked for by the user: act 1 was too easy.
+
+- **Enemies**: act 1's floors 4 to 14 field up to 16% more (`battleBudget`) and have up to 0.3 more stats (`enemyStatMult`). Floors 1 to 3 did not move.
+- **Bosses**: lost fights pay no gold, so warbands reach the boss poorer. Its multiplier fell from 0.78 to 0.67 to keep the bot near 70%. The Masterless Blade
+  gained the most from that and got 15% more health and attack damage.
+- **Gold**: act 1's boss pays 35, was 15, so act 2, whose numbers did not move, is not a wall for those who get there.
+- **Fixed**: a unit coming back from a quest was placed by the next floor's board size, so floor 6 could field one unit too many (two with a quest's recruit).
+  The place being entered now decides (`questReturn`). `teamSize` takes the floor.
+
+| Clear each act, of the runs that began it | Before | After |
+|---|---|---|
+| Bot (`npm run bosses -- --runs 2000 --seed 40000`) | 56.4, 34.3, 46.5 | 49.0, 30.4, 39.3 |
+| Bot, whole run | 9.0 | 5.9 |
+| A stronger bot (tests its board in practice fights), 300 runs | 67, 47, 65 | 59, 38, 55 |
+| Stronger bot, whole run | 20 | 12 |
+
+Act 1 bosses against 1200 warbands: the Ashen Marshal 63.8, the Hollow King 66.7, the Masterless Blade 77.1, average 69.2 (target 70, each within 8).

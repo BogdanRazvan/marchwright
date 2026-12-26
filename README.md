@@ -248,8 +248,8 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 `npm run sim -- --runs 500` plays full runs with a deliberately naive bot. It takes duplicates, then
 the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
 treasure, inns, battles and smithies, then event and pit nodes (rest when hurt), over elites. The report shows win
-rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. Act 1 is tuned so
-this bot clears it in roughly 25 to 32% of runs, and about half of those also win act 2 (see
+rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. This bot
+clears act 1 in about half of its runs, act 2 in about 30% of those and act 3 in about 40% of those (see
 `docs/PLAN.md` for the latest numbers).
 
 ## 3D battlefield (prototype)

@@ -797,7 +797,7 @@ export function questReturn(ctx: GameCtx, s: Draft, id: NodeId): boolean {
       a.due = 'plain';
   }
   if (a.due === null) return false;
-  const boardRoom = boardUnits(s).length < teamSize(ctx, s);
+  const boardRoom = boardUnits(s).length < teamSize(ctx, s, node.floor);
   const cell = boardRoom ? freeBoardCell(ctx, s, a.unit.def, undefined) : null;
   const bench = freeBenchIndex(ctx, s);
   const slot: Slot | null = cell ?? (bench !== null ? { kind: 'bench', index: bench } : null);
@@ -858,7 +858,7 @@ function questRewards(
               });
         if (!pool.length) break;
         const id = stream(s, 'places', (g) => g.pick(pool));
-        if (canJoin(ctx, s, id)) joinUnit(ctx, s, id);
+        if (canJoin(ctx, s, id, runFloor)) joinUnit(ctx, s, id, runFloor);
         else s.gold += (ctx.content.db.units[id]?.cost ?? 1) * ctx.config.units.goldPerCost;
         break;
       }

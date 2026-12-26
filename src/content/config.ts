@@ -185,7 +185,8 @@ export const config: GameConfig = {
     battleItemEvery: 2,
     battleItemTier: 1,
     // Spec 0153: by act. The last act's boss wins the run instead.
-    bossGold: [15, 20, 0],
+    // 2026-12-26: act 1 pays 35, was 15, when its floors got harder.
+    bossGold: [35, 20, 0],
     bossItemTier: [3, 4, 0],
     // Offer weights by rarity [common, rare, unique, legendary] by floor (index 0 = floor 1). The
     // run opens on common and rare only; higher rarities grow likelier as the act goes on. Legendary

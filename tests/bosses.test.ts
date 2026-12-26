@@ -1052,7 +1052,7 @@ describe('the prize (AC-11 to AC-15)', () => {
   const win = (s: RunState): RunState => ok(ok(s, { type: 'startBattle' }), { type: 'finishBattle' });
 
   it.each([
-    [0, 15, 3],
+    [0, 35, 3],
     [1, 20, 4],
   ] as const)('act %i pays %i gold, then an item of tier %i, a unit or the relic', (act, gold, tier) => {
     const s0 = atBoss(act);

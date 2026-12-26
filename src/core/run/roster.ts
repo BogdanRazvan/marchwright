@@ -35,9 +35,12 @@ export function teamSizeAt(ctx: GameCtx, floor: number): number {
   return Math.min(t.max, t.start + Math.floor((floor - 1) / t.everyFloors));
 }
 
-/** Units allowed on the board: the natural size for the floor, slots bought with gold, and inn slots. */
-export function teamSize(ctx: GameCtx, state: RunState | Draft): number {
-  const natural = Math.max(1, teamSizeAt(ctx, activeFloor(state)) + ctx.config.run.boardSlots);
+/**
+ * Units allowed on the board: the natural size for the floor, slots bought with gold, and inn slots. Pass `floor`
+ * while a place is being entered: the phase is still the map's then, which counts the floor after it.
+ */
+export function teamSize(ctx: GameCtx, state: RunState | Draft, floor = activeFloor(state)): number {
+  const natural = Math.max(1, teamSizeAt(ctx, floor) + ctx.config.run.boardSlots);
   return natural + state.boughtSlots + state.innSlots;
 }
 
@@ -298,29 +301,35 @@ export function freeBoardCell(
  * A recruit goes straight onto the board while it has room; otherwise it stays on the bench. A unit
  * that merged on arrival is gone.
  */
-export function fieldUnit(ctx: GameCtx, s: Draft, uid: number, terrain: TerrainGrid | undefined): void {
+export function fieldUnit(
+  ctx: GameCtx,
+  s: Draft,
+  uid: number,
+  terrain: TerrainGrid | undefined,
+  floor?: number,
+): void {
   const u = s.units.find((x) => x.uid === uid);
   if (!u || u.slot.kind !== 'bench' || u.slot.index < 0) return;
-  if (boardUnits(s).length >= teamSize(ctx, s)) return;
+  if (boardUnits(s).length >= teamSize(ctx, s, floor)) return;
   const cell = freeBoardCell(ctx, s, u.def, terrain);
   if (cell) u.slot = cell;
 }
 
 /** Room for `def` to join (spec 0059): a bench slot, a merge, or a free board slot. */
-export function canJoin(ctx: GameCtx, s: RunState | Draft, def: UnitId): boolean {
-  return canAcquire(ctx, s, def) || boardUnits(s).length < teamSize(ctx, s);
+export function canJoin(ctx: GameCtx, s: RunState | Draft, def: UnitId, floor?: number): boolean {
+  return canAcquire(ctx, s, def) || boardUnits(s).length < teamSize(ctx, s, floor);
 }
 
 /** `def` joins the warband (spec 0059): onto the board if it has room, else the bench. */
-export function joinUnit(ctx: GameCtx, s: Draft, def: UnitId): void {
+export function joinUnit(ctx: GameCtx, s: Draft, def: UnitId, floor?: number): void {
   if (!ctx.content.db.units[def]) fail(`unknown unit ${def}`);
   if (canAcquire(ctx, s, def)) {
     const uid = s.nextUid;
     acquire(ctx, s, def);
-    fieldUnit(ctx, s, uid, undefined);
+    fieldUnit(ctx, s, uid, undefined, floor);
     return;
   }
-  const cell = boardUnits(s).length < teamSize(ctx, s) ? freeBoardCell(ctx, s, def, undefined) : null;
+  const cell = boardUnits(s).length < teamSize(ctx, s, floor) ? freeBoardCell(ctx, s, def, undefined) : null;
   if (!cell) fail('No room in your warband');
   s.units.push({ uid: s.nextUid++, def, items: [], bonus: {}, slot: cell });
   s.stats.unitsPicked.push(def);

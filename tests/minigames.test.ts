@@ -174,7 +174,8 @@ describe('the wager (AC-4.2)', () => {
       if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
       const [a = [], b = []] = s.phase.setup.sides;
       let wins = 0;
-      const fights = 60;
+      // 60 fights miss the true rate by up to 13 points, enough to fail a fair pair.
+      const fights = 240;
       for (let i = 0; i < fights; i++) {
         const near = i % 2 === 0;
         const input = near

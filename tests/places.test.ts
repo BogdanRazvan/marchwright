@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NodeType } from '../src/core/defs';
 import { bribePrice, choiceBlocked, duelSide, eventChoices, pickable, winGold } from '../src/core/run/places';
 import { applyAction, healthLoss, newRun } from '../src/core/run/run';
+import { boardUnits, teamSize } from '../src/core/run/roster';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { OwnedUnit, PlaceRoll, PlayerAction, RunState } from '../src/core/run/types';
 import { botStep, playRun } from '../src/tools/bot';
@@ -206,6 +207,23 @@ describe('quests (AC-2.1)', () => {
     expect(s.away).toBeNull();
     expect(s.evolution).toBeNull();
     expect(s.units.find((u) => u.uid === 3)?.def).toBe('genin');
+  });
+
+  it('brings a unit back by the board size of the floor it stands on, not of the next one', () => {
+    // Floor 6 fields 4 and floor 7 fields 5: a full board of 4 has no fifth place yet.
+    const four = [0, 1, 2, 3].map((x) => board(x + 1, ['squire', 'foot_archer', 'genin', 'raider'][x]!, x));
+    const { s: s0, node } = before(6, 'rest', four);
+    // The whole march: one place a floor, so the map screen after it counts floor 7.
+    const from = Object.values(s0.map.nodes);
+    const path = [s0.path[1]!];
+    while (path.length < 5) path.unshift(from.find((n) => n.next.includes(path[0]!))!.id);
+    // The reward is a recruit: it must not take a fifth place either.
+    const away = { unit: bench(9, 'berserker', 0), quest: 'carry_tribute', camp: node, from: 'x', due: null };
+    const s = ok({ ...s0, path, away, nextUid: 10 }, { type: 'chooseNode', node });
+    expect(s.away).toBeNull();
+    expect(s.units.find((u) => u.uid === 9)?.slot.kind).toBe('bench');
+    expect(boardUnits(s)).toHaveLength(4);
+    expect(teamSize(ctx, s)).toBe(4);
   });
 
   it('offers only Leave while a unit is away (one quest at a time)', () => {
