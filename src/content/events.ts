@@ -412,12 +412,6 @@ export const events: Record<string, EventDef> = {
     text: 'A blind woman by a dead fire turns her face to you before you speak. She knows who stands guard at the end of this road.',
     choices: [
       {
-        label: 'Ask about the end (3 gold): see who fights beside the boss of this act',
-        result: 'She describes them one by one. You start to plan.',
-        requires: { gold: 3 },
-        outcomes: [gold(-3), { kind: 'scoutBoss' }],
-      },
-      {
         label: 'Curse the boss (12 health): the boss of this act fights with 15% less health',
         result: 'You bleed into her bowl. Far away, something stumbles.',
         outcomes: [health(-12), { kind: 'omen', omen: { kind: 'bossHp', pct: 15 } }],

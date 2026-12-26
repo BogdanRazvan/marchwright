@@ -6056,3 +6056,8 @@ runs, error 0.5). `--ease` now also holds at Trials 9 and 10, whose own rule use
 ## Change: "No Warlord" is the first card (spec 0163, 2026-12-27)
 
 Asked for by the user. Marching without a warlord was a button next to Back; it is now a card like the others, first in the row, with a bare banner.
+
+## Change: the Seer no longer sells a scouting (2026-12-27)
+
+Asked for by the user: 3 gold to see the boss's escort was not worth it. The Seer keeps two choices, the curse on the boss and the gift, and you can still
+walk away. The other events that show the escort are unchanged.
