@@ -3,6 +3,8 @@
  * paper like the map's marks. `small` leaves the pole off, for the run's status line.
  */
 const BANNERS: Record<string, { readonly cloth: string; readonly emblem: string }> = {
+  // Bare undyed cloth: a run without a warlord.
+  nobody: { cloth: '#d9cba8', emblem: '' },
   // A crate.
   quartermaster: { cloth: '#c08a3e', emblem: 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10' },
   // A veil over a falling tear.

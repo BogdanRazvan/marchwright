@@ -6052,3 +6052,7 @@ Now she offers 4 recruits (was 3) and each fall gives 5% attack damage (was 10%)
 
 Before: 1000 runs each, seeds 100001 to 101000. After: 1500 each on fresh seeds, 110001 to 111500, error 0.7 to 1.3. Without the ease at Trial 0: 6.2 and 7.4 (3000
 runs, error 0.5). `--ease` now also holds at Trials 9 and 10, whose own rule used to replace it.
+
+## Change: "No Warlord" is the first card (spec 0163, 2026-12-27)
+
+Asked for by the user. Marching without a warlord was a button next to Back; it is now a card like the others, first in the row, with a bare banner.

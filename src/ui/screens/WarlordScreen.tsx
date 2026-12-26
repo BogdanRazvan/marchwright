@@ -1,6 +1,6 @@
 /**
  * Who leads the march (spec 0163): three warlords from the run's seed, shown between New run and the first
- * board, or none at all. The saved run, if any, is only replaced once the player has chosen.
+ * board, after a first card for marching without one. The saved run, if any, is only replaced once the player has chosen.
  */
 import { warlordDef, warlordOffers, warlordText } from '../../core';
 import { WarlordBanner } from '../components/WarlordBanner';
@@ -19,18 +19,18 @@ export function WarlordScreen() {
         {muster.trial > 0 && ` You march at Trial ${muster.trial}.`}
       </p>
       <div className="warlord-hand">
-        {warlordOffers(ctx, muster.seed).map((id, i) => {
+        <button type="button" className="warlord-card plate" autoFocus onClick={() => pickWarlord(null)}>
+          <WarlordBanner id="nobody" size={148} />
+          <span className="warlord-name">No Warlord</span>
+          <em className="warlord-line">Nobody leads. Everybody marches.</em>
+          <span className="warlord-plain">A normal run: no bonus and no price.</span>
+        </button>
+        {warlordOffers(ctx, muster.seed).map((id) => {
           const w = warlordDef(ctx.config, id);
           if (!w) return null;
           const { boon, price } = warlordText(ctx, id, muster.trial);
           return (
-            <button
-              key={id}
-              type="button"
-              className="warlord-card plate"
-              autoFocus={i === 0}
-              onClick={() => pickWarlord(id)}
-            >
+            <button key={id} type="button" className="warlord-card plate" onClick={() => pickWarlord(id)}>
               <WarlordBanner id={id} size={148} />
               <span className="warlord-name">{w.name}</span>
               <em className="warlord-line">{w.line}</em>
@@ -40,19 +40,9 @@ export function WarlordScreen() {
           );
         })}
       </div>
-      <div className="warlord-foot">
-        <button type="button" className="btn" onClick={toTitle}>
-          Back
-        </button>
-        <button
-          type="button"
-          className="btn"
-          title="A normal run: no bonus and no price"
-          onClick={() => pickWarlord(null)}
-        >
-          March without a warlord
-        </button>
-      </div>
+      <button type="button" className="btn" onClick={toTitle}>
+        Back
+      </button>
     </div>
   );
 }
