@@ -55,7 +55,7 @@
 }
 .dig-cell .dig-gain,
 .dig-cell .loss {
-  font-size: 13px;
+  font-size: 14px;
 }
 .dig-steps {
   font-size: 17px;
@@ -141,7 +141,7 @@
   position: absolute;
   top: 2px;
   right: 4px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
 }
 .dig-cell.coin .dig-badge {

@@ -152,7 +152,7 @@
   border-radius: 0;
   background: none;
   position: relative;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.2;
   text-align: center;
   color: var(--pm-ink);
@@ -228,7 +228,7 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.1;
 }
 .map-dock-seen .seen-items {
@@ -612,7 +612,7 @@
   box-shadow: none;
   border-radius: 10px;
   background: transparent;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.15;
   text-align: center;
 }
@@ -677,7 +677,7 @@
   border-left: 1px solid var(--pm-edge);
 }
 .band-group-k {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -732,7 +732,7 @@
   border-radius: 999px;
   background: var(--pm-red);
   color: var(--pm-paper-hi);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -756,10 +756,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .band-stars {
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: 0.08em;
   color: #6a4a1c;
 }
@@ -905,7 +905,7 @@
   padding-bottom: 8px;
   margin-bottom: 6px;
   border-bottom: 1px solid rgba(74, 53, 33, 0.2);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -937,7 +937,7 @@
   border: 1px solid rgba(74, 53, 33, 0.25);
   border-radius: 999px;
   background: var(--pm-paper-hi);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1040,7 +1040,7 @@
 }
 .hand-reward-k {
   width: 100%;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1099,7 +1099,7 @@
   font-size: 16.5px;
 }
 .item-facts .tier {
-  font-size: 11.5px;
+  font-size: 14px;
 }
 .item-facts-mod {
   color: #2f6a2a;
@@ -1121,7 +1121,7 @@
   font-weight: 700;
 }
 .hand-need-k {
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--pm-red);
@@ -1148,7 +1148,7 @@
   color: #6e1f10;
 }
 .hand-risk-k {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1491,6 +1491,12 @@
 /* The recruit cards, a size smaller so the table fits in two or three rows. */
 .pit-table .recruit-card {
   zoom: 0.72;
+  width: 172px;
+}
+/* The zoom shrinks the words too: 20px here reads as 14px. */
+.pit-table .recruit-card :is(.rc-rarity, .rc-name, .rc-stat, .rc-cost, .pit-medal, .pit-item-line) {
+  font-size: 20px;
+  line-height: 1.05;
 }
 .pit-medal {
   font-weight: 600;
@@ -1535,7 +1541,7 @@
   border-radius: 8px;
 }
 .hand-ahead-k {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1568,7 +1574,7 @@
   border: 1.5px solid var(--pm-edge);
   border-radius: 999px;
   background: var(--pm-paper-hi);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 /* A minigame's verdict (spec 0111): green when the visit gained, ink when even, red (the default) when lost. */
@@ -1683,7 +1689,7 @@
   position: absolute;
   top: 2px;
   left: 4px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.2;
   color: #8a5a10;
   text-shadow: 0 0 2px #fffaf0;

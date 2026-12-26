@@ -3,6 +3,7 @@ import {
   bindKey,
   clashes,
   DEFAULT_KEYS,
+  FIXED_KEYS,
   getKeys,
   KEY_ACTIONS,
   keyLabel,
@@ -59,5 +60,21 @@ describe('keyboard shortcuts (spec 0080)', () => {
     expect(keyLabel(' ')).toBe('Space');
     expect(keyLabel('enter')).toBe('Enter');
     expect(keyLabel('l')).toBe('L');
+  });
+
+  it('keeps a fixed key for every action, whatever the player binds (spec 0165)', () => {
+    expect(new Set(Object.values(FIXED_KEYS)).size).toBe(KEY_ACTIONS.length);
+    bindKey('library', 'k');
+    for (const a of KEY_ACTIONS) {
+      const e = press(FIXED_KEYS[a.id].toUpperCase());
+      expect(KEY_ACTIONS.filter((b) => pressed(e, b.id)).map((b) => b.id)).toEqual([a.id]);
+    }
+  });
+
+  it('never lets a fixed key be bound', () => {
+    expect(keyOf(press('F1'))).toBeNull();
+    bindKey('skip', 'insert');
+    expect(getKeys().skip).toBe('s');
+    expect(parseKeys({ skip: 'f1' }).skip).toBe('s');
   });
 });

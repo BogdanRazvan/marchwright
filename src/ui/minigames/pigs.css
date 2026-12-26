@@ -32,7 +32,7 @@
   border: 1.5px solid var(--pm-ink);
   border-radius: 4px;
   padding: 0 4px;
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -113,7 +113,7 @@
   right: -8px;
   top: 50%;
   translate: 100% -50%;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--dust);
   background: var(--pm-paper-hi);

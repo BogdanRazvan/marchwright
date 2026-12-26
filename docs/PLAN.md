@@ -5894,3 +5894,11 @@ turned enemy coughed on the side that turned it; the whisper passing to the last
 No rarity breaks over all 369 units. Bot runs won, seeds 1 to 500: 10.2% > 9.2%.
 Bosses: the warband wins 69.3, 62.1 and 51.3% (acts 1 to 3; before 69.3, 62.5 and 51.7%). Faction bonuses are in their bands but for the Barrow Host's (2.5 and 2.7%, as
 before). Four steps are just under the +100% floor, the same as before on units not changed here: Wise Woman +99%, Rook Witch +97%, Fen Mother +96%, Shadow Vizier +99%.
+
+## Change: small text and fixed keys for the Steam Deck (spec 0165 task 12, 2026-12-26)
+
+- **No text is under 14px on the stage**, which a Deck shows at 9 pixels. About 50 sizes went up from 10 to 13px, in the fight too, and a test keeps it that way.
+  The Fighting Pit's small cards got bigger words and a little more width.
+- **A dialog that doesn't fit shrinks less on a small screen**, then scrolls: never past 9 pixels for its smallest text.
+- **Every action has a second key that never changes** (F1 to F10, Insert, Delete), for the Deck's buttons. The settings don't show them and nothing else can be bound to them.
+- Checked by measuring every text on the title's screens, all places, all games, the pit, a fight and its result at 1280x800.

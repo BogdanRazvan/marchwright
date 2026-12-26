@@ -98,7 +98,7 @@
   position: relative;
   display: block;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 14px;
   color: var(--pm-ink, #2a1f12);
@@ -176,7 +176,7 @@
   display: grid;
   place-items: center;
   color: var(--pm-paper-hi, #fffaf0);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 /* A gain reads green; the miss keeps the ink red. */

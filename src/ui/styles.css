@@ -1139,7 +1139,7 @@ h3 {
   margin: 0 6px;
 }
 .uc-rarity {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1187,7 +1187,7 @@ h3 {
   white-space: nowrap;
 }
 .unit-card.compact .style-tag {
-  font-size: 13px;
+  font-size: 14px;
 }
 .card-footer {
   display: flex;
@@ -1422,12 +1422,12 @@ h3 {
   color: var(--pm-red);
 }
 .rc-need {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 .recruit-card.spent .rc-cost {
   background: var(--pm-paper-hi);
-  font-size: 13px;
+  font-size: 14px;
 }
 .rc-evolve {
   position: absolute;
@@ -1439,7 +1439,7 @@ h3 {
   border-radius: 999px;
   background: linear-gradient(180deg, #ffe08a, #e0a93a);
   color: #1d1508;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 18px;
   white-space: nowrap;
@@ -1617,7 +1617,7 @@ h3 {
   cursor: pointer;
   font: inherit;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   box-shadow: 0 8px 18px rgba(42, 31, 18, 0.22);
   transition:
     transform var(--t-fast) var(--ease-out),
@@ -1668,7 +1668,7 @@ h3 {
   border-radius: 999px;
   background: var(--pm-paper-hi);
   color: var(--pm-ink);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   white-space: nowrap;
   box-shadow: 0 2px 0 rgba(42, 31, 18, 0.2);
@@ -1735,7 +1735,7 @@ h3 {
   padding: 0 10px;
 }
 .ic-kind {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1914,7 +1914,7 @@ h3 {
 .front-line span {
   position: relative;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1998,7 +1998,7 @@ h3 {
   gap: 3px;
 }
 .chip-pips {
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
   letter-spacing: -1px;
   color: var(--star, #ffd36a);
@@ -2007,7 +2007,7 @@ h3 {
     0 0 4px rgba(0, 0, 0, 0.8);
 }
 .star-tag {
-  font-size: 0.95em;
+  font-size: max(14px, 0.95em);
   letter-spacing: -0.04em;
   color: var(--star, #ffd36a);
   text-shadow: 0 1px 1px rgba(42, 31, 18, 0.22);
@@ -2356,7 +2356,7 @@ h3 {
   border-radius: 999px;
   vertical-align: 3px;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: color-mix(in srgb, var(--sc) 55%, var(--parchment));
@@ -2406,7 +2406,7 @@ h3 {
   overflow: hidden;
   vertical-align: -4px;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 18px;
   letter-spacing: 0.02em;
@@ -3532,7 +3532,7 @@ h3 {
   color: color-mix(in srgb, var(--enemy) 60%, var(--parchment));
 }
 .tb-vs {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -3867,7 +3867,7 @@ h3 {
   flex-wrap: wrap-reverse;
 }
 .tc-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3978,7 +3978,7 @@ h3 {
 /* units past an exact count, which break the synergy */
 .tc-over {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 11px;
 }
@@ -4948,10 +4948,10 @@ h3 {
   gap: 4px 6px;
   justify-content: center;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
 }
 .lib-sub .style-tag {
-  font-size: 12px;
+  font-size: 14px;
 }
 /* The Attack stat in its damage colour (spec 0054): the skill text's colours, pure in glowing gold. */
 .dmg-stat {
@@ -5172,7 +5172,7 @@ h3 {
   border-radius: 8px;
   padding: 4px;
   color: var(--parchment);
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
   cursor: pointer;
 }
@@ -6068,7 +6068,7 @@ h3 {
 }
 .lib-lineage-title {
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.04em;
   color: var(--pm-ink);
 }
@@ -6149,7 +6149,7 @@ h3 {
 }
 .arena-act {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--dust);
   margin-left: 4px;
@@ -6548,7 +6548,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -6745,7 +6745,7 @@ h3 {
 }
 .item-strip .op {
   color: var(--pm-ink-hi);
-  font-size: 13px;
+  font-size: 14px;
   padding: 0 2px;
 }
 .is-card {
@@ -6831,7 +6831,7 @@ h3 {
   max-width: 194px;
 }
 .is-up .op {
-  font-size: 10px;
+  font-size: 14px;
   padding: 0;
 }
 .is-more {

@@ -57,7 +57,7 @@
   border-radius: 9px;
   background: #8e2e1c;
   color: #fff;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 18px;
   text-align: center;
 }
@@ -77,6 +77,6 @@
   }
   .map-legend.legend-dock .map-legend-it {
     min-width: 64px;
-    font-size: 13px;
+    font-size: 14px;
   }
 }

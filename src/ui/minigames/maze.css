@@ -122,7 +122,7 @@
 }
 .maze-keys {
   color: rgba(46, 33, 20, 0.7);
-  font-size: 0.9em;
+  font-size: max(14px, 0.9em);
 }
 .maze-verdict {
   min-height: 1.4em;

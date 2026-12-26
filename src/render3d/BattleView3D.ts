@@ -521,9 +521,10 @@ const CSS = `
 .mw3-bar .sh{background:#5f86ad;box-shadow:inset 0 0 0 1px #d6e6f5;border-radius:2px}
 .mw3-bar .mn{height:3px;margin-top:2px;background:rgba(14,11,8,.8);border-radius:2px;overflow:hidden}
 .mw3-bar .mn i{display:block;height:100%;width:100%;background:#5aa0e6;transform-origin:left center}
-.mw3-bar .pips{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font-size:10px;letter-spacing:1px;text-shadow:0 1px 2px #000}
+.mw3-bar .pips{position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-size:14px;line-height:1;letter-spacing:0;text-shadow:0 1px 2px #000}
 .mw3-bar .st{position:absolute;left:100%;top:-3px;margin-left:3px;display:flex;gap:2px}
-.mw3-bar .st b{width:11px;height:11px;border-radius:50%;border:1px solid #000;display:block;font:700 8px/9px sans-serif;color:#000;text-align:center}
+.mw3-bar .st b{width:11px;height:11px;border-radius:50%;border:1px solid #000;display:block;font:700 14px/14px sans-serif;color:#000;text-align:center}
+.mw3-bar .st b:not(:empty){width:auto;min-width:16px;height:16px;border-radius:8px;padding:0 2px;margin-top:-2px;box-sizing:border-box}
 .mw3-num{position:absolute;left:0;top:0;font-weight:800;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);white-space:nowrap;will-change:transform,opacity;opacity:0}
 .mw3-num.crit{color:#ffd65a;-webkit-text-stroke:1px #5a3a00;text-shadow:0 2px 0 #000,0 0 10px rgba(255,190,60,.75)}
 .mw3-num.small{font-size:16px}
@@ -532,8 +533,8 @@ const CSS = `
 .mw3-banner{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:var(--font-display, serif);font-size:54px;color:#f0c96a;text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.9);animation:mw3banner 2.2s ease-out forwards;letter-spacing:.08em}
 /* A traveler (spec 0095): an amber frame and a name tag over his bar. */
 .mw3-bar.traveler .frame{border-color:#7a4d06;box-shadow:0 0 0 1px #e0a12c,0 1px 3px rgba(0,0,0,.6)}
-.mw3-bar.traveler::before{content:'Traveler';position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:3px;font:700 10px/1 var(--font-body, sans-serif);letter-spacing:.06em;color:#ffd98a;text-shadow:0 1px 0 #000,0 0 4px #000;white-space:nowrap}
-.mw3-bar.traveler:has(.pips)::before{bottom:calc(100% + 11px)}
+.mw3-bar.traveler::before{content:'Traveler';position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:3px;font:700 14px/1 var(--font-body, sans-serif);letter-spacing:.06em;color:#ffd98a;text-shadow:0 1px 0 #000,0 0 4px #000;white-space:nowrap}
+.mw3-bar.traveler:has(.pips)::before{bottom:calc(100% + 15px)}
 /* A storm's bolt (spec 0095): the field whitens for a moment. */
 .mw3-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,rgba(255,250,225,.55),rgba(255,250,225,.12) 60%,transparent);animation:mw3flash .42s ease-out forwards}
 @keyframes mw3flash{0%{opacity:0}12%{opacity:1}30%{opacity:.35}45%{opacity:.8}100%{opacity:0}}

@@ -36,7 +36,7 @@ replaced by `~` and every 17 digit number (a Steam ID) by `<id>`.
 
 **Steam Deck**: the layout is made in Steam's own editor and published as the default. The trackpad and the touch screen move the pointer, and buttons
 press fixed extra keys: each action in `src/ui/keys.ts` gets one that players can't
-see, change or bind to something else. F13 to F24 cover the 12 actions, if Steam's editor offers them; else pick other unused keys. So a player's own keys never break the layout.
+see, change or bind to something else. Players report that Steam's editor refuses F13 to F24, so they are F1 to F10, Insert and Delete (`FIXED_KEYS`). So a player's own keys never break the layout.
 
 **Small text**: the game is drawn at 1920x1080 and scaled, so a Deck shows it at two thirds. No `font-size` goes under 14px, and a test reads the CSS for it. The limit in
 `src/ui/fit.ts` changes from a fixed 0.6 to `9 / (14 × stage scale)`, never under 0.6 or over 1. Below it a dialog scrolls. Check every screen at 1280x800 and 1920x1080.

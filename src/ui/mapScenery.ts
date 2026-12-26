@@ -689,7 +689,7 @@ function drawFresh(inp: SceneryInput): Scenery {
         if (!m || !fits(x, y - m.ry, m.rx, m.ry, 2)) continue;
         marks += m.svg;
         take(x, y - m.ry, m.rx, m.ry);
-        named(x, y - m.ry, m.rx, m.ry + 4, m.name, 12, true);
+        named(x, y - m.ry, m.rx, m.ry + 4, m.name, 14, true);
         break;
       }
     }
@@ -756,7 +756,7 @@ function drawFresh(inp: SceneryInput): Scenery {
             marks += castleSpur(smooth(path)) + m.svg;
             take(x, cy, m.rx, m.ry);
             for (let k = 3; k < path.length - 2; k += 3) occupy(path[k]?.[0] ?? ax, path[k]?.[1] ?? ay, 6);
-            named(x, cy, m.rx, m.ry + 4, m.name, 12, true);
+            named(x, cy, m.rx, m.ry + 4, m.name, 14, true);
             return;
           }
     });
@@ -770,7 +770,7 @@ function drawFresh(inp: SceneryInput): Scenery {
       marks += tower(at.x, y, season);
       marksAir += orb(at.x, y);
       take(at.x, at.y, 18, 40);
-      named(at.x, at.y - 8, 18, 44, pick(NAMES.tower, 4), 12, false);
+      named(at.x, at.y - 8, 18, 44, pick(NAMES.tower, 4), 14, false);
     }
   }
   // The windmill and the standing stones.
@@ -984,7 +984,7 @@ function drawFresh(inp: SceneryInput): Scenery {
   }
   const trees = forests(72, Math.round((7 + (S % 3)) * area));
   const big = [...woods].sort((a, b) => b.n - a.n)[0];
-  if (big && big.n >= 5) named(big.x, big.y, big.rad, big.rad * 0.7, pick(NAMES.wood, 5), 13, true);
+  if (big && big.n >= 5) named(big.x, big.y, big.rad, big.rad * 0.7, pick(NAMES.wood, 5), 14, true);
   const houses = scatter(74, Math.round(14 * area), 14, (x, y, r) => {
     const isHouse = r() < 0.6;
     if (near(x, y, rw / 2 + 16)) return '';

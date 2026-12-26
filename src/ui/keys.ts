@@ -52,8 +52,29 @@ export const DEFAULT_KEYS: KeyBindings = Object.fromEntries(KEY_ACTIONS.map((a) 
   string
 >;
 
-/** Keys that can't be bound: Esc goes back, Tab moves focus, and lone modifiers. */
+/**
+ * A second key for each action that never changes (spec 0165): the Steam Deck's buttons press these, so a player's own
+ * keys can't break the shipped layout. The settings don't show them. Steam's editor has no F13 to F24, F11 and F12 are
+ * taken (fullscreen, Steam's screenshots), and F5 reloads a browser, so it may not start a fight.
+ */
+export const FIXED_KEYS: Readonly<Record<KeyAction, string>> = {
+  library: 'f1',
+  mute: 'f2',
+  warband: 'f3',
+  recipes: 'f4',
+  again: 'f5',
+  fight: 'f6',
+  speedNormal: 'f7',
+  speedFast: 'f8',
+  pause: 'f9',
+  skip: 'f10',
+  continue: 'insert',
+  damage: 'delete',
+};
+
+/** Keys that can't be bound: Esc goes back, Tab moves focus, lone modifiers, and the fixed keys. */
 const RESERVED = new Set([
+  ...Object.values(FIXED_KEYS),
   'escape',
   'tab',
   'shift',
@@ -103,10 +124,11 @@ export function getKeys(): KeyBindings {
   return current;
 }
 
-/** Whether a key press is this action's key (no Ctrl, Alt or Cmd held). */
+/** Whether a key press is this action's key, the player's or the fixed one (no Ctrl, Alt or Cmd held). */
 export function pressed(e: KeyboardEvent, action: KeyAction): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
-  return e.key.toLowerCase() === current[action];
+  const key = e.key.toLowerCase();
+  return key === current[action] || key === FIXED_KEYS[action];
 }
 
 /** The other actions in the same group already on this key (they would both fire). */
@@ -136,7 +158,6 @@ export function keyLabel(key: string): string {
     ' ': 'Space',
     enter: 'Enter',
     backspace: 'Backspace',
-    delete: 'Delete',
     arrowup: '↑',
     arrowdown: '↓',
     arrowleft: '←',
@@ -145,7 +166,6 @@ export function keyLabel(key: string): string {
     end: 'End',
     pageup: 'Page Up',
     pagedown: 'Page Down',
-    insert: 'Insert',
   };
   return names[key] ?? (key.length === 1 ? key.toUpperCase() : key.charAt(0).toUpperCase() + key.slice(1));
 }

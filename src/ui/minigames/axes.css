@@ -79,7 +79,7 @@
 /* The gold an axe earns floats up from the aim; it only shows while it moves. */
 .axes-gain {
   fill: var(--axes-gain);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   opacity: 0;
   pointer-events: none;
