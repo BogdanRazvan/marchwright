@@ -12,7 +12,7 @@ import {
   simulate,
 } from '../src/core';
 import { createGameCtx } from '../src/content';
-import { afterWin, NO_TRIAL, readProgress } from '../src/ui/trialProgress';
+import { afterWin, NO_TRIAL, readProgress, tickTrial } from '../src/ui/trialProgress';
 import { botStep, playRun } from '../src/tools/bot';
 
 const ctx = createGameCtx();
@@ -106,6 +106,10 @@ describe('opening trials', () => {
     expect(afterWin(one, 1, max)).toEqual({ unlocked: 2, chosen: 2 });
     const all = { unlocked: max, chosen: max };
     expect(afterWin(all, max, max)).toBe(all);
+  });
+
+  it('a click on a box: the highest ticked comes off, any other becomes the highest', () => {
+    expect([tickTrial(4, 2), tickTrial(2, 4), tickTrial(4, 4), tickTrial(0, 0)]).toEqual([2, 4, 3, 0]);
   });
 
   it('reads what was stored, and counts a win from before', () => {

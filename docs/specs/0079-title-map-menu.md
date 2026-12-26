@@ -20,7 +20,7 @@ from before the paper places, the Fight flag and the illuminated map; it now mat
   with the red "here" flag), New run, Character library (L), Testing area, Run history, Settings. Each has
   its own tint and line icon and its name on a paper label, so colour never carries meaning alone.
 - New run with a save asks first ("Yes, start fresh" / "Keep my run") instead of the old note.
-- The seed sits on a paper strip at the foot: "Seed for a new run", digits only; the New run place shows
+- (Since 2026-12-26 the seed is in the New run panel, spec 0162.) The seed sits on a paper strip at the foot: "Seed for a new run", digits only; the New run place shows
   the seed when one is typed.
 - `PaperPlace` takes an optional `color` and icon (`children`) for places that are not map kinds.
 

@@ -13,8 +13,9 @@ name Trials: the first run is Trial 0, the normal game, and each win opens the n
 - **AC-1**: The normal game is unchanged, and is all there is until you win a run.
 - **AC-2**: A win at your highest open trial opens the next one. A win below it opens nothing.
 - **AC-3**: Trial n plays with the first n twists.
-- **AC-4**: Once one is open, New run shows a panel to pick any open trial, with its twist in words. It opens on the
-  last one picked, or on the one a win just opened.
+- **AC-4** (changed by the user on 2026-12-26): New run always shows a panel with a check box for every trial from 0 to the
+  last, its twist in words; those not open yet are greyed out. Trials stack, so ticking one ticks those below it. It opens on
+  the last one picked, or on the one a win just opened. The seed is in the same panel.
 - **AC-5**: The trial shows in the run (its twists on hover), on the summary and in the run history. The summary
   says when a win opened the next.
 - **AC-6**: Old saves load as normal runs. A win already in the run history opens Trial 1.

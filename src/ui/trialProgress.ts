@@ -31,3 +31,6 @@ export function afterWin(p: TrialProgress, trial: number, max: number): TrialPro
   if (trial < p.unlocked || p.unlocked >= max) return p;
   return { unlocked: p.unlocked + 1, chosen: p.unlocked + 1 };
 }
+
+/** The trial picked by clicking the box of trial `n`: the highest ticked box comes off, any other becomes the highest. */
+export const tickTrial = (chosen: number, n: number): number => (n === chosen ? Math.max(0, n - 1) : n);

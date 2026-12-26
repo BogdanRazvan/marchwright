@@ -12,6 +12,7 @@ import { desktopWindow, onDesktop, showsTesting } from '../../platform/desktop';
 import '../scenery.css';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
+import { tickTrial } from '../trialProgress';
 
 /**
  * The title screen (spec 0079, option K of the title round): a real act map lies behind under a vellum
@@ -130,52 +131,40 @@ function MenuPlace({
   );
 }
 
-/** Which trial the next run starts at (spec 0162): the twist it adds, and the ones it keeps. */
+/**
+ * Which trial the next run starts at (spec 0162), as a list of all of them. They stack, so ticking one ticks
+ * the ones below it too: the ticks are the twists the run will have.
+ */
 function TrialPicker() {
   const { ctx, trial, chooseTrial } = useGame();
   const { unlocked, chosen } = trial;
-  const names = ctx.config.trials.map((a) => a.name);
   return (
-    <div className="trial-pick" role="group" aria-label="Trial">
-      <div className="trial-row">
-        <button
-          type="button"
-          className="btn"
-          aria-label="Lower trial"
-          disabled={chosen === 0}
-          onClick={() => chooseTrial(chosen - 1)}
-        >
-          −
-        </button>
-        <b aria-live="polite">{chosen === 0 ? 'Trial 0' : `Trial ${chosen}: ${names[chosen - 1] ?? ''}`}</b>
-        <button
-          type="button"
-          className="btn"
-          aria-label="Higher trial"
-          disabled={chosen === unlocked}
-          onClick={() => chooseTrial(chosen + 1)}
-        >
-          +
-        </button>
-      </div>
-      <p className="trial-text">
-        {chosen === 0 ? 'The normal game, with no twists.' : trialText(ctx, chosen)}
-      </p>
-      {chosen > 1 && (
-        <ul className="trial-kept" aria-label="Also in this run">
-          {names.slice(0, chosen - 1).map((name, i) => (
-            <li key={name} title={trialText(ctx, i + 1)}>
-              {name}
-            </li>
-          ))}
-        </ul>
-      )}
-      {unlocked < names.length && (
-        <p className="dim small">
-          Win Trial {unlocked} to open Trial {unlocked + 1}.
-        </p>
-      )}
-    </div>
+    <fieldset className="trial-list">
+      <legend>Trials: win one to open the next. Each keeps the twists of those before it.</legend>
+      {[null, ...ctx.config.trials].map((t, n) => {
+        const locked = n > unlocked;
+        return (
+          <label
+            key={n}
+            className={`trial-item ${locked ? 'locked' : ''} ${n === chosen ? 'chosen' : ''}`}
+            title={locked ? `Win Trial ${unlocked} to open Trial ${unlocked + 1}` : undefined}
+          >
+            <input
+              type="checkbox"
+              checked={n <= chosen}
+              disabled={locked}
+              onChange={() => chooseTrial(tickTrial(chosen, n))}
+            />
+            <span>
+              <b>{t ? `Trial ${n}: ${t.name}` : 'Trial 0'}</b>
+              <span className="trial-item-text">
+                {t ? trialText(ctx, n) : 'The normal game, with no twists.'}
+              </span>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }
 
@@ -252,7 +241,7 @@ function DailyPanel({ close }: { close: () => void }) {
 }
 
 export function TitleScreen() {
-  const { hasSave, notice, startNew, continueRun, setOverlay, trial, dailySave } = useGame();
+  const { hasSave, notice, startNew, continueRun, setOverlay, dailySave } = useGame();
   const [seed, setSeed] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [daily, setDaily] = useState(false);
@@ -290,15 +279,13 @@ export function TitleScreen() {
         <MenuPlace
           id="t-new"
           name="New run"
-          {...(parsed !== undefined ? { sub: `Seed ${parsed}` } : {})}
           color="#d0643a"
           glyph="dawn"
           big={!hasSave}
           autoFocus={!hasSave}
           onClick={() => {
             setDaily(false);
-            if (hasSave || trial.unlocked > 0) setConfirm(true);
-            else begin();
+            setConfirm(true);
           }}
         />
         <MenuPlace
@@ -358,15 +345,23 @@ export function TitleScreen() {
       </nav>
       {daily && <DailyPanel close={() => setDaily(false)} />}
       {confirm && (
-        <div className="title-confirm" role="alertdialog" aria-label="Start a new run">
-          {hasSave && <p>Start a new run? Your saved run is replaced.</p>}
-          {trial.unlocked > 0 && <TrialPicker />}
+        <form
+          className="title-confirm new-run"
+          role="dialog"
+          aria-label="Start a new run"
+          onSubmit={(e) => {
+            e.preventDefault();
+            begin();
+          }}
+        >
+          <h2>New run</h2>
+          {hasSave && <p>Your saved run will be replaced.</p>}
+          <TrialPicker />
           <div className="title-confirm-row">
             <button
-              type="button"
+              type="submit"
               className={`btn ${hasSave ? 'danger' : 'primary'}`}
               disabled={!seedOk}
-              onClick={begin}
               autoFocus
             >
               {hasSave ? 'Yes, start fresh' : 'Begin'}
@@ -374,19 +369,19 @@ export function TitleScreen() {
             <button type="button" className="btn" onClick={() => setConfirm(false)}>
               {hasSave ? 'Keep my run' : 'Back'}
             </button>
+            <label className="title-seed">
+              <span>Seed</span>
+              <input
+                value={seed}
+                inputMode="numeric"
+                onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="random"
+                aria-label="Seed for a new run, optional"
+              />
+            </label>
           </div>
-        </div>
+        </form>
       )}
-      <label className="title-seed">
-        <span>Seed for a new run</span>
-        <input
-          value={seed}
-          inputMode="numeric"
-          onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))}
-          placeholder="random"
-          aria-label="Seed for a new run, optional"
-        />
-      </label>
     </div>
   );
 }

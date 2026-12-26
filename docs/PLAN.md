@@ -5962,3 +5962,8 @@ Teams of six with so many witches, the rest random, against teams of the same co
 
 - The Coven against the other factions: 35, 28 and 53% (1 to 3 stars). `npm run factions`: 8.2, 5.2 and 5.9% a slot; five witches are just over their band.
 - All units within 0.25 of their cost peers but the Fen Mother (0.33) and the Wise Woman (0.26). Bot runs won, seeds 1 to 500: 9.0 to 8.8%. Every witch's upgrade passes the +100% floor.
+
+## Change: the New run panel lists every trial (spec 0162, 2026-12-26)
+
+Asked for by the user. New run always opens a panel with a check box for each trial, 0 to 10, and what it does. At first only Trial 0 is open; winning the highest open
+one opens the next. Trials stack, so ticking one ticks those below it. The seed moved from the foot of the title into this panel.
