@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { battleBonus } from '../src/core/run/places';
-import { eventChoices, rollPlace } from '../src/core/run/places';
+import { choiceHidden, eventChoices, rollPlace } from '../src/core/run/places';
 import type { Draft } from '../src/core/run/draft';
 import { applyAction, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -246,5 +246,43 @@ describe('an event’s result (spec 0109)', () => {
       gold: -2,
       blessed: [{ who: 'genin', stats: { pct: { attackSpeed: 30 } } }],
     });
+  });
+});
+
+describe('the Alchemist buys only common items (2026-12-27)', () => {
+  const items = Object.values(ctx.content.db.items);
+  const [a, b] = items.filter((i) => i.tier === 1).map((i) => i.id) as [string, string];
+  const rare = items.find((i) => i.tier === 2)!.id;
+  const head = 'Sell her your spares';
+  const hidden = (s: RunState): boolean => {
+    if (s.phase.kind !== 'event') throw new Error('not at an event');
+    return choiceHidden(ctx, s, eventChoices(ctx, s, s.phase)[card(s, head)]!);
+  };
+
+  it('hides the card, and refuses the choice, with no common item', () => {
+    for (const s of [
+      at('alchemist', { inventory: [] }),
+      at('alchemist', { inventory: [rare], units: [unit(1, 'genin', board(0), [rare])] }),
+    ]) {
+      expect(hidden(s)).toBe(true);
+      expect(applyAction(ctx, s, { type: 'eventChoose', index: card(s, head) }).ok).toBe(false);
+    }
+  });
+
+  it('takes a loose common item first, never a better one', () => {
+    let s = at('alchemist', { inventory: [rare, a, rare], units: [unit(1, 'genin', board(0), [b])] });
+    expect(hidden(s)).toBe(false);
+    s = ok(s, { type: 'eventChoose', index: card(s, head) });
+    expect(s.inventory).toEqual([rare, rare]);
+    expect(s.units[0]!.items).toEqual([b]);
+    expect(s.gold).toBe(28);
+  });
+
+  it('takes a worn common item when none is loose', () => {
+    let s = at('alchemist', { inventory: [rare], units: [unit(1, 'genin', board(0), [rare, b])] });
+    expect(hidden(s)).toBe(false);
+    s = ok(s, { type: 'eventChoose', index: card(s, head) });
+    expect(s.inventory).toEqual([rare]);
+    expect(s.units[0]!.items).toEqual([rare]);
   });
 });

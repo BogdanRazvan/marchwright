@@ -45,17 +45,20 @@ function Ledger({ k, lines, cls }: { k: string; lines: readonly LedgerLine[]; cl
 export function ChoiceHand({
   choices,
   blocked,
+  hidden,
   onPlay,
   onWalkAway,
 }: {
   choices: readonly EventChoice[];
   blocked: (c: EventChoice) => string | null;
+  /** A choice whose card is not dealt; the others keep their index. It must be blocked too. */
+  hidden?: (c: EventChoice) => boolean;
   onPlay: (index: number) => void;
   onWalkAway: () => void;
 }) {
   const { ctx, run } = useGame();
   const db = ctx.content.db;
-  const n = choices.length;
+  const dealt = choices.flatMap((c, i) => (hidden?.(c) ? [] : [i]));
   // What a lost fight here costs: worked out once from the place you stand on.
   const at = run && 'node' in run.phase ? run.phase.node : null;
   const fightLoss = run && at !== null && run.map.nodes[at] ? fightLossRange(ctx, run, at) : null;
@@ -76,6 +79,7 @@ export function ChoiceHand({
     <div className="hand-wrap">
       <div className="hand" role="group" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
         {choices.map((c, i) => {
+          if (!dealt.includes(i)) return null;
           const card = choiceCard(c);
           // What it takes (red) and gives (green), from its outcomes: the price tag moves into the red box.
           const ledger = choiceLedger(c, names, fightLoss);
@@ -91,7 +95,7 @@ export function ChoiceHand({
           // A trait the choice needs on your board: shown as that many trait icons, not the word.
           const need = c.requires?.factionOnBoard ?? c.requires?.classOnBoard;
           const needName = need ? (ctx.content.db.traits[need.trait]?.name ?? need.trait) : '';
-          const mid = i - (n - 1) / 2;
+          const mid = dealt.indexOf(i) - (dealt.length - 1) / 2;
           const style = { '--r': `${mid * 2}deg`, '--y': `${Math.abs(mid) * 7}px` } as CSSProperties;
           return (
             <div key={i} className={`hand-slot ${idle && i === first ? 'nudge' : ''}`} style={style}>

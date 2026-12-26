@@ -61,6 +61,7 @@ export {
 } from './run/run';
 export {
   bribePrice,
+  choiceHidden,
   duelSide,
   eventChoices,
   guardPool,

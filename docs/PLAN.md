@@ -6071,3 +6071,8 @@ engine smaller toward its wheels, so its pixels stay as sharp as everyone's. Its
 
 Asked for by the user. The loss box now says the bet is gone but the fight still pays 2 gold. The card no longer offers betting nothing, which the pit does not allow, and says
 a win pays 4 gold on top of the doubled bet. The rules are unchanged.
+
+## Change: the Alchemist buys only common items (2026-12-27)
+
+Asked for by the user. "Sell her your spares" takes a random common item (tier 1), a loose one before a worn one, and the card says so. With no common item, loose or worn,
+the card is not shown. `ChoiceNeeds.itemOfTier` hides a card this way, and `loseRandomItem` takes a `tier`. It still pays 8 gold.

@@ -480,7 +480,8 @@ export type EventOutcome =
   /** A sealed crate shows what it holds; the event stays open. */
   | { readonly kind: 'peek' }
   | { readonly kind: 'loseRandomBenchUnit' }
-  | { readonly kind: 'loseRandomItem' }
+  /** Loose items first, then worn ones; with a `tier`, only items of that tier. */
+  | { readonly kind: 'loseRandomItem'; readonly tier?: number }
   | { readonly kind: 'nothing' }
   // Place outcomes (spec 0059 step 3); their choices are made from what the place rolled on arrival.
   /** The picked unit goes away on this quest (`src/content/quests.ts`) and comes back at the camp. */
@@ -526,6 +527,8 @@ export interface TraitCount {
 export interface ChoiceNeeds {
   readonly gold?: number;
   readonly items?: number;
+  /** An item of this tier, loose or worn. Without one the choice's card is not shown at all. */
+  readonly itemOfTier?: number;
   readonly benchUnits?: number;
   readonly factionOnBoard?: TraitCount;
   readonly classOnBoard?: TraitCount;

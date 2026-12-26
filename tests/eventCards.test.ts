@@ -183,4 +183,15 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.loses).toEqual([]);
     expect(l.wins).toEqual([]);
   });
+
+  it('an item of one tier taken says which tier (2026-12-27)', () => {
+    const l = choiceLedger(
+      choice('Sell her your spares: lose a random common item, gain 8 gold', [
+        { kind: 'loseRandomItem', tier: 1 },
+        { kind: 'gold', amount: 8 },
+      ]),
+      names,
+    );
+    expect(l.pays.map((p) => p.text)).toEqual(['A random common item']);
+  });
 });

@@ -1348,16 +1348,26 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       return;
     }
     case 'loseRandomItem': {
-      if (s.inventory.length) {
-        const i = stream(s, 'events', (r) => r.int(0, s.inventory.length - 1));
-        s.inventory.splice(i, 1);
+      // Where the items it may take sit in a list.
+      const fits = (items: readonly ItemId[]): number[] =>
+        items.flatMap((id, i) =>
+          o.tier === undefined || ctx.content.db.items[id]?.tier === o.tier ? [i] : [],
+        );
+      const loose = fits(s.inventory);
+      if (loose.length) {
+        s.inventory.splice(
+          stream(s, 'events', (r) => r.pick(loose)),
+          1,
+        );
         return;
       }
-      const holders = s.units.filter((u) => u.items.length > 0);
+      const holders = s.units.filter((u) => fits(u.items).length > 0);
       if (!holders.length) return;
       const u = stream(s, 'events', (r) => r.pick(holders));
-      const i = stream(s, 'events', (r) => r.int(0, u.items.length - 1));
-      u.items.splice(i, 1);
+      u.items.splice(
+        stream(s, 'events', (r) => r.pick(fits(u.items))),
+        1,
+      );
       return;
     }
     case 'nothing':

@@ -649,10 +649,10 @@ export const events: Record<string, EventDef> = {
         outcomes: [gold(-5), { kind: 'bless', stats: { pct: { maxHp: 30 } }, picked: true }],
       },
       {
-        label: 'Sell her your spares (an item): lose a random item, gain 8 gold',
+        label: 'Sell her your spares: lose a random common item, gain 8 gold',
         result: 'She weighs it, sniffs it, and pays.',
-        requires: { items: 1 },
-        outcomes: [{ kind: 'loseRandomItem' }, gold(8)],
+        requires: { itemOfTier: 1 },
+        outcomes: [{ kind: 'loseRandomItem', tier: 1 }, gold(8)],
       },
     ],
   },

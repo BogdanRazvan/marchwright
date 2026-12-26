@@ -1,6 +1,7 @@
 import type { EventChoice } from '../core';
 import type { IconName } from './components/Icon';
 import { formatMods } from './format';
+import { tierNames } from './theme';
 
 /**
  * An event choice as a card in the hand (spec 0090). Choice labels read "Act (cost or need): what
@@ -257,7 +258,10 @@ function sortOutcomes(
         gets.push({ text: 'A copy of the unit you pick' });
         break;
       case 'loseRandomItem':
-        pays.push({ text: 'A random item' });
+        pays.push({
+          text:
+            o.tier === undefined ? 'A random item' : `A random ${tierNames[o.tier - 1]?.toLowerCase()} item`,
+        });
         break;
       case 'loseRandomBenchUnit':
         pays.push({ text: 'A random bench unit' });

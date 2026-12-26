@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  choiceHidden,
   duelSide,
   eventChoiceBlocked,
   eventChoices,
@@ -95,6 +96,7 @@ export function EventScreen() {
           <ChoiceHand
             choices={choices}
             blocked={(c) => eventChoiceBlocked(ctx, run, c)}
+            hidden={(c) => choiceHidden(ctx, run, c)}
             onPlay={(i) => (choices[i]?.pick ? setPicking(i) : dispatch({ type: 'eventChoose', index: i }))}
             onWalkAway={() => dispatch({ type: 'leaveNode' })}
           />

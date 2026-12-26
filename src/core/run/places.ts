@@ -617,12 +617,21 @@ export function questRewardLines(ctx: GameCtx, rewards: readonly QuestReward[]):
 const countOnBoard = (ctx: GameCtx, s: State, key: 'faction' | 'class', trait: TraitId): number =>
   boardUnits(s).filter((u) => ctx.content.db.units[u.def]?.[key] === trait).length;
 
+/** Whether a choice's card stays off the table: it needs an item of a tier you own none of, loose or worn. */
+export function choiceHidden(ctx: GameCtx, s: State, choice: EventChoice): boolean {
+  const tier = choice.requires?.itemOfTier;
+  if (tier === undefined) return false;
+  const fits = (id: ItemId): boolean => ctx.content.db.items[id]?.tier === tier;
+  return !s.inventory.some(fits) && !s.units.some((u) => u.items.some(fits));
+}
+
 /** Why a choice can't be taken now, or null: what it needs, the gold it spends, and never your last health. */
 export function choiceBlocked(ctx: GameCtx, s: State, choice: EventChoice): string | null {
   const req = choice.requires;
   if (req?.gold !== undefined && s.gold < req.gold) return 'Not enough gold';
   if (choice.pay !== undefined && s.gold < choice.pay) return `Needs ${choice.pay} gold`;
   if (req?.items !== undefined && s.inventory.length < req.items) return 'Not enough items';
+  if (choiceHidden(ctx, s, choice)) return 'You have no such item';
   if (req?.benchUnits !== undefined && s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits)
     return 'Not enough units on the bench';
   if (
