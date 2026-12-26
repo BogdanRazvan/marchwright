@@ -34,7 +34,7 @@ function arm(h: Hand, shot: number, loaded: boolean): void {
   const cup = along(41, -3);
   h.piece((ink) => {
     const c = h.to(cup);
-    ink.blob(c[0], c[1], 6.6, 5.6, IRON);
+    ink.blob(c[0], c[1], 5.7, 4.9, IRON);
   });
   if (loaded) h.ball(along(41, -7), 6, STONE);
   else h.ball(along(41, -4), 3.6, ['k', 'k', 'l']);
@@ -46,6 +46,7 @@ export const catapult = siege({
   anchor: { x: 54, y: 98 },
   trim: 'gold',
   fall: 0.45,
+  scale: 0.87,
   draw: (h) => {
     const { shot, loaded, roll } = h.s;
     // The far side: wheels, rail and upright, a tone darker.

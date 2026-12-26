@@ -97,6 +97,8 @@ export class Hand {
     readonly floor: number,
     private readonly mid: number,
     readonly s: Stroke,
+    /** How big it is built, 1 by default: it shrinks toward its feet, so the ground line holds. */
+    private readonly scale = 1,
   ) {
     this.under = new Ink(w, h, floor);
     this.over = new Ink(w, h, floor);
@@ -111,7 +113,7 @@ export class Hand {
   /** A point of the engine at rest, where the stroke has it now. */
   to([x, y]: Pt): Pt {
     const a = (this.s.tilt * Math.PI) / 180;
-    const [dx, dy] = [x - this.mid, y - this.floor];
+    const [dx, dy] = [(x - this.mid) * this.scale, (y - this.floor) * this.scale];
     return [
       this.mid + this.s.dx + dx * Math.cos(a) - dy * Math.sin(a),
       this.floor + dx * Math.sin(a) + dy * Math.cos(a) + this.s.sag,
@@ -129,7 +131,7 @@ export class Hand {
   /** A squared beam, sawn ends, grain along it, `r` its half width. */
   beam(a: Pt, b: Pt, r: number, t: Tones = OAK): void {
     const [p, q] = [this.to(a), this.to(b)];
-    this.piece((ink) => beam(ink, p, q, r, t));
+    this.piece((ink) => beam(ink, p, q, r * this.scale, t));
   }
 
   /** Metal round a beam from a to b, at `k` along it. */
@@ -143,7 +145,7 @@ export class Hand {
         ink,
         [m[0] - ux * thick, m[1] - uy * thick],
         [m[0] + ux * thick, m[1] + uy * thick],
-        r + 0.8,
+        r * this.scale + 0.8,
         t,
         false,
       ),
@@ -152,12 +154,12 @@ export class Hand {
 
   rope(a: Pt, b: Pt, r = 0.5, t: Tones = ROPE): void {
     const [p, q] = [this.to(a), this.to(b)];
-    this.piece((ink) => ink.limb(p, q, r, t));
+    this.piece((ink) => ink.limb(p, q, r * this.scale, t));
   }
 
   ball(c: Pt, r: number, t: Tones): void {
     const p = this.to(c);
-    this.piece((ink) => ink.blob(p[0], p[1], r, r, t));
+    this.piece((ink) => ink.blob(p[0], p[1], r * this.scale, r * this.scale, t));
   }
 
   /** Pixel art hung by its middle. */
@@ -168,9 +170,13 @@ export class Hand {
   }
 
   /** A spoked wheel shod in iron, or in gilt. */
-  wheel(c: Pt, r: number, far = false, shoe: Tones = IRON): void {
+  wheel(c: Pt, radius: number, far = false, shoe: Tones = IRON): void {
     const { roll, dx } = this.s;
-    const [cx, cy] = [c[0] + dx, c[1]];
+    const r = radius * this.scale;
+    const [cx, cy] = [
+      this.mid + (c[0] - this.mid) * this.scale + dx,
+      this.floor + (c[1] - this.floor) * this.scale,
+    ];
     const wood = far ? FAR_OAK : OAK;
     this.piece((ink) => {
       for (let i = 0; i < 8; i++) {
@@ -192,8 +198,9 @@ export class Hand {
   }
 
   /** Cloth in the side's colour hung between two points, scalloped and edged in gilt. */
-  drape(a: Pt, b: Pt, drop: number, lobe = 6, hem = true): void {
+  drape(a: Pt, b: Pt, fall: number, lobe = 6, hem = true): void {
     const [p, q] = [this.to(a), this.to(b)];
+    const drop = fall * this.scale;
     const n = Math.round(q[0] - p[0]);
     this.piece((ink) => {
       for (let i = 0; i <= n; i++) {
@@ -218,8 +225,9 @@ export class Hand {
   }
 
   /** A flag that streams behind its pole, swallow tailed. */
-  pennon(top: Pt, long: number, tall: number): void {
+  pennon(top: Pt, length: number, height: number): void {
     const p = this.to(top);
+    const [long, tall] = [Math.round(length * this.scale), Math.round(height * this.scale)];
     this.piece((ink) => {
       for (let i = 1; i <= long; i++) {
         const t = i / long;
@@ -264,6 +272,8 @@ export interface Engine {
   readonly trim: 'trimTemplars' | 'gold';
   /** How far over it goes as it breaks, 1 by default: a low engine has less far to fall. */
   readonly fall?: number;
+  /** How big it is built, 1 by default. Pixel art stamped on it keeps its size. */
+  readonly scale?: number;
   readonly draw: (hand: Hand) => void;
   /** What is left of it on the ground, middle at `mid`. */
   readonly wreck: (hand: Hand) => void;
@@ -302,13 +312,13 @@ export function siege(e: Engine): SpriteDef {
       const key = JSON.stringify(s);
       let got = seen.get(key);
       if (!got) {
-        const h = new Hand(e.size.w, e.size.h, floor, e.anchor.x, s);
+        const h = new Hand(e.size.w, e.size.h, floor, e.anchor.x, s, e.scale);
         e.draw(h);
         seen.set(key, (got = lay(h, `p${seen.size}`, true)));
       }
       return got;
     };
-    const wreckHand = new Hand(e.size.w, e.size.h, floor, e.anchor.x, REST);
+    const wreckHand = new Hand(e.size.w, e.size.h, floor, e.anchor.x, REST, e.scale);
     e.wreck(wreckHand);
     const wreck = lay(wreckHand, 'wreck', false);
     return { anims: animsOf(e, pose, wreck), parts: [...parts.values()] };

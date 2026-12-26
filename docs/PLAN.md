@@ -6061,3 +6061,8 @@ Asked for by the user. Marching without a warlord was a button next to Back; it 
 
 Asked for by the user: 3 gold to see the boss's escort was not worth it. The Seer keeps two choices, the curse on the boss and the gift, and you can still
 walk away. The other events that show the escort are unchanged.
+
+## Change: a smaller Catapult (2026-12-27)
+
+Asked for by the user. The Catapult's sprite is drawn at 0.87 of its size: 95 by 70 pixels standing, from 108 by 80. `siege()` takes a `scale` for this, which redraws the
+engine smaller toward its wheels, so its pixels stay as sharp as everyone's. Its stats are unchanged.
