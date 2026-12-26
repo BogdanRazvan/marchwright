@@ -3,6 +3,7 @@
  * Plays the same bot runs led by nobody and by each warlord, and prints how many are won and clear each act. The
  * win rates should stay close together: which warlord you pick changes how you play, not how often you win.
  *
+ *   --ease 15             enemies this many % weaker: the bot then wins as often as a better player would (Trial 9 and up undo it)
  *   --only widow,herald   these alone (`nobody` is a run without one)
  *   --try drafts.json     drafts instead: [{ "warlord": "champion", "name": "20%", "patch": {…}, "traits": {…} }],
  *                         each laid over the warlord's own entry, `patch` and `traits` replaced whole
@@ -28,6 +29,7 @@ const num = (name: string, fallback: number): number => {
 const runs = num('runs', 1000);
 const seed0 = num('seed', 1);
 const trial = num('trial', 0);
+const ease = num('ease', 0);
 const only = text('only')?.split(',');
 const draftPath = text('try');
 const BATCH = 5;
@@ -41,7 +43,15 @@ interface Option {
   readonly warlord?: string;
 }
 
-const base = createGameCtx();
+const plain = createGameCtx();
+const { enemyPct } = plain.config.run;
+const base: GameCtx = {
+  ...plain,
+  config: {
+    ...plain.config,
+    run: { ...plain.config.run, enemyPct: { ...enemyPct, all: enemyPct.all - ease } },
+  },
+};
 
 /** The game with a draft in place of the warlord's own entry. */
 function drafted({ warlord, name, ...change }: Draft): Option {
@@ -121,7 +131,7 @@ if (process.send) {
     list.filter((c) => c >= n).length / list.length;
   const width = Math.max(...options.map((o) => o.name.length)) + 2;
   console.log(
-    `\n${runs} bot runs each, seeds ${seed0} to ${seed0 + runs - 1}${trial ? `, trial ${trial}` : ''} (${((performance.now() - t0) / 1000).toFixed(0)}s)\n`,
+    `\n${runs} bot runs each, seeds ${seed0} to ${seed0 + runs - 1}${trial ? `, trial ${trial}` : ''}${ease ? `, enemies ${ease}% weaker` : ''} (${((performance.now() - t0) / 1000).toFixed(0)}s)\n`,
   );
   console.log(
     `${'Led by'.padEnd(width)}${'Won (± 1 error)'.padStart(16)}${Array.from({ length: acts - 1 }, (_, a) => `Act ${a + 1}`.padStart(8)).join('')}`,

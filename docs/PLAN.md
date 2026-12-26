@@ -6012,3 +6012,28 @@ Before: 1000 runs each, seeds 1 to 1000. After: 2000 each on seeds not used for 
 differ, so compare each column with its own Nobody. All at Trial 0. The bot does not play towards its warlord, so a player who does may gain more.
 
 Tried and dropped for the Drillmaster with 2 copies at every star: every price that brought the wins down to nobody's left act 1 cleared by only 19 to 28%.
+
+## Change: the warlords evened out further (spec 0163, 2026-12-26)
+
+Asked for by the user. `npm run warlords` takes `--ease N`: enemies N% weaker. At 20 the bot wins about 45%, as a better player might, which showed three
+warlords 5 to 6 points behind that looked even before. Four changed:
+
+- **Champion**: units 22% stronger, was 20%.
+- **Drillmaster**: units 7% weaker, was 9%.
+- **Relic Bearer**: an item every 3 won battles, was none; they still pay 1 gold less.
+- **Surgeon**: heals 2 a win, was 3; elites pay 5 gold less, was 3.
+
+| Led by            | Won, normal | Act 1, normal | Won, `--ease 20` before | After | Won, Trial 7, `--ease 20` |
+| ----------------- | ----------- | ------------- | ----------------------- | ----- | ------------------------- |
+| Nobody            | 5.5         | 47.8          | 42.8                    | 44.9  | 17.6                      |
+| The Quartermaster | 6.8         | 50.0          | 44.2                    | 46.3  | 19.4                      |
+| The Widow         | 5.8         | 48.3          | 44.4                    | 45.9  | 13.3                      |
+| The Drillmaster   | 6.5         | 55.0          | 36.5                    | 44.5  | 16.9                      |
+| The Champion      | 6.9         | 44.4          | 37.9                    | 45.2  | 19.0                      |
+| The Moneylender   | 6.6         | 49.5          | 43.8                    | 47.7  | 17.8                      |
+| The Relic Bearer  | 6.5         | 58.6          | 37.8                    | 42.9  | 15.8                      |
+| The Surgeon       | 5.7         | 48.1          | 46.2                    | 45.1  | 19.0                      |
+| The Herald        | 5.6         | 48.2          | 42.7                    | 42.7  | 17.7                      |
+
+Normal: 3000 runs each, seeds 80001 to 83000, error 0.4. Ease 20: 1200 before (60001 to 61200, error 1.4), 2000 after (90001 to 92000, error 1.1). Trial 7: 1000
+(95001 to 96000, error 1.2). None of the after seeds were tuned on. The Widow falls behind at Trial 7; not changed.

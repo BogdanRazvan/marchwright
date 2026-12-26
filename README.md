@@ -211,7 +211,8 @@ Draw it in `src/art/itemArt.ts` and run `npm run item-art`. Then run `npm run it
 
 A run starts with a pick of three warlords, rolled from its seed, or none (spec 0163). Each has one boon and one price, as a config patch laid
 over the trial's in `src/content/warlords.ts`. After changing one, run `npm run warlords`: each should win within about
-2 points of a run without one. `--try drafts.json` compares drafts before you change anything.
+2 points of a run without one. Check with `--ease 20` too: weaker enemies let the bot
+win as often as a better player, which shows gaps the plain run hides. `--try drafts.json` compares drafts before you change anything.
 
 ### Daily run
 

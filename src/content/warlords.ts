@@ -51,7 +51,7 @@ export const warlords: readonly WarlordDef[] = [
     boon: '{units.firstMergeCount} copies of a 1★ unit evolve it, {less:units.firstMergeCount} fewer than usual.',
     price:
       'Your board holds {less:run.boardSlots} unit fewer, and your units have {less:run.unitPct}% less health and attack damage.',
-    patch: { units: { firstMergeCount: 2 }, run: { boardSlots: -1, unitPct: -9 } },
+    patch: { units: { firstMergeCount: 2 }, run: { boardSlots: -1, unitPct: -7 } },
   },
   {
     id: 'champion',
@@ -59,7 +59,7 @@ export const warlords: readonly WarlordDef[] = [
     line: 'A crowd only gets in the way.',
     boon: 'Your units have {run.unitPct}% more health and attack damage.',
     price: 'Your board holds {less:run.boardSlots} unit fewer.',
-    patch: { run: { boardSlots: -1, unitPct: 20 } },
+    patch: { run: { boardSlots: -1, unitPct: 22 } },
   },
   {
     id: 'moneylender',
@@ -75,8 +75,9 @@ export const warlords: readonly WarlordDef[] = [
     name: 'The Relic Bearer',
     line: 'He carries one thing, and it is enough.',
     boon: 'You start with a random Unique item.',
-    price: 'Won battles leave no items and pay {less:economy.battleGold} gold less.',
-    patch: { run: { startingItemTier: 3 }, economy: { battleItemEvery: 0, battleGold: 3 } },
+    price:
+      'Only every {economy.battleItemEvery} won battles leave an item, and each pays {less:economy.battleGold} gold less.',
+    patch: { run: { startingItemTier: 3 }, economy: { battleItemEvery: 3, battleGold: 3 } },
   },
   {
     id: 'surgeon',
@@ -84,7 +85,7 @@ export const warlords: readonly WarlordDef[] = [
     line: 'Win first. Then hold still.',
     boon: 'Each fight you win on the march heals {run.healOnWin} health.',
     price: 'Elites pay {less:economy.eliteGold} gold less.',
-    patch: { run: { healOnWin: 3 }, economy: { eliteGold: 5 } },
+    patch: { run: { healOnWin: 2 }, economy: { eliteGold: 3 } },
   },
   {
     id: 'herald',
