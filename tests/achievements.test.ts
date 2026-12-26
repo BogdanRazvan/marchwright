@@ -212,8 +212,8 @@ describe('the warband', () => {
     expect(closes({ own: lines('templars', 4) })).toContain(FULL);
     expect(closes({ own: lines('templars', 3) })).not.toContain(FULL);
     expect(closes({ own: lines('templars', 4), won: false })).not.toContain(FULL);
-    // The Herald counts 2 more.
-    expect(closes({ own: lines('templars', 2) }, { warlord: 'herald' })).toContain(FULL);
+    // The Herald counts 1 more.
+    expect(closes({ own: lines('templars', 3) }, { warlord: 'herald' })).toContain(FULL);
     // A fight between other warbands, like a wager's.
     expect(closes({ own: lines('templars', 4), theirs: true })).not.toContain(FULL);
   });

@@ -3,6 +3,7 @@ import {
   trialText,
   dailyScore,
   canAcquire,
+  copiesToEvolve,
   hoardAtStake,
   teamTraits,
   traitsOf,
@@ -33,7 +34,7 @@ function mergeNote(def: UnitId): string | null {
   const { run, ctx } = useGame.getState();
   if (!run) return null;
   const copies = run.units.filter((u) => u.def === def).length;
-  const need = ctx.config.units.mergeCount;
+  const need = copiesToEvolve(ctx, def);
   if (copies + 1 >= need && (ctx.content.db.units[def]?.evolvesInto.length ?? 0) > 0) return 'Evolves now!';
   if (copies > 0) return `You have ${copies}/${need}`;
   return null;

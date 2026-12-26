@@ -69,7 +69,6 @@ export function teamTraits(ix: ContentIndex, defs: readonly UnitId[], rule?: Tra
   for (const [trait, set] of members) {
     const def = ix.db.traits[trait];
     if (!def) continue;
-    if (rule?.noClasses && def.kind === 'class') continue;
     const level = traitLevel(def, set.size);
     const count = set.size + (rule && def.kind === 'faction' && set.size >= rule.from ? rule.plus : 0);
     const raised = traitLevel(def, count);

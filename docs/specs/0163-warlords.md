@@ -22,18 +22,18 @@ rule, so every later decision in the run changes.
 
 _Assumed_: all eight, their numbers, and three offered. A run can also start without one (2026-12-26, asked for by the user).
 
-| Warlord           | Gives                                                                                | Costs                                |
-| ----------------- | ------------------------------------------------------------------------------------ | ------------------------------------ |
-| The Quartermaster | every won battle leaves an item                                                      | won battles pay 1 gold less          |
-| The Widow         | when a unit or summon of yours falls, the rest gain 10% attack damage, up to 3 times | 2 recruits fewer to choose from      |
-| The Drillmaster   | 2 copies evolve a unit                                                               | 1 board slot fewer, units 20% weaker |
-| The Champion      | units have 25% more health and attack damage                                         | 1 board slot fewer                   |
-| The Moneylender   | 1 gold for every 4 held after each march fight, at most 4                            | a reroll costs 2 gold, not 1         |
-| The Relic Bearer  | start with a random Unique item                                                      | won battles leave no items           |
-| The Surgeon       | each march fight won heals 3 health                                                  | elites pay 3 gold less               |
-| The Herald        | each faction on your board counts 2 more units                                       | no class bonuses                     |
+| Warlord           | Gives                                                                                | Costs                                          |
+| ----------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| The Quartermaster | start with a Common item, every won battle leaves one                                | won battles pay 1 gold less                    |
+| The Widow         | when a unit or summon of yours falls, the rest gain 10% attack damage, up to 3 times | 2 recruits fewer to choose from                |
+| The Drillmaster   | 2 copies evolve a 1★ unit (higher stars need 3 as usual)                             | 1 board slot fewer, units 9% weaker            |
+| The Champion      | units have 20% more health and attack damage                                         | 1 board slot fewer                             |
+| The Moneylender   | 1 gold for every 5 held after each march fight, at most 3                            | a reroll costs 2 gold, not 1                   |
+| The Relic Bearer  | start with a random Unique item                                                      | won battles leave no items and pay 1 gold less |
+| The Surgeon       | each march fight won heals 3 health                                                  | elites pay 3 gold less                         |
+| The Herald        | each faction on your board counts 1 more unit                                        | units have 10% less health and attack damage   |
 
-The Drillmaster also makes 3★ units quicker. The bot wins twice as often with this one but gets no further on average.
+Every one should win about as often as a run without a warlord (the user's ask, 2026-12-26): `npm run warlords`.
 
 ## Decision
 

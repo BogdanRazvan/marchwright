@@ -70,12 +70,16 @@ export function freeBenchIndex(ctx: GameCtx, s: RunState | Draft): number | null
   return null;
 }
 
+/** How many copies of `def` make its evolution. */
+export const copiesToEvolve = (ctx: GameCtx, def: UnitId): number =>
+  ctx.content.db.units[def]?.stars === 1 ? ctx.config.units.firstMergeCount : ctx.config.units.mergeCount;
+
 /** True if adding `def` would trigger an evolution (so no free slot is needed). */
 export function wouldMerge(ctx: GameCtx, s: RunState | Draft, def: UnitId): boolean {
   const d = ctx.content.db.units[def];
   if (!d || d.evolvesInto.length === 0) return false;
   const n = s.units.filter((u) => u.def === def).length;
-  return n + 1 >= ctx.config.units.mergeCount;
+  return n + 1 >= copiesToEvolve(ctx, def);
 }
 
 export function canAcquire(ctx: GameCtx, s: RunState | Draft, def: UnitId): boolean {
@@ -101,17 +105,17 @@ export function acquire(ctx: GameCtx, s: Draft, def: UnitId): void {
 }
 
 /**
- * Find mergeCount identical units that can evolve. One option evolves at once; several options
+ * Find identical units that can evolve. One option evolves at once; several options
  * become a pending choice (s.evolution) that blocks every other action until chosen.
  */
 export function checkEvolutions(ctx: GameCtx, s: Draft): void {
-  const { mergeCount } = ctx.config.units;
   while (!s.evolution) {
     const groups = new Map<UnitId, Draft['units']>();
     for (const u of s.units) groups.set(u.def, [...(groups.get(u.def) ?? []), u]);
     let found = false;
     for (const [def, g] of groups) {
       const options = ctx.content.db.units[def]?.evolvesInto ?? [];
+      const mergeCount = copiesToEvolve(ctx, def);
       if (g.length < mergeCount || options.length === 0) continue;
       const uids = g
         .slice()

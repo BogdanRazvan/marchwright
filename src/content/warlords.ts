@@ -10,9 +10,9 @@ export const warlords: readonly WarlordDef[] = [
     id: 'quartermaster',
     name: 'The Quartermaster',
     line: 'Gold gets spent. Steel gets carried.',
-    boon: 'Every won battle leaves an item.',
+    boon: 'You start with a Common item, and every won battle leaves one.',
     price: 'Won battles pay {less:economy.battleGold} gold less.',
-    patch: { economy: { battleItemEvery: 1, battleGold: 3 } },
+    patch: { run: { startingItemTier: 1 }, economy: { battleItemEvery: 1, battleGold: 3 } },
   },
   {
     id: 'widow',
@@ -48,10 +48,10 @@ export const warlords: readonly WarlordDef[] = [
     id: 'drillmaster',
     name: 'The Drillmaster',
     line: 'Two who march in step are worth three who do not.',
-    boon: '{units.mergeCount} copies of a unit evolve it, {less:units.mergeCount} fewer than usual.',
+    boon: '{units.firstMergeCount} copies of a 1★ unit evolve it, {less:units.firstMergeCount} fewer than usual.',
     price:
       'Your board holds {less:run.boardSlots} unit fewer, and your units have {less:run.unitPct}% less health and attack damage.',
-    patch: { units: { mergeCount: 2 }, run: { boardSlots: -1, unitPct: -20 } },
+    patch: { units: { firstMergeCount: 2 }, run: { boardSlots: -1, unitPct: -9 } },
   },
   {
     id: 'champion',
@@ -59,7 +59,7 @@ export const warlords: readonly WarlordDef[] = [
     line: 'A crowd only gets in the way.',
     boon: 'Your units have {run.unitPct}% more health and attack damage.',
     price: 'Your board holds {less:run.boardSlots} unit fewer.',
-    patch: { run: { boardSlots: -1, unitPct: 25 } },
+    patch: { run: { boardSlots: -1, unitPct: 20 } },
   },
   {
     id: 'moneylender',
@@ -68,15 +68,15 @@ export const warlords: readonly WarlordDef[] = [
     boon: 'After each fight on the march you gain 1 gold for every {run.interest.per} you held going in, at most {run.interest.max}.',
     price:
       'A reroll costs {economy.recruit.rerollCost} gold, {more:economy.recruit.rerollCost} more than usual.',
-    patch: { run: { interest: { per: 4, max: 4 } }, economy: { recruit: { rerollCost: 2 } } },
+    patch: { run: { interest: { per: 5, max: 3 } }, economy: { recruit: { rerollCost: 2 } } },
   },
   {
     id: 'relic_bearer',
     name: 'The Relic Bearer',
     line: 'He carries one thing, and it is enough.',
     boon: 'You start with a random Unique item.',
-    price: 'Won battles leave no items.',
-    patch: { run: { startingItemTier: 3 }, economy: { battleItemEvery: 0 } },
+    price: 'Won battles leave no items and pay {less:economy.battleGold} gold less.',
+    patch: { run: { startingItemTier: 3 }, economy: { battleItemEvery: 0, battleGold: 3 } },
   },
   {
     id: 'surgeon',
@@ -90,9 +90,9 @@ export const warlords: readonly WarlordDef[] = [
     id: 'herald',
     name: 'The Herald',
     line: 'One more banner makes it an army.',
-    boon: 'Each faction on your board counts {own:traits.plus} more units than you have, unless that would lose its bonus.',
-    price: 'Your units give no class bonuses.',
-    traits: { from: 1, plus: 2, noClasses: true },
-    patch: {},
+    boon: 'Each faction on your board counts {own:traits.plus} more unit than you have, unless that would lose its bonus.',
+    price: 'Your units have {less:run.unitPct}% less health and attack damage.',
+    traits: { from: 1, plus: 1 },
+    patch: { run: { unitPct: -10 } },
   },
 ];

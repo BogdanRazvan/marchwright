@@ -31,6 +31,7 @@ npm run power                    # each unit's power in mixed teams against its 
 npm run items -- --seeds 4 --matches 5000  # each item by holder role: within ±0.15 of its tier, tiers in order
 npm run battle -- --seed 3       # one headless battle
 npm run bosses                   # act bosses per skill: the bot wins 70, 60 and 50% (acts 1 to 3), each boss within 8
+npm run warlords                 # bot runs won led by nobody and by each warlord: within about 2 points of nobody
 npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
 ```
 

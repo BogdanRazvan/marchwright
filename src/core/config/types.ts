@@ -19,13 +19,11 @@ export interface TrialDef {
 
 export type WarlordId = string;
 
-/** How a warlord changes the counting of your factions and classes (spec 0163). */
+/** How a warlord changes the counting of your factions (spec 0163). */
 export interface TraitRule {
   /** A faction with at least `from` of your lines counts `plus` more, unless that would lose its bonus. */
   readonly from: number;
   readonly plus: number;
-  /** Classes count for nothing. */
-  readonly noClasses: boolean;
 }
 
 /** Who leads a run (spec 0163): one rule bent in your favour, one against you. */
@@ -280,6 +278,8 @@ export interface GameConfig {
   readonly units: {
     /** Identical units that combine into one evolution (one star higher). */
     readonly mergeCount: number; // 3
+    /** The same for 1 star units, which the Drillmaster needs fewer of (spec 0163). */
+    readonly firstMergeCount: number; // 3
     /** Highest star count: a unit at this many stars no longer evolves. */
     readonly maxStars: number; // 4
     /**

@@ -5991,3 +5991,24 @@ Act 1 bosses against 1200 warbands: the Ashen Marshal 63.8, the Hollow King 66.7
 ## Change: a run can start without a warlord (spec 0163, 2026-12-26)
 
 Asked for by the user. The warlord screen has a "March without a warlord" button next to Back: a normal run, no boon and no price. The daily run keeps its warlord.
+
+## Change: every warlord wins about as often as none (spec 0163, 2026-12-26)
+
+Asked for by the user. New tool `npm run warlords`: the same bot runs led by nobody and by each warlord; `--try` compares drafts.
+
+| Led by            | Won before | Won after | Act 1 cleared, before | After | What changed                                                            |
+| ----------------- | ---------- | --------- | --------------------- | ----- | ----------------------------------------------------------------------- |
+| Nobody            | 5.4        | 6.3       | 47.5                  | 48.6  | nothing                                                                 |
+| The Quartermaster | 3.3        | 6.9       | 42.8                  | 50.3  | also starts with a Common item                                          |
+| The Widow         | 5.9        | 7.3       | 47.8                  | 50.2  | nothing                                                                 |
+| The Drillmaster   | 18.8       | 6.3       | 41.0                  | 50.8  | 2 copies evolve 1★ units only, was every star; units 9% weaker, was 20% |
+| The Champion      | 10.0       | 6.4       | 47.0                  | 40.4  | 20% stronger units, was 25%                                             |
+| The Moneylender   | 8.6        | 6.9       | 53.5                  | 51.1  | 1 gold for every 5, at most 3; was every 4, at most 4                   |
+| The Relic Bearer  | 9.7        | 5.4       | 62.0                  | 59.6  | won battles also pay 1 gold less                                        |
+| The Surgeon       | 5.7        | 7.8       | 47.8                  | 49.7  | nothing                                                                 |
+| The Herald        | 3.0        | 7.1       | 57.2                  | 49.3  | counts 1 more, was 2; units 10% weaker instead of no class bonuses      |
+
+Before: 1000 runs each, seeds 1 to 1000. After: 2000 each on seeds not used for tuning (20001 to 21000, 30001 to 31000), error about 0.6. The seeds
+differ, so compare each column with its own Nobody. All at Trial 0. The bot does not play towards its warlord, so a player who does may gain more.
+
+Tried and dropped for the Drillmaster with 2 copies at every star: every price that brought the wins down to nobody's left act 1 cleared by only 19 to 28%.

@@ -168,6 +168,7 @@ export const config: GameConfig = {
   },
   units: {
     mergeCount: 3,
+    firstMergeCount: 3,
     maxStars: 4,
     rarities: ['Common', 'Rare', 'Unique', 'Legendary'],
     // Units cost their cost in gold (spec 0037).

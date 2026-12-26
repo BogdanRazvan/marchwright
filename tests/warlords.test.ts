@@ -13,6 +13,7 @@ import {
   teamTraits,
   warlordOffers,
   warlordText,
+  wouldMerge,
 } from '../src/core';
 import { createGameCtx } from '../src/content';
 import { botStep, playRun } from '../src/tools/bot';
@@ -60,7 +61,7 @@ describe('warlords (spec 0163)', () => {
 
   it('lies over the trial, and goes from one to another without a trace', () => {
     const both = led('drillmaster', 6).config;
-    expect(both.units.mergeCount).toBe(2);
+    expect(both.units.firstMergeCount).toBe(2);
     expect(both.rest.heal).toBe(atTrial(ctx, 6).config.rest.heal);
     expect(forRun(led('drillmaster', 6), { warlord: 'champion' })).toBe(led('champion'));
     expect(forRun(led('drillmaster'), {})).toBe(ctx);
@@ -70,6 +71,32 @@ describe('warlords (spec 0163)', () => {
   it('the Champion and the Drillmaster hold one unit fewer', () => {
     const run = newRun(ctx, 7);
     for (const id of ['champion', 'drillmaster']) expect(teamSize(led(id), run)).toBe(teamSize(ctx, run) - 1);
+  });
+
+  it('the Drillmaster evolves a 1 star unit with 2 copies, a 2 star one with 3 as usual', () => {
+    const base = Object.values(ctx.content.db.units).find(
+      (u) => u.stars === 1 && u.evolvesInto.length === 1,
+    )!;
+    const next = base.evolvesInto[0]!;
+    const holding = (def: string, n: number): RunState => ({
+      ...newRun(ctx, 7),
+      units: Array.from({ length: n }, (_, i) => ({
+        uid: 100 + i,
+        def,
+        items: [],
+        bonus: {},
+        slot: { kind: 'bench' as const, index: i },
+      })),
+    });
+    expect(wouldMerge(ctx, holding(base.id, 1), base.id)).toBe(false);
+    expect(wouldMerge(led('drillmaster'), holding(base.id, 1), base.id)).toBe(true);
+    expect(wouldMerge(led('drillmaster'), holding(next, 1), next)).toBe(false);
+    expect(wouldMerge(led('drillmaster'), holding(next, 2), next)).toBe(true);
+  });
+
+  it('the Quartermaster starts with a Common item', () => {
+    const items = newRun(ctx, 7, 0, 0, 'quartermaster').inventory;
+    expect(items.map((i) => ctx.content.db.items[i]?.tier)).toEqual([1]);
   });
 
   it('the Relic Bearer starts with a Unique item', () => {
@@ -88,7 +115,7 @@ describe('warlords (spec 0163)', () => {
       const heralded = teamTraits(ctx.content, team, rule);
       for (const t of heralded) {
         const was = plain.find((p) => p.trait === t.trait)!;
-        expect(ctx.content.db.traits[t.trait]?.kind).toBe('faction');
+        if (ctx.content.db.traits[t.trait]?.kind === 'class') expect(t).toEqual(was);
         expect(t.count).toBeGreaterThanOrEqual(was.count);
         expect(t.level).toBeGreaterThanOrEqual(was.level);
       }
