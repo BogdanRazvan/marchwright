@@ -176,7 +176,7 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
       {
         ...choice('Join the draft', [{ kind: 'fight', context: 'duel' }]),
         reward: { gold: 4 },
-        risk: 'If you lose: your bet, and the purse pays only 2 gold',
+        risk: 'If you lose: your bet is gone, but you still get 2 gold for the fight',
       },
       names,
     );

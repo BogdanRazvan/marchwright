@@ -57,12 +57,12 @@ export function PitChooseScreen() {
   // The three ways in as a hand of cards, like every other place's choices (spec 0090).
   const choices: EventChoice[] = [
     {
-      label: `Join the draft: pick fighters and items, one pick and then two each in turn, then your side fights the pit's. Your own units stay out of it. Bet ${list(pit.bets)} gold, or nothing; a win pays ${pit.payMult}x your bet`,
+      label: `Join the draft: pick fighters and items, one pick and then two each in turn, then your side fights the pit's. Your own units stay out of it. Bet ${list(pit.bets)} gold; a win pays ${pit.payMult}x your bet, plus ${pit.purse.win} gold`,
       result: '',
       // Drafted fighters, not yours: no wound and no health lost, only the bet and the purse.
       outcomes: [{ kind: 'fight', context: 'duel' }],
       reward: { gold: pit.purse.win },
-      risk: `If you lose: your bet, and the purse pays only ${pit.purse.loss} gold`,
+      risk: `If you lose: your bet is gone, but you still get ${pit.purse.loss} gold for the fight`,
     },
     {
       label: `Wager: two evenly matched bands fight while you watch. Back one with ${list(wager.bets)} gold; a win pays ${wager.payMult}x your bet`,

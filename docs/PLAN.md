@@ -6066,3 +6066,8 @@ walk away. The other events that show the escort are unchanged.
 
 Asked for by the user. The Catapult's sprite is drawn at 0.87 of its size: 95 by 70 pixels standing, from 108 by 80. `siege()` takes a `scale` for this, which redraws the
 engine smaller toward its wheels, so its pixels stay as sharp as everyone's. Its stats are unchanged.
+
+## Change: clearer Join the draft card (spec 0105, 2026-12-27)
+
+Asked for by the user. The loss box now says the bet is gone but the fight still pays 2 gold. The card no longer offers betting nothing, which the pit does not allow, and says
+a win pays 4 gold on top of the doubled bet. The rules are unchanged.
