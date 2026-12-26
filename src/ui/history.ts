@@ -57,7 +57,7 @@ export interface HistoryRun {
   readonly seed: number;
   /** The run's trial (spec 0162); absent on the normal game. */
   readonly trial?: number;
-  /** Who led it (spec 0163); absent before warlords. */
+  /** Who led it (spec 0163); absent when nobody did. */
   readonly warlord?: string;
   /** The day it was the daily of (spec 0164). */
   readonly daily?: string;

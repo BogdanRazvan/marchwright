@@ -8,6 +8,7 @@ import {
   newDailyRun,
   serializeSave,
   type RunState,
+  newRun,
 } from '../src/core';
 import { createGameCtx } from '../src/content';
 import { setPlatform } from '../src/platform';
@@ -103,6 +104,17 @@ describe('the daily run in the store', () => {
     vi.stubGlobal('localStorage', fakeStorage());
     setPlatform(createBrowserPlatform());
     useGame.setState({ run: null, dailyScores: {}, dailySave: null, hasSave: false });
+  });
+
+  it('your own run can start without a warlord, and is saved so', () => {
+    const g = useGame.getState;
+    g().startNew(5, 0);
+    g().pickWarlord(null);
+    expect(g().run).toEqual(newRun(ctx, 5));
+    expect(g().ctx.warlord).toBeUndefined();
+    g().toTitle();
+    g().continueRun();
+    expect(g().run).toEqual(newRun(ctx, 5));
   });
 
   it('leaves your own run saved, and both can be continued', () => {

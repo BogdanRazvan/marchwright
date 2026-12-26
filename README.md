@@ -208,7 +208,7 @@ Draw it in `src/art/itemArt.ts` and run `npm run item-art`. Then run `npm run it
 
 ### Warlords
 
-A run starts with a pick of three warlords, rolled from its seed (spec 0163). Each has one boon and one price, as a config patch laid
+A run starts with a pick of three warlords, rolled from its seed, or none (spec 0163). Each has one boon and one price, as a config patch laid
 over the trial's in `src/content/warlords.ts`. After changing one, run `npm run sim -- --runs 500 --warlord <id>`: its average floor
 should stay near a run without one.
 

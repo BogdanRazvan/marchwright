@@ -11,7 +11,7 @@ rule, so every later decision in the run changes.
 ## Requirements
 
 - **AC-1**: New run and Replay seed show three warlords, always the same three for a seed. The saved run is replaced only once one is
-  picked; Back returns to the title.
+  picked; Back returns to the title. "March without a warlord" starts a normal run, no boon and no price (added 2026-12-26).
 - **AC-2**: Each card says what the warlord gives (green) and costs (red), with every number read from the data at the run's trial.
 - **AC-3**: The warlord's rules hold for the whole run, all acts, on top of the trial's.
 - **AC-4**: The warlord shows in the run (boon and price on hover), on the summary and in the run history.
@@ -20,7 +20,7 @@ rule, so every later decision in the run changes.
 
 ## The eight
 
-_Assumed_: all eight, their numbers, three offered, and that a run can't start without one.
+_Assumed_: all eight, their numbers, and three offered. A run can also start without one (2026-12-26, asked for by the user).
 
 | Warlord           | Gives                                                                                | Costs                                |
 | ----------------- | ------------------------------------------------------------------------------------ | ------------------------------------ |

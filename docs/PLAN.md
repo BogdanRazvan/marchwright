@@ -5987,3 +5987,7 @@ Asked for by the user: act 1 was too easy.
 | Stronger bot, whole run | 20 | 12 |
 
 Act 1 bosses against 1200 warbands: the Ashen Marshal 63.8, the Hollow King 66.7, the Masterless Blade 77.1, average 69.2 (target 70, each within 8).
+
+## Change: a run can start without a warlord (spec 0163, 2026-12-26)
+
+Asked for by the user. The warlord screen has a "March without a warlord" button next to Back: a normal run, no boon and no price. The daily run keeps its warlord.

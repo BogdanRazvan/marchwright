@@ -48,7 +48,7 @@ export interface Store {
   dropRun(slot: RunSlot, old: SavedRun): void;
 }
 
-/** What Steam friends see the player doing (spec 0165). `act` counts from 1; a run from before warlords has none. */
+/** What Steam friends see the player doing (spec 0165). `act` counts from 1; a run without a warlord has none. */
 export type Presence =
   | { readonly state: 'menu' }
   | { readonly state: 'daily' }

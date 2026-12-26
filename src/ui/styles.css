@@ -6930,6 +6930,10 @@ h3 {
   gap: 26px;
   margin: 10px 0;
 }
+.warlord-foot {
+  display: flex;
+  gap: 14px;
+}
 .warlord-card {
   display: flex;
   flex-direction: column;

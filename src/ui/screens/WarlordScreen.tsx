@@ -1,6 +1,6 @@
 /**
  * Who leads the march (spec 0163): three warlords from the run's seed, shown between New run and the first
- * board. The saved run, if any, is only replaced once one is picked.
+ * board, or none at all. The saved run, if any, is only replaced once the player has chosen.
  */
 import { warlordDef, warlordOffers, warlordText } from '../../core';
 import { WarlordBanner } from '../components/WarlordBanner';
@@ -40,9 +40,19 @@ export function WarlordScreen() {
           );
         })}
       </div>
-      <button type="button" className="btn" onClick={toTitle}>
-        Back
-      </button>
+      <div className="warlord-foot">
+        <button type="button" className="btn" onClick={toTitle}>
+          Back
+        </button>
+        <button
+          type="button"
+          className="btn"
+          title="A normal run: no bonus and no price"
+          onClick={() => pickWarlord(null)}
+        >
+          March without a warlord
+        </button>
+      </div>
     </div>
   );
 }

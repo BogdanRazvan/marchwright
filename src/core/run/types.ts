@@ -535,7 +535,7 @@ export interface RunState {
   readonly act: number; // index into ContentDb.acts
   /** The run's trial (spec 0162). Absent: the normal game. */
   readonly trial?: number;
-  /** Who leads the run (spec 0163). Absent on saves from before warlords. */
+  /** Who leads the run (spec 0163). Absent when nobody does, as on saves from before warlords. */
   readonly warlord?: string;
   /** The day this run is the daily of (spec 0164). Absent on every other run. */
   readonly daily?: string;

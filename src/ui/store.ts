@@ -87,7 +87,8 @@ interface GameStore {
   readonly startNew: (seed?: number, trial?: number) => void;
   /** A run about to begin (spec 0163), waiting for its warlord. */
   readonly muster: { readonly seed: number; readonly trial: number } | null;
-  readonly pickWarlord: (id: string) => void;
+  /** Begins it, led by `id`; null marches without a warlord. */
+  readonly pickWarlord: (id: string | null) => void;
   /** The day of the unfinished daily run (spec 0164), if there is one. */
   readonly dailySave: string | null;
   readonly dailyScores: DailyScores;
@@ -250,7 +251,7 @@ export const useGame = create<GameStore>((set, get) => ({
   pickWarlord(id) {
     const { muster } = get();
     if (!muster) return;
-    const run = newRun(ctx, muster.seed, 0, muster.trial, id);
+    const run = newRun(ctx, muster.seed, 0, muster.trial, id ?? undefined);
     persist(run);
     startRecord(run, Date.now());
     set({ ...OPENED, ...playing(run), hasSave: true });
