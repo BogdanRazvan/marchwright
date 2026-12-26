@@ -135,7 +135,7 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.pays).toEqual([{ text: '3 health after each of your next 3 fights', icon: 'heart' }]);
   });
 
-  it('a gamble: its prize and its price, and the odds stay in the detail', () => {
+  it('a gamble with a prize and a price: the odds go with them, and no detail repeats them (2026-12-27)', () => {
     const l = choiceLedger(
       choice('Shelter in the cave: a 1 in 2 chance of a random component, else a bear takes 10 health', [
         {
@@ -149,7 +149,24 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     );
     expect(l.wins).toEqual([{ text: 'A random component' }]);
     expect(l.loses).toEqual([{ text: '10 health', icon: 'heart' }]);
-    expect(l.said).toBe(false);
+    expect(l.odds).toEqual({ win: '1 in 2', lose: '1 in 2' });
+    expect(l.said).toBe(true);
+  });
+
+  it('a blessing won in a gamble says how many fights it lasts (2026-12-27)', () => {
+    const l = choiceLedger(
+      choice('Drink the red vial: x', [
+        {
+          kind: 'gamble',
+          chance: 1 / 3,
+          win: [{ kind: 'boardStats', stats: { pct: { attackDamage: 15 } } }],
+          lose: [{ kind: 'health', amount: -10 }],
+        },
+      ]),
+      { ...names, fights: 5 },
+    );
+    expect(l.wins.map((w) => w.text)).toEqual(['Your units: +15% attack damage for the next 5 fights']);
+    expect(l.odds).toEqual({ win: '1 in 3', lose: '2 in 3' });
   });
 
   it('a transfer: the picked unit goes, its cost plus the bonus comes back', () => {

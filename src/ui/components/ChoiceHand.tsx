@@ -82,7 +82,7 @@ export function ChoiceHand({
           if (!dealt.includes(i)) return null;
           const card = choiceCard(c);
           // What it takes (red) and gives (green), from its outcomes: the price tag moves into the red box.
-          const ledger = choiceLedger(c, names, fightLoss);
+          const ledger = choiceLedger(c, { ...names, fights: ctx.config.run.blessingFights }, fightLoss);
           const paid = (note: string): boolean =>
             ledger.pays.some((p) => p.text === note || note.includes(p.text));
           // "Take the Phoenix Plume" or "Take 12 gold" over a "You get" box that shows the same: no title.
@@ -145,8 +145,20 @@ export function ChoiceHand({
                   )}
                   {ledger.gets.length > 0 && <Ledger k="You get" lines={ledger.gets} cls="hand-reward" />}
                   {ledger.pays.length > 0 && <Ledger k="You pay" lines={ledger.pays} cls="hand-pay" />}
-                  {ledger.wins.length > 0 && <Ledger k="If you win" lines={ledger.wins} cls="hand-reward" />}
-                  {ledger.loses.length > 0 && <Ledger k="If you lose" lines={ledger.loses} cls="hand-pay" />}
+                  {ledger.wins.length > 0 && (
+                    <Ledger
+                      k={`If you win${ledger.odds ? ` (${ledger.odds.win})` : ''}`}
+                      lines={ledger.wins}
+                      cls="hand-reward"
+                    />
+                  )}
+                  {ledger.loses.length > 0 && (
+                    <Ledger
+                      k={`If you lose${ledger.odds ? ` (${ledger.odds.lose})` : ''}`}
+                      lines={ledger.loses}
+                      cls="hand-pay"
+                    />
+                  )}
                   {c.risk && (
                     <span className="hand-risk">
                       <span className="hand-risk-k">
@@ -186,9 +198,8 @@ export function ChoiceHand({
                     </span>
                   )}
                   <span className="hand-tags">
-                    {c.outcomes
-                      .flatMap((o) => (o.kind === 'gamble' ? [...o.win, ...o.lose] : [o]))
-                      .some((o) => o.kind === 'boardStats' || (o.kind === 'bless' && !o.fights)) && (
+                    {/* A gamble's prize line says how long it lasts itself. */}
+                    {c.outcomes.some((o) => o.kind === 'boardStats' || (o.kind === 'bless' && !o.fights)) && (
                       <span className="hand-tag">For the next {ctx.config.run.blessingFights} fights</span>
                     )}
                     {c.outcomes.map((o, k) =>

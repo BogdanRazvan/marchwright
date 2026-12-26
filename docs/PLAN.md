@@ -6076,3 +6076,8 @@ a win pays 4 gold on top of the doubled bet. The rules are unchanged.
 
 Asked for by the user. "Sell her your spares" takes a random common item (tier 1), a loose one before a worn one, and the card says so. With no common item, loose or worn,
 the card is not shown. `ChoiceNeeds.itemOfTier` hides a card this way, and `loseRandomItem` takes a `tier`. It still pays 8 gold.
+
+## Change: gamble cards say things once (2026-12-27)
+
+Asked for by the user on the Alchemist's red vial. A gamble with both a win and a lose box has no text under its title any more: the boxes' titles carry the odds ("If you
+win (1 in 2)"), and a won blessing says how many fights it lasts. This also covers the cave and the dealer's bet on a recruit. A gamble with nothing to lose keeps its text.

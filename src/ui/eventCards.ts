@@ -81,6 +81,17 @@ export interface LedgerNames {
   readonly unit: (id: string) => string;
   /** A quest's rewards, one phrase each (2026-12-14). */
   readonly quest?: (id: string) => readonly string[];
+  /** Fights a blessing lasts, said in a gamble's prize line. */
+  readonly fights?: number;
+}
+
+/** "1 in 2", "2 in 3": a chance in words. */
+function oddsText(chance: number): string {
+  for (let d = 2; d <= 10; d++) {
+    const n = Math.round(chance * d);
+    if (Math.abs(chance * d - n) < 1e-6) return `${n} in ${d}`;
+  }
+  return `${Math.round(chance * 100)}%`;
 }
 
 /** Outcomes the ledger says in full: a card made only of these needs no detail line under its title. */
@@ -203,11 +214,13 @@ function sortOutcomes(
   pays: LedgerLine[],
   gets: LedgerLine[],
   risked = false,
+  fights?: number,
 ): void {
+  const lasts = (n = fights): string => (fights === undefined ? '' : ` for the next ${n} fights`);
   for (const o of outcomes) {
     switch (o.kind) {
       case 'boardStats':
-        gets.push({ text: `Your units: ${modsText(o.stats)}` });
+        gets.push({ text: `Your units: ${modsText(o.stats)}${lasts()}` });
         break;
       case 'bless': {
         const who = o.picked
@@ -215,7 +228,7 @@ function sortOutcomes(
           : o.trait
             ? `Your ${plural(o.trait, names.trait(o.trait).replace(/^The /, ''))}`
             : 'Your units';
-        gets.push({ text: `${who}: ${modsText(o.stats)}` });
+        gets.push({ text: `${who}: ${modsText(o.stats)}${lasts(o.fights)}` });
         break;
       }
       case 'scoutBoss':
@@ -303,7 +316,14 @@ export function choiceLedger(
   c: EventChoice,
   names: LedgerNames,
   fightLoss: FightLoss | null = null,
-): { pays: LedgerLine[]; gets: LedgerLine[]; wins: LedgerLine[]; loses: LedgerLine[]; said: boolean } {
+): {
+  pays: LedgerLine[];
+  gets: LedgerLine[];
+  wins: LedgerLine[];
+  loses: LedgerLine[];
+  said: boolean;
+  odds?: { win: string; lose: string };
+} {
   const pays: LedgerLine[] = [];
   const gets: LedgerLine[] = [];
   const wins: LedgerLine[] = [];
@@ -318,11 +338,15 @@ export function choiceLedger(
   };
   // A nested prize is "said" when the ledger can name all of it.
   let nestedSaid = true;
+  let odds: { win: string; lose: string } | undefined;
   for (const o of c.outcomes) {
     if (o.kind === 'gamble') {
-      sortOutcomes(o.win, names, loses, wins, risked);
-      sortOutcomes(o.lose, names, loses, wins, risked);
-      nestedSaid = false; // its odds live in the detail line
+      sortOutcomes(o.win, names, loses, wins, risked, names.fights);
+      sortOutcomes(o.lose, names, loses, wins, risked, names.fights);
+      // With both a win and a lose box, their titles carry the odds; else the detail line says them.
+      if (wins.length && loses.length && [...o.win, ...o.lose].every((x) => SAID.has(x.kind)))
+        odds = { win: oddsText(o.chance), lose: oddsText(1 - o.chance) };
+      else nestedSaid = false;
     } else if (o.kind === 'challenge') {
       sortOutcomes(o.win, names, loses, wins);
       if (!o.win.every((w) => SAID.has(w.kind))) nestedSaid = false;
@@ -352,5 +376,6 @@ export function choiceLedger(
       nestedSaid &&
       c.outcomes.length > 0 &&
       c.outcomes.every((o) => SAID.has(o.kind) || fought(o.kind)),
+    ...(odds ? { odds } : {}),
   };
 }
