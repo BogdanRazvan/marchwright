@@ -37,8 +37,9 @@ when the Sultanate came in, the bot's win rate fell from 26.8% to 16.8% and the 
   only a full commitment.
 
 **Acceptance criteria**:
-- **AC-1**: The Coven trait applies only at exactly 1, 3 or 5 distinct Coven unit ids on a team (summons
-  don't count); at 2, 4, 6 or more it gives nothing, and Coven abilities then add no hex.
+- **AC-1** (changed by the user on 2026-12-26): The Coven trait applies from 1, 3 and 5 distinct Coven unit ids on a
+  team (summons don't count); 2 witches keep the bonus of 1, and 4 the bonus of 3. It was "exactly 1, 3 or 5" before, and
+  where this spec still says "exactly", read "from".
 - **AC-2**: When a Coven unit casts an ability, every enemy the ability targets gains 2 hex stacks, once per
   enemy per cast, whether or not damage lands (a root, a pounce or an absorbed hit still hexes). A double cast
   counts as a second cast. Basic attacks, items and other factions' abilities add none.
@@ -241,7 +242,7 @@ The build approach isn't recorded yet (`AGENTS.md` says TBD), so this assumes th
 **Negative / tradeoffs**:
 - An eighth faction spreads the shop thinner; expect the bot's win rate to drop and the act budgets to need
   another cut.
-- Odd only is harsh: buying a fourth witch switches the trait off, and the greedy bot and enemy bands will
+- (No longer true since 2026-12-26.) Odd only is harsh: buying a fourth witch switches the trait off, and the greedy bot and enemy bands will
   often sit on even counts. The active tiers must pay more to make up for it.
 - Percent of max health bursts are strong against tanks; bosses take half, and the boss budget may still need
   a check.

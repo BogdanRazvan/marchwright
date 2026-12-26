@@ -359,27 +359,24 @@ export const traits: Record<string, TraitDef> = {
     thresholds: [
       tier({
         count: 1,
-        match: 'exactly',
         appliesTo: 'members',
         description:
-          'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. A lone witch hexes {hex.perStackMult}× as hard.',
-        hex: { stacksPerCast: 4, perStackMult: 1.7 },
+          'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. With one or two witches the hex is {hex.perStackMult}× as strong.',
+        hex: { stacksPerCast: 4, perStackMult: 1.4 },
       }),
       tier({
         count: 3,
-        match: 'exactly',
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max HP] ({hex.burst.bossMult}× on a boss).',
-        hex: { stacksPerCast: 2, burst: { maxHpPct: 14, bossMult: 0.5 } },
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 19, bossMult: 0.5 } },
       }),
       tier({
         count: 5,
-        match: 'exactly',
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max HP] ({hex.burst.bossMult}× on a boss) and puts {hex.spread.stacks} stacks on every enemy beside it.',
-        hex: { stacksPerCast: 2, burst: { maxHpPct: 15, bossMult: 0.5 }, spread: { stacks: 3, radius: 1 } },
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 16, bossMult: 0.5 }, spread: { stacks: 3, radius: 1 } },
       }),
     ],
   },

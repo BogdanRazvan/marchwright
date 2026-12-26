@@ -62,7 +62,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1133, // health
+    maxHp: 1132, // health
     armor: 15, // reduces physical damage (basic attacks, bleed)
     magicResist: 28, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'doom_brew',
       name: 'Doom Brew',
       description:
-        'The most hexed enemy in reach bursts for magic damage: enemies within {0.0.radius} cells get its [hex:hex stacks]. With no Coven bonus, it takes [magic:{0.0.otherwise.0}].',
+        'The most hexed enemy in reach bursts for magic damage: enemies within {0.0.radius} cells get its [hex:hex stacks].',
       steps: [
         {
           target: { kind: 'mostHexed' },

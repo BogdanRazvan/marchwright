@@ -33,7 +33,7 @@ const only = argOf('trait');
 /** Budget bands, in team power % per committed slot, by threshold shape. Kept in sync with the skill. */
 export function budgetBand(th: TraitThreshold): { lo: number; hi: number; shape: string } {
   const exact = th.match === 'exactly';
-  if (exact && th.count === 1) return { lo: 8, hi: 14, shape: 'solo (exactly 1)' };
+  if (th.count === 1) return { lo: 8, hi: 14, shape: 'solo (from 1)' };
   if (th.count >= 7) return { lo: 6, hi: 10, shape: exact ? 'exact, deep' : 'deep (7+)' };
   if (exact) return { lo: 4, hi: 7, shape: 'exact' };
   return { lo: 3, hi: 5.5, shape: 'at least' };

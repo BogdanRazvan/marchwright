@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { simulate } from '../src/core';
+import { simulate, teamTraits } from '../src/core';
 import type { BattleResult, BattleUnitSetup } from '../src/core';
 import type { AbilityDef, ContentDb, UnitDef } from '../src/core/defs';
 import { eventsOf, exactCtx, setup, testDb, testUnits, uidOf } from './helpers';
 
 /**
  * The Coven's hex (spec 0115), on test witches: every skill a witch casts hexes each enemy it reaches; the
- * tier (exactly 1, 3 or 5 witches) decides whether the hex bursts and spreads.
+ * tier (from 1, 3 or 5 witches) decides whether the hex bursts and spreads.
  */
 const ability = (id: string, steps: AbilityDef['steps']): AbilityDef => ({
   id,
@@ -74,6 +74,7 @@ const witches: UnitDef[] = [
   witch('w_seek', 't_hex_seek'),
   witch('w_later', 't_later'),
   witch('w_brew', 't_brew'),
+  { ...witch('o_brew', 't_brew'), faction: zap.faction },
   { ...(testUnits.t_dummy as UnitDef), id: 't_called', pool: 'summon' },
 ];
 const db: ContentDb = {
@@ -93,7 +94,7 @@ const ctx = exactCtx(db);
 const tps = ctx.config.battle.ticksPerSecond;
 const tiers = ctx.content.db.traits.coven!.thresholds;
 const rule = ctx.config.ailments.hex;
-/** Stacks a lone witch's cast puts on (exactly 1), and the share each of hers adds to damage or healing taken. */
+/** Stacks a lone witch's cast puts on (the first tier), and the share each of hers adds to damage or healing taken. */
 const solo = Math.min(rule.cap, tiers[0]!.hex!.stacksPerCast);
 const soloMult = tiers[0]!.hex!.perStackMult ?? 1;
 const dmgPer = (rule.perStack.damageTakenPct! / 100) * soloMult;
@@ -120,7 +121,7 @@ const enemyUids = (r: BattleResult) =>
     .sort((a, b) => a - b);
 
 describe('the hex (spec 0115)', () => {
-  it('a lone witch puts the exactly 1 stacks per cast on each enemy her skill reaches, up to the cap, with no burst', () => {
+  it('a lone witch puts the first tier’s stacks per cast on each enemy her skill reaches, up to the cap, with no burst', () => {
     const r = fight(at(['w_all1']), row());
     const first = hexes(r).filter((e) => e.tick === hexes(r)[0]!.tick);
     expect(first).toHaveLength(3);
@@ -129,9 +130,16 @@ describe('the hex (spec 0115)', () => {
     expect(bursts(r)).toHaveLength(0);
   });
 
-  it('an even number of witches hexes nothing', () => {
-    expect(hexes(fight(at(['w_all1', 'w_all2']), row()))).toHaveLength(0);
-    expect(hexes(fight(at(['w_all1', 'w_all2', 'w_low', 'w_idle1']), row()))).toHaveLength(0);
+  it('two witches keep the first bonus, four the second', () => {
+    const level = (n: number) =>
+      teamTraits(ctx.content, ['w_all1', 'w_all2', 'w_low', 'w_idle1', 'w_idle2', 'w_zap'].slice(0, n)).find(
+        (t) => t.trait === 'coven',
+      )!.level;
+    expect([1, 2, 3, 4, 5, 6].map(level)).toEqual([0, 0, 1, 1, 2, 2]);
+    const two = fight(at(['w_all1', 'w_idle1']), row());
+    expect(hexes(two).length).toBeGreaterThan(0);
+    expect(bursts(two)).toEqual([]);
+    expect(bursts(fight(at(['w_all1', 'w_all2', 'w_low', 'w_idle1']), row())).length).toBeGreaterThan(0);
   });
 
   it('counts distinct witches: two of the same count once', () => {
@@ -267,6 +275,13 @@ describe('Doom Brew (spec 0115)', () => {
     const first = eventsOf(r, 'abilityCast').find((e) => e.uid === brewer(r))!;
     expect(bursts(r).filter((e) => e.tick === first.tick)).toHaveLength(0);
     expect(hexes(r).some((e) => e.tick === first.tick)).toBe(true);
+  });
+
+  it('cast by someone of another faction, it deals its fallback damage and bursts nothing', () => {
+    const r = fight([setup('o_brew', 3, 4, still)], [setup('t_dummy', 3, 1, still)]);
+    const own = eventsOf(r, 'damage').filter((e) => e.source === uidOf(r, 'o_brew') && e.cause === 'ability');
+    expect(own.length).toBeGreaterThan(0);
+    expect(bursts(r)).toHaveLength(0);
   });
 
   it('with a Coven tier, the brew never deals its fallback damage', () => {

@@ -9,7 +9,7 @@ const fight = (player: BattleUnitSetup[], enemy: BattleUnitSetup[], seed = 1): B
   simulate({ seed, player, enemy }, ctx);
 const dummy = (x = 3, y = 1) => setup('t_dummy', x, y, still);
 const rule = ctx.config.ailments.hex;
-/** Stacks a lone witch's cast puts on (exactly 1), and the share each adds to the damage the enemy takes. */
+/** Stacks a lone witch's cast puts on (the first tier), and the share each adds to the damage the enemy takes. */
 const solo = Math.min(rule.cap, ctx.content.db.traits.coven!.thresholds[0]!.hex!.stacksPerCast);
 const dmgPer =
   (rule.perStack.damageTakenPct! / 100) *
@@ -210,17 +210,13 @@ describe('the Hearth Witch line', () => {
 });
 
 describe('the Cauldron Crone line', () => {
-  it('with no Coven tier (two witches), Doom Brew deals its own magic damage and bursts nothing', () => {
+  it('with a second witch, Doom Brew still bursts the most hexed enemy', () => {
     const r = fight([setup('cauldron_crone', 3, 5, still), setup('hedge_witch', 1, 7, still)], [dummy(3, 2)]);
-    const cast = casts(r, 'cauldron_crone')[0]!;
-    const hit = eventsOf(r, 'damage').find(
-      (e) => e.tick === cast.tick && e.source === uidOf(r, 'cauldron_crone') && e.cause === 'ability',
-    );
-    expect(hit?.damageType).toBe('magic');
-    expect(eventsOf(r, 'hexBurst')).toEqual([]);
+    const crone = uidOf(r, 'cauldron_crone');
+    expect(eventsOf(r, 'hexBurst').some((e) => e.source === crone)).toBe(true);
   });
 
-  it('a lone Crone bursts the most hexed enemy with the exactly 3 numbers, and spills its stacks', () => {
+  it('a lone Crone bursts the most hexed enemy with the numbers of three, and spills its stacks', () => {
     const r = fight([setup('cauldron_crone', 3, 6, still)], [dummy(3, 3), dummy(4, 3)]);
     const crone = uidOf(r, 'cauldron_crone');
     const casts2 = casts(r, 'cauldron_crone');

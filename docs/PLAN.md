@@ -5943,3 +5943,22 @@ Each faction's team of up to six against every other's, at equal cost (share of 
 
 A fresh review found 10 problems, all fixed. The main ones: the parts of a copied page that land later kept full strength; Plague Flask spread its poison twice when it
 killed; Human Cannonball could land on an enemy in stealth; the 3 star Abbot of Hours helped less than the 2 star.
+
+## Change: the Coven keeps its bonus at two and four witches (spec 0115, 2026-12-26)
+
+Asked for by the user. The bonus applied only at exactly 1, 3 and 5 witches; now 2 keep the bonus of 1 and 4 the bonus of 3.
+
+- **Numbers**: with one or two witches the hex is 1.4 times as strong (was 1.7), a burst takes 19% at three (was 14%) and 16% at five (was 15%). The 3 star witches and the
+  Mire Hag lost some health and attack damage: a pair no longer holds them back.
+- **Doom Brew's** text no longer says what it does without a Coven bonus: a witch always has one now.
+
+Teams of six with so many witches, the rest random, against teams of the same cost with none (share won):
+
+| Star | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 1 | 52% | 54% | 51% | 62% | 73% |
+| 2 | 53% | 55% | 50% | 56% | 61% |
+| 3 | 58% | 63% | 57% | 70% | 80% |
+
+- The Coven against the other factions: 35, 28 and 53% (1 to 3 stars). `npm run factions`: 8.2, 5.2 and 5.9% a slot; five witches are just over their band.
+- All units within 0.25 of their cost peers but the Fen Mother (0.33) and the Wise Woman (0.26). Bot runs won, seeds 1 to 500: 9.0 to 8.8%. Every witch's upgrade passes the +100% floor.
