@@ -3,14 +3,13 @@
  * the run seed and the place alone (like terrain), so no dice stream moves.
  */
 import type { BattleUnitSetup, Team, Weather } from '../battle/types';
-import { BOARD_W, COLUMN_ORDER, ENEMY_ROWS, PLAYER_ROWS } from '../board';
+import { BOARD_W, COLUMN_ORDER, standRows } from '../board';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
 import type { Cell, NodeId, UnitId } from '../ids';
 import type { MapNode } from '../map/types';
 import { createRng, hashSeed } from '../rng';
 import { placeable, terrainAt, type TerrainGrid } from '../terrain';
-import { isRanged } from '../units';
 import { localFloor } from './acts';
 import { scalingBonus } from './enemies';
 
@@ -72,16 +71,14 @@ export function travelerEvent(ctx: GameCtx, roll: number): FightEvent {
   return { kind: 'traveler', unit, price, side: 'ask' };
 }
 
-/** A free placeable cell on `team`'s half: front rows first for melee, back rows first for ranged. */
+/** A free placeable cell on `team`'s half for a unit of this range, in the order `standRows` gives. */
 export function freeCell(
   team: Team,
-  ranged: boolean,
+  range: number,
   terrain: TerrainGrid | undefined,
   used: ReadonlySet<number>,
 ): Cell | null {
-  const front = team === 'enemy' ? ENEMY_ROWS : PLAYER_ROWS;
-  const rows = ranged ? [...front].reverse() : front;
-  for (const y of rows)
+  for (const y of standRows(team, range))
     for (const x of COLUMN_ORDER)
       if (placeable(terrainAt(terrain, x, y)) && !used.has(y * BOARD_W + x)) return { x, y };
   return null;
@@ -103,7 +100,7 @@ export function travelerSetup(
   const def = ctx.content.db.units[unit];
   if (!def) return null;
   const used = new Set(taken.map((t) => t.cell.y * BOARD_W + t.cell.x));
-  const cell = freeCell(team, isRanged(def), terrain, used);
+  const cell = freeCell(team, def.stats.range, terrain, used);
   if (!cell) return null;
   const bonus = scalingBonus(act, localFloor(ctx, act.id, floor));
   return { def: unit, items: [], cell, traveler: true, ...(bonus.pct ? { bonus } : {}) };

@@ -6163,3 +6163,20 @@ Asked for by the user after a fresh reading of the whole roster (`npm run roster
 
 - **Still low**: Errata (-0.28) and the Galdr Elder (-0.26), just past the 0.25 limit.
 - **Reading witches**: any witch switches on the Coven's first bonus, which the fit rates at about -0.4 at 3 stars, so a witch's own score reads too high (Wise Woman +0.36, Raven Mother +0.29). Do not nerf one from that score alone.
+
+## Change: computer units attack from where they stand (2026-12-27)
+
+Asked for by the user: the computer should set its units up better; a unit should not have to walk before its first attack.
+
+- **Rule** (`standRows` in `src/core/board.ts`): each unit stands as far back as it can and still reaches the other side's front row. Range 4 and up keep the back row, range 3 stands one row nearer,
+  range 2 two rows. A full row spills toward the front first. The shortest reach picks its cell first.
+- **Where**: every fight the computer sets up, travelers, duels, the Fighting Pit, the testing area and the balance bot. Sieges keep their own formations.
+- **Still walks**: the Scout line, which hunts ranged enemies on purpose, and melee units at the end of a line wider than yours.
+- **Units**: the new places put two upgrades just under the +100% floor, and a rare under the weakest common. Bhikkhu Monk 1340 to 1430 health and 93 to 99 attack damage, Illuminator 2370 to 2460 and 197 to 205.
+
+| Check | Before | After |
+|---|---|---|
+| Enemies that walk before their first attack, 900 fights | 28% | 3% |
+| The same at range 2, and at range 3 | 100%, 94% | 2%, 1% |
+| Bot runs won, 1000 runs (after includes the five 3 star buffs above) | 6.9% | 4.8% |
+| Act 1 cleared by the bot | 52% | 50% |

@@ -7,13 +7,13 @@ import {
   COLUMN_ORDER,
   draftDone,
   ENEMY_ROWS,
-  isRanged,
   pitBets,
   pitJoinBlocked,
   pitHalf,
   pitPickBlocked,
   placementBlocked,
   PLAYER_ROWS,
+  standRows,
   teamTraits,
   traitsOf,
   type Cell,
@@ -218,7 +218,7 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
   for (const fi of d.you.fighters) {
     if (placed.has(fi)) continue;
     const def = db.units[setup.fighters[fi] as UnitId];
-    const rows = def && isRanged(def) ? [...YOUR_ROWS].reverse() : YOUR_ROWS;
+    const rows = standRows('player', def?.stats.range ?? 1);
     const free = rows.flatMap((y) => COLUMN_ORDER.map((x) => ({ x, y }))).find((c) => !used.has(key(c)));
     if (free) {
       placed.set(fi, free);

@@ -8,7 +8,6 @@ import {
   HALF,
   type BattleInput,
   type BattleResult,
-  isRanged,
   type GameCtx,
   type ItemId,
   type Team,
@@ -39,7 +38,7 @@ export function withTestEvent(ctx: GameCtx, input: BattleInput, ev: TestEvent): 
   const side = input[team];
   const def = ctx.content.db.units[t.unit];
   const used = new Set(side.map((u) => u.cell.y * BOARD_W + u.cell.x));
-  const cell = def ? freeCell(team, isRanged(def), undefined, used) : null;
+  const cell = def ? freeCell(team, def.stats.range, undefined, used) : null;
   if (!cell) return input;
   return { ...input, [team]: [...side, { def: t.unit, items: [], cell, traveler: true }] };
 }

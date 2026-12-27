@@ -16,7 +16,7 @@ function randomTeam(seed: number, floor: number, team: 'player' | 'enemy') {
   );
   if (team === 'enemy') return enemy;
   // Mirror into the player half.
-  return enemy.map((u) => ({ ...u, cell: { x: u.cell.x, y: 5 - u.cell.y } }));
+  return enemy.map((u) => ({ ...u, cell: { x: u.cell.x, y: BOARD_H - 1 - u.cell.y } }));
 }
 
 describe('battle simulation', () => {

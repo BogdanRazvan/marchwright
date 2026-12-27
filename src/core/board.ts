@@ -8,6 +8,17 @@ export const HALF = BOARD_H / 2;
 export const PLAYER_ROWS: readonly number[] = Array.from({ length: BOARD_H - HALF }, (_, i) => HALF + i);
 /** Enemy rows, front line first. */
 export const ENEMY_ROWS: readonly number[] = Array.from({ length: HALF }, (_, i) => HALF - 1 - i);
+/**
+ * The rows of a team's half in the order the computer fills them for a unit of this range: the row farthest
+ * back that still reaches the other side's front line, so the unit attacks from where it stands, then the
+ * rows nearer the front, and only then the ones too far back.
+ */
+export function standRows(team: 'player' | 'enemy', range: number): readonly number[] {
+  // The row at index i is i + 1 cells from the other side's front line.
+  const front = team === 'enemy' ? ENEMY_ROWS : PLAYER_ROWS;
+  const reach = Math.max(1, Math.min(range, front.length));
+  return [...front.slice(0, reach).reverse(), ...front.slice(reach)];
+}
 /** Columns from the centre outwards (auto-placement fills the middle first). */
 export const COLUMN_ORDER: readonly number[] = Array.from({ length: BOARD_W }, (_, i) =>
   i % 2 === 0 ? Math.floor((BOARD_W - 1) / 2) - i / 2 : Math.ceil((BOARD_W - 1) / 2) + (i - 1) / 2,

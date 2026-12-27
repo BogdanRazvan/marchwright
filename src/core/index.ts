@@ -29,7 +29,16 @@ export {
 export { simulate, cheb } from './battle/simulate';
 export { statsAt, startingStats } from './battle/inspect';
 export { battleMeter, type MeterRow } from './battle/meter';
-export { cannonSpot, BOARD_W, BOARD_H, HALF, PLAYER_ROWS, ENEMY_ROWS, COLUMN_ORDER } from './board';
+export {
+  cannonSpot,
+  BOARD_W,
+  BOARD_H,
+  HALF,
+  PLAYER_ROWS,
+  ENEMY_ROWS,
+  COLUMN_ORDER,
+  standRows,
+} from './board';
 export {
   blocksWalk,
   placeable,

@@ -7,22 +7,21 @@ import type { Cell, ItemId, UnitId } from '../ids';
 import type { MapNode } from '../map/types';
 import type { Rng } from '../rng';
 import type { StatMods } from '../stats';
-import { isRanged, unitValue } from '../units';
+import { unitValue } from '../units';
 import type { BossPick } from './boss';
 import { unlockedFoes } from './pool';
 import { itemPool } from './offers';
 import { teamSizeAt } from './roster';
 
-import { COLUMN_ORDER, ENEMY_ROWS, PLAYER_ROWS } from '../board';
+import { COLUMN_ORDER, standRows } from '../board';
 import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 
 /**
- * Melee in the front row, ranged in the back, centred (see ../board.ts for the halves).
+ * Where the computer stands a team: each unit as far back as it can and still attack the other side's front
+ * line without a step (`standRows`), centred. The shortest reach picks first, so a longer one gives way.
  * Returns one cell per unit, in input order.
  */
 export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team, terrain?: TerrainGrid): Cell[] {
-  const front = team === 'enemy' ? ENEMY_ROWS : PLAYER_ROWS;
-  const rows = { front, back: [...front].reverse() };
   const used = new Set<string>();
   const take = (order: readonly number[]): Cell => {
     for (const y of order)
@@ -36,10 +35,14 @@ export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team, ter
       }
     throw new Error('autoPlace: no free cell');
   };
-  return defs.map((id) => {
-    const def = ctx.content.db.units[id];
-    return take(def && isRanged(def) ? rows.back : rows.front);
-  });
+  const out: Cell[] = [];
+  defs
+    .map((id, i) => ({ i, range: ctx.content.db.units[id]?.stats.range ?? 1 }))
+    .sort((a, b) => a.range - b.range || a.i - b.i)
+    .forEach(({ i, range }) => {
+      out[i] = take(standRows(team, range));
+    });
+  return out;
 }
 
 export function scalingBonus(act: ActDef, floor: number): StatMods {
