@@ -6332,11 +6332,12 @@ h3 {
   gap: 10px;
 }
 .prep-muster {
-  grid-column: 1;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 18px;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
 }
 .pm-side {
   display: flex;
@@ -6344,15 +6345,13 @@ h3 {
   gap: 10px;
   min-width: 0;
 }
-/* the middle column centres on the cards; the first column stays empty to balance the warnings */
 .prep-action-corner {
   position: absolute;
   right: 18px;
   bottom: 78px;
 }
 .pm-side.right {
-  grid-column: 3;
-  justify-content: flex-start;
+  justify-content: flex-end;
   flex-wrap: wrap;
 }
 .prep-muster .pc-warn {

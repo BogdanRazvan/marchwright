@@ -117,9 +117,12 @@ const RAIL_ROOM = 230;
  * or along the board edge opposite the bench (option G, spec 0057).
  */
 const RECRUITS_AT: 'top' | 'edge' = 'top';
-/** Option D: layout px the top band covers (under the line pill), and the corner controls below. */
-const OFFERS_TOP = 258;
-const CORNER_ROOM = 80;
+/**
+ * Option D: layout px the top band covers (under the line pill), and a margin at the bottom: the bench and the
+ * barrel may stand beside the corner controls.
+ */
+const OFFERS_TOP = 254;
+const BOTTOM_ROOM = 16;
 
 export function BoardEditor({
   enemy,
@@ -751,7 +754,7 @@ export function BoardEditor({
           benchEndLit={dragKind === 'unit' ? (barrelOver ? 2 : 1) : 0}
           benchEndSplash={splash?.n ?? 0}
           {...(rail && RECRUITS_AT === 'top'
-            ? { insetTop: OFFERS_TOP, insetBottom: CORNER_ROOM, fitInsetBottom: CORNER_ROOM }
+            ? { insetTop: OFFERS_TOP, insetBottom: BOTTOM_ROOM, fitInsetBottom: BOTTOM_ROOM }
             : rail
               ? {
                   rail,
@@ -854,7 +857,7 @@ export function BoardEditor({
               <div className="pst-rail">{rail}</div>
               {/* Items sit in the top band beside Reroll; the barrel sells the picked unit. */}
               <div className="prep-float in-band">{itemStrip}</div>
-              {/* Spec 0074: the warnings in a row under the cards. */}
+              {/* Spec 0074: the warnings, under the items: under the cards they covered the enemy's back row. */}
               <div className="prep-muster">
                 <div className="pm-side right">{notice}</div>
               </div>

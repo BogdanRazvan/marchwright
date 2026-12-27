@@ -6340,3 +6340,7 @@ Asked for by the user (spec 0169). The 17 support lines of the Mystics are Heral
 - **The act 3 drop is in the measure, not the enemies**: the recorded warbands held exactly two Mystics and one of them is a Herald now, so they lost that bonus. With those lines counted as Mystics act 3 gives 66, 22, 50%. Difficulty was not retuned.
 - **The Wandering Bard** gives a 2-cost Herald, was a Mystic.
 - **Fixed on the way**: a taunt that ended because the taunter fell or changed sides stayed in the effect list.
+
+## Change: the recruit cards no longer cover the enemy's back row (2026-12-27)
+
+Asked for by the user. The board opens one zoom level closer than fits, and a level is half the size, so nothing in between was possible. The lineup now takes a share of its level (`room` in `BattleView3D`): the largest view, up to that level, in which the board, the heads on its far row, the bench and the barrel stand clear of the top band. At 1600×900 that is about 0.85 of the old size. The fight eases back to its full size, and one wheel step in does the same before it. The boss warning moved from under the cards to under the items.
