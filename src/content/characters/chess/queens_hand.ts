@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1980,
+    maxHp: 1880,
     armor: 40,
     magicResist: 32,
     moveSpeed: 2,
     turnSpeed: 624,
-    attackDamage: 148,
+    attackDamage: 137,
     attackSpeed: 0.9,
     range: 1,
     maxMana: 80,
@@ -104,7 +104,7 @@ export default defineCharacter({
           effects: [
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 120 } },
+              amount: { pct: { of: 'selfAttackDamage', value: 114 } },
               damageType: 'physical',
             },
           ],
@@ -115,7 +115,7 @@ export default defineCharacter({
           effects: [
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 185 } },
+              amount: { pct: { of: 'selfAttackDamage', value: 174 } },
               damageType: 'physical',
             },
           ],
@@ -126,7 +126,7 @@ export default defineCharacter({
           effects: [
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 185 } },
+              amount: { pct: { of: 'selfAttackDamage', value: 174 } },
               damageType: 'physical',
             },
           ],

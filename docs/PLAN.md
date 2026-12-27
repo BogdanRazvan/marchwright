@@ -6487,3 +6487,19 @@ the act were also harder than its boss.
 
 Asked for by the user. A figure even slightly too big for its card dropped a whole pixel step, to half its size: 8 units at 1 star, 31 at 2 and 58 at 3, like the Ringmaster and
 the Steam Knight. On these cards it now shrinks only as far as it needs to show whole (`snug` in `src/ui/spriteStage.ts`). Every other screen draws as before.
+
+## Change: Noon Priest, Briar Lord and Queen's Hand toned down (2026-12-28)
+
+Asked for by the user, who found the Noon Priest too strong right behind the front line. The spot is not special (any row in the middle does as well, an edge or corner a few points worse); the unit was
+strong everywhere, and so were two others of its star, cost and rarity. All three lose 4 to 6% health and 7 to 9% attack damage, and their skills deal a smaller share of it:
+Noon Priest beams 43% (was 45) and sun 235% (250); Briar Lord storm 118% (130) and death burst 52% (60); Queen's Hand line 114% (120) and charge 174% (185).
+
+| Team wins with the 2 star unit in the middle behind the line, about 1,100 random 8 a side fights (±3) | No items | Archmage's Orb and Spellblade |
+|---|---|---|
+| Noon Priest | 61 > 59% | 81 > 76% |
+| Briar Lord | 64 > 59% | 81 > 77% |
+| Queen's Hand | 62 > 59% | 79 > 73% |
+| Average of the 15 other 2 star uniques that are no vanguards | 51% | 68% |
+
+Their factions kept their level at 3, 4 and 6 units: Hourglass 49, 48, 51%, Bramble 53, 46, 49%, Chess 51, 47, 57%. The user's warbands (`npm run gauntlet`) win 85, 42 and 32% against the bosses of
+acts 1, 2 and 3 (was 85, 42, 34%). The match model and the bank of even matches were rebuilt.
