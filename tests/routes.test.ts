@@ -392,11 +392,14 @@ describe('siege: three fights (spec 0104)', () => {
 describe('the bot (AC-3.5)', () => {
   it('plays runs through the bounty and the siege', () => {
     const met = new Set<string>();
+    // Health and strength to spare: the bot rarely lives to see a siege otherwise, and this is about playing the places.
+    const run = { ...ctx.config.run, startingHealth: 1000, unitPct: 200 };
+    const hardy = { ...ctx, config: { ...ctx.config, run } };
     for (let seed = 1; seed <= 40 && met.size < 2; seed++) {
-      let s = newRun(ctx, seed);
+      let s = newRun(hardy, seed);
       const log = { picks: [] };
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
-        s = botStep(ctx, s, log);
+        s = botStep(hardy, s, log);
         if (s.phase.kind === 'siege') met.add('siege');
         const here = s.map.nodes[s.path.at(-1) ?? '']?.type;
         if (here === 'bounty') met.add(here);

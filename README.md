@@ -31,6 +31,7 @@ npm run dev          # http://localhost:5173
 | `npm run check`                         | typecheck + lint + tests                                                                  |
 | `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--trial N`, `--warlord id`, `--json out.json`) |
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                                  |
+| `npm run gauntlet`                      | Difficulty: real players' warbands against each act's enemies and bosses (`--fights N`, `--stats 1.2`) |
 | `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act                     |
 | `npm run warlords`                      | Bot runs won led by nobody and by each warlord (`--runs N`, `--only a,b`, `--try drafts.json`) |
 | `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent                      |
@@ -252,7 +253,7 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
 treasure, inns, battles and smithies, then event and pit nodes (rest when hurt), over elites. The report shows win
 rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. This bot
-clears act 1 in about half of its runs, act 2 in about 30% of those and act 3 in about 40% of those (see
+clears act 1 in about one run in ten and wins almost none, so judge difficulty with `npm run gauntlet` (see
 `docs/PLAN.md` for the latest numbers).
 
 ## 3D battlefield (prototype)

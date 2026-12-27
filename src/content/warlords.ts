@@ -51,7 +51,7 @@ export const warlords: readonly WarlordDef[] = [
     boon: '{units.firstMergeCount} copies of a 1★ unit evolve it, {less:units.firstMergeCount} fewer than usual.',
     price:
       'Your board holds {less:run.boardSlots} unit fewer, and your units have {less:run.unitPct}% less health and attack damage.',
-    patch: { units: { firstMergeCount: 2 }, run: { boardSlots: -1, unitPct: -7 } },
+    patch: { units: { firstMergeCount: 2 }, run: { boardSlots: -1, unitPct: -15 } },
   },
   {
     id: 'champion',

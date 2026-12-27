@@ -6191,3 +6191,27 @@ Asked for by the user: the panel of a clicked unit should show its effects, buff
 - The words are in `src/ui/effectInfo.ts`. `tests/effectsOn.test.ts` fails when an effect without stats has none.
 - The panel also says that the ring at a unit's feet is its rarity: the blue ring of a rare looks green on warm ground.
 - Four slow drawing tests got a longer time limit: they timed out whenever the machine was busy.
+
+## Change: a much harder game (2026-12-27)
+
+Asked for by the user: their latest runs were no challenge, final bosses least of all. Their run history agreed: the run being played and one of the last three wins never lost a
+fight, no act boss beat them, and from act 2 on about 11 units with 10 to 16 items met 7 enemies worth half as much, with no items. The bot hid this: it won 6% of its runs at the same difficulty.
+
+- **New tool**, `npm run gauntlet`: the warbands the user really fielded (`docs/playtest/warbands.json`, 78 fights of four runs) against freshly rolled enemies of the same floor. This now sets the difficulty, not the bot.
+- **Bosses**: health and attack damage multiplier 0.69 to 1.4 (act 1), 1.94 to 3.1 (act 2) and 3.05 to 5.5 (act 3). The Masterless Blade is 8% weaker, the Iron Praetor 6% and the Fallen Grandmaster 5%, to stand
+  nearer the other bosses of their act.
+- **Acts 2 and 3**: bigger enemy budgets (act 2 from 27 to 60, now 38 to 90; act 3 from 46 to 66, now 75 to 120) and stats that climb through the act (act 2 up to 2, act 3 1.9 to 2.23). Elites' own budget share is
+  smaller (1.35 to 1.2 and 1.15), since it multiplies the bigger one.
+- **Act 1**: floors 3 to 14 have 0.04 to 0.13 more stats, and elites a budget of 1.25 (was 1.15). It was the one act that already cost the user fights.
+- **The Drillmaster**: units have 15% less health and attack damage (was 7%). Two copies for an evolution made a warband worth 89 at the act 1 boss, against 32 to 51 in the other wins.
+
+| The user's warbands win | Before | After |
+|---|---|---|
+| Act 1 fights, elites, boss | 68, 80, 100% | 63, 77, 87% |
+| Act 2 fights, elites, boss | 76, 80, 88% | 50, 22, 55% |
+| Act 3 fights, elites, boss | 94, 69, 98% | 60, 25, 47% |
+| Final boss, the two strongest finished runs | 100, 100% | 74, 66% |
+
+- "Before" is 60 fights per warband, "after" 90. The Drillmaster's bigger price is not in the table: those warbands keep the bonus they were played with.
+- The averages hold one run with few items (1 to 5) that won before and would now fall in act 2. Act 2 elites rest on a single warband.
+- **The bot** now clears act 1 in about 13% of runs and wins almost none, so `sim`, `bosses`, `warlords` and `roster --only runs` say little about wins. Compare the floors reached, or bosses of one act with each other.

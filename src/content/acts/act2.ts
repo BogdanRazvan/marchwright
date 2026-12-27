@@ -152,11 +152,11 @@ export const act2: ActDef = {
     // 2026-12-13, spec 0032: the run pool makes merges common; budgets and stats raised to hold survival per act.
     // 2026-12-22: the act now starts at run floor 16, not 23, so its budgets are ×0.72, its stats −0.24 and the
     // boss's stat multiplier 1.1 to 0.88 (`npm run sim`: 25 to 40% whole-run win rate).
-    battleBudget: [27, 30, 31, 34, 35, 38, 42, 43, 46, 48, 50, 55, 57, 60, 0],
-    eliteBudgetMult: 1.35,
+    battleBudget: [38, 42, 45, 50, 54, 58, 63, 66, 70, 73, 76, 82, 85, 90, 0],
+    eliteBudgetMult: 1.2,
     eliteItems: 2,
     // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 1.98, and floors 1 to 14 rose by 0.49 to pay for the boss prize and the extra items (`npm run bosses`).
     // 2026-12-25, spec 0161: the boss's 1.98 to 2, and floors 1 to 14 down 0.02 (`npm run bosses`).
-    enemyStatMult: [1.59, 1.6, 1.62, 1.63, 1.64, 1.67, 1.68, 1.69, 1.71, 1.72, 1.73, 1.76, 1.77, 1.78, 1.94],
+    enemyStatMult: [1.59, 1.62, 1.65, 1.68, 1.71, 1.75, 1.78, 1.81, 1.84, 1.87, 1.9, 1.94, 1.97, 2, 3.1],
   },
 };

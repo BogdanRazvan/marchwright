@@ -36,6 +36,7 @@
     "pit": "tsx src/tools/pit.ts",
     "roster": "tsx src/tools/roster.ts",
     "bosses": "tsx src/tools/bosses.ts",
+    "gauntlet": "tsx src/tools/gauntlet.ts",
     "warlords": "tsx src/tools/warlords.ts",
     "item-art": "tsx src/tools/genAssets.ts --only items --force",
     "sprites": "tsx src/tools/sprites.ts",

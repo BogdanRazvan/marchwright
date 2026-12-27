@@ -22,7 +22,7 @@ npm install
 npm run dev                      # http://localhost:5173
 npm run check                    # typecheck + lint + all tests: the gate
 npm test                         # Vitest only
-npm run sim -- --runs 500        # bot win rate over full act 1 runs
+npm run sim -- --runs 500        # bot runs: it wins almost none since the game got harder, compare floors reached
 npm run evolutions               # the two evolution paths of each line, mirror matches
 npm run factions                 # each faction tier as team power, against its budget band
 npm run stars                    # each evolution's step over its base, and same star spread
@@ -31,8 +31,9 @@ npm run power                    # each unit's power in mixed teams against its 
 npm run roster                   # units, bonus tiers, factions and bot runs on all cores; `--only units` etc. for one part
 npm run items -- --seeds 4 --matches 5000  # each item by holder role: within ±0.15 of its tier, tiers in order
 npm run battle -- --seed 3       # one headless battle
-npm run bosses                   # act bosses per skill: the bot wins 70, 60 and 50% (acts 1 to 3), each boss within 8
-npm run warlords                 # bot runs won led by nobody and by each warlord: within about 2 points of nobody
+npm run gauntlet                 # difficulty: the user's own warbands against each act's enemies (docs/playtest/warbands.json)
+npm run bosses                   # act bosses per skill, for the bot's warbands: to compare bosses of one act, not to set how hard they are
+npm run warlords                 # bot runs won led by nobody and by each warlord (too few wins to judge by on today's difficulty)
 npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
 ```
 
@@ -132,7 +133,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Ailment damage reads one way everywhere: `[frost:{0.1.perSec}] for [time:{0.1.durationSec}s]` gives "40 frost/s for 3s"
   (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
 - An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No
-  text outside the fight names a boss's skills. The boss floor is the last entry of the act's `enemyStatMult`; tune with `npm run bosses`.
+  text outside the fight names a boss's skills. The boss floor is the last entry of the act's `enemyStatMult`; tune with `npm run gauntlet`.
 - Every pair of components makes one tier 2 item (spec 0161): a new component needs a recipe with each other one. Item effects are shares
   of a stat, never flat damage, and relics are never rolled, reforged or taken apart.
 - Trials (spec 0162) are config patches in `src/content/trials.ts`, each a handicap for the player alone. Read numbers a trial may change from the
@@ -145,6 +146,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
   spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
   `npm run match-model`: the even-match bank only keeps matches measured on the current balance.
+- How hard the game is gets tuned with `npm run gauntlet`, never the bot's win rate: the bot won 6% of its runs while the user
+  found every boss trivial. The user's strong warbands should win about 80, 70 and 60% against the bosses of acts 1 to 3.
 - Balance is checked with numbers, not feel: run the matching tool (`sim`, `evolutions`,
   `factions`, `stars`, `comps`) before and after a tuning change, and record the before and after
   in `docs/PLAN.md`.
