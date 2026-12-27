@@ -139,6 +139,6 @@ export const act3: ActDef = {
     eliteItems: 2,
     // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 2.99, and floors 1 to 14 rose by 0.3 to pay for the boss prize and the extra items (`npm run bosses`).
     // 2026-12-25, spec 0161: the boss's 2.99 to 3.15 and floors 1 to 14 up 0.04, to pay for the extra items (`npm run bosses`).
-    enemyStatMult: [1.73, 1.74, 1.75, 1.76, 1.79, 1.8, 1.81, 1.82, 1.83, 1.85, 1.86, 1.87, 1.88, 1.89, 3.15],
+    enemyStatMult: [1.73, 1.74, 1.75, 1.76, 1.79, 1.8, 1.81, 1.82, 1.83, 1.85, 1.86, 1.87, 1.88, 1.89, 3.05],
   },
 };

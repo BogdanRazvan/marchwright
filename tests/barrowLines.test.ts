@@ -48,7 +48,10 @@ describe('Reassemble', () => {
   });
 
   it("the Lich's phylactery is the same rule", () => {
-    const r = battle([setup('necromancer', 3, 4, noMana)], [setup('t_striker', 3, 3)]);
+    const r = battle(
+      [setup('necromancer', 3, 4, noMana)],
+      [setup('t_striker', 3, 3, { bonus: { pct: { maxHp: 100 } } })],
+    );
     const me = uidOf(r, 'necromancer');
     expect(eventsOf(r, 'collapsed').find((e) => e.uid === me)?.look).toBe('phylactery');
   });

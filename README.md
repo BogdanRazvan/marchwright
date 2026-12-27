@@ -39,6 +39,7 @@ npm run dev          # http://localhost:5173
 | `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread                   |
 | `npm run comps`                         | Team mix: teams by number of tanks against balanced teams and hard floors                 |
 | `npm run power [-- --stars 2 --size 3]` | Unit power: each unit in random mixed teams against its cost peers                        |
+| `npm run roster [-- --only units]`     | Whole roster: units, bonus tiers, factions, best team per unit and bot runs, on all cores |
 | `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)                       |
 | `npm run sprites`                       | Write the pixel sprite preview sheets to `docs/sprites/`                                  |
 

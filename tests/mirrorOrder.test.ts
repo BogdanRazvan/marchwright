@@ -40,8 +40,8 @@ describe('the Mirror Order trait', () => {
     expect(level(SIX.slice(0, 2))).toBe(-1);
     expect(level(SIX.slice(0, 3))).toBe(0);
     expect(level(SIX.slice(0, 5))).toBe(1);
-    expect(trait[0]!.mirror).toEqual({ charges: 5, pct: 165 });
-    expect(trait[1]!.mirror).toEqual({ charges: 5, pct: 165, copy: true });
+    expect(trait[0]!.mirror).toEqual({ charges: 4, pct: 115 });
+    expect(trait[1]!.mirror).toEqual({ charges: 4, pct: 115, copy: true });
   });
 
   it('sends enemy skills back at its caster while its mirrors last, then lets them through', () => {
@@ -57,13 +57,13 @@ describe('the Mirror Order trait', () => {
     const novice = uidOf(r, 'glass_novice');
     const z = uidOf(r, 't_zapper', 'enemy');
     const onNovice = hits(r, z, novice).filter((d) => d.cause === 'ability');
-    // Five mirrors at the first tier: five zaps go back, the sixth lands.
-    expect(onNovice.slice(0, 5).map((d) => d.amount)).toEqual([0, 0, 0, 0, 0]);
-    expect(onNovice[5]!.amount).toBeGreaterThan(0);
+    // Four mirrors at the first tier: four zaps go back, the fifth lands.
+    expect(onNovice.slice(0, 4).map((d) => d.amount)).toEqual([0, 0, 0, 0]);
+    expect(onNovice[4]!.amount).toBeGreaterThan(0);
     const back = hits(r, novice, z).filter((d) => d.cause === 'reflect');
-    expect(back).toHaveLength(5);
-    // At 165% of the 220 zap.
-    expect(back[0]!.amount).toBe(363);
+    expect(back).toHaveLength(4);
+    // At 115% of the 220 zap.
+    expect(back[0]!.amount).toBe(253);
     // No trait, no mirror: the first zap lands.
     const bare = fight([setup('glass_novice', 3, 4, quiet)], [zapper]);
     const first = hits(bare, uidOf(bare, 't_zapper', 'enemy'), uidOf(bare, 'glass_novice'))[0]!;

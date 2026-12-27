@@ -63,7 +63,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 5373, // health
+    maxHp: 5370, // health
     armor: 30, // reduces physical damage (basic attacks, bleed)
     magicResist: 48, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'doom_brew_queen',
       name: 'Doom Brew',
       description:
-        'Every hexed enemy bursts for damage; enemies within {0.0.radius} cells get its [hex:stacks] and a [stun:{0.0.root}s root].',
+        'Every hexed enemy bursts at {0.0.burstPct}% strength; enemies within {0.0.radius} cells get its [hex:stacks] and a [stun:{0.0.root}s root].',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -89,6 +89,7 @@ export default defineCharacter({
               radius: 2,
               root: 1,
               all: true,
+              burstPct: 40,
               otherwise: [
                 {
                   type: 'damage',

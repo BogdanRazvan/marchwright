@@ -7199,6 +7199,7 @@ class Battle {
       this.ctx.content.db.traits[hex.trait]?.thresholds.find((th) => th.hex?.burst)?.hex?.burst;
     if (!burst) return 0;
     const root = e.root === undefined ? 0 : atLevel(e.root, owner.level);
+    const pct = (burst.maxHpPct * atLevel(e.burstPct ?? 100, owner.level)) / 100;
     const brewed = e.all
       ? this.units
           .filter((u) => u.alive && u.team !== owner.team && u.piles.hex)
@@ -7208,7 +7209,7 @@ class Battle {
       const stacks = u.piles.hex?.stacks.length ?? 0;
       if (!u.alive || stacks <= 0) continue;
       const at = { ...u.cell };
-      this.hexBurst(owner, u, burst.maxHpPct, burst.bossMult, undefined);
+      this.hexBurst(owner, u, pct, burst.bossMult, undefined);
       const near = this.units
         .filter((o) => o !== u && o.team !== owner.team && cheb(o.cell, at) <= e.radius && this.hexable(o))
         .sort((a, b) => a.uid - b.uid);

@@ -179,8 +179,9 @@ describe('the Pit Brute line', () => {
     );
     const c = casts(r, 'pit_brute')[0]!;
     const sh = eventsOf(r, 'shield').find((e) => e.tick === c.tick && e.target === uidOf(r, 'pit_brute'))!;
-    const one = Math.round((ctx.content.db.units.pit_brute!.stats.maxHp * 6) / 100);
-    expect(sh.amount).toBe(one * 2);
+    const both = (ctx.content.db.units.pit_brute!.stats.maxHp * 6 * 2) / 100;
+    // One rounding for each of the two.
+    expect(Math.abs(sh.amount - both)).toBeLessThanOrEqual(1);
   });
 
   it('Blood Feast: any death heals him', () => {

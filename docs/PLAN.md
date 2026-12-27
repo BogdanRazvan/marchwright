@@ -6114,3 +6114,35 @@ Asked for by the user: some upgrades were still "number go up", and too many jus
 | Ossuary Keeper, power among its peers | -0.63 | -0.36 |
 
 Brynhild, Master of Ceremonies, Second Hand, Pendulum Knight, Cunning Woman and Wise Woman also got a little more health or attack damage.
+
+## Change: every unit, faction and bonus rebalanced (2026-12-27)
+
+Asked for by the user: balance the factions, the units against each other and the bonuses, with no useless or overpowered unit.
+
+- **New tool**, `npm run roster`: rates every unit, bonus tier and faction on all cores, plays bot runs, and finds the best team around each unit. Unlike `npm run power`, it
+  separates a unit's own strength from its faction's bonus. One run reads a unit to about ±0.1, so pool two or three seeds before tuning one.
+- **Units**: nearly all have new health and attack damage. A few skills changed too: the Priest and the Cardinal heal more, the Queen of Hollows' bursts hit at 40% strength (new `burstPct`), and the
+  Fen Mother and Speculum lean less on their passives and more on their stats.
+- **Mirror Order**: 4 mirrors at 115% (was 5 at 165%) and more health and attack damage. It used to erase skill teams and do nothing against attackers.
+- **The Coven**: a lone witch's hex is 1.1 times as strong (was 1.4), and bursts take 22% (was 19% at three, 16% at five).
+- **Other bonuses**: raised for Dwarves, Library, Hourglass (4 and 6), Moonbound, Chess (6), Carnival, Dreamwalkers, Cult (2), Sultanate, Blade, Marksman and Vanguard (4); lowered for the
+  Unlit, Dynasty, Oathbound (4), Orcs (6), Mystic (4), Frostborn (3 stars) and 1 star skeletons.
+- **Items**: Guardian's Oath and Hydra Fang weaker, the Empress's Locket and Moonstone Mantle stronger.
+- **Bosses**: act 1's multiplier is 0.69 (was 0.67), act 2's 1.94 (was 2) and act 3's 3.05 (was 3.15). The Iron Shogun is 4% weaker, the Masterless Blade 4% stronger.
+
+| Check | Before | After |
+|---|---|---|
+| Units over 0.25 from their star and rarity, of 369 | 82 | 13 |
+| Spread of units at 1, 2 and 3 stars | 0.19, 0.20, 0.23 | 0.11, 0.10, 0.13 |
+| Furthest unit | -0.78 (Priest) | -0.31 (Index Dragon) |
+| A faction's fights won, mean of the three stars | 34 to 61% | 46 to 54% |
+| The same at a single star | 31 to 67% | 41 to 62% |
+| Faction match-ups won over 85%, of 570 | 59 | 29 |
+| Act bosses beaten by the warband (targets 70, 60, 50) | 68, 55, 49% | 69, 56, 52% |
+| Bot runs won, 6000 runs | 5.8% | 6.4% |
+| Bot runs won with a faction in the pool | 3.6 to 8.8% | 3.9 to 8.9% |
+
+- Every unit has a team of six that wins at least half its fights against built teams of the same cost. That was already so before.
+- **Still open**: three match-ups stay lopsided, Dynasty over Mirror Order (94 to 98% at 2 and 3 stars), Frostborn over Moonbound (about 90 to 96%) and Bramble over Dynasty (94 to 97% at 2 and 3 stars).
+  Whole bot runs barely changed: Frostborn and Orcs still get furthest, the Legion and the Dreamwalkers least far. The bot rarely completes a faction, so part of that is its play.
+- `npm run factions` (1 star, act 1 fights only) reads some tiers outside their band, as before; the faction fights above were the guide.

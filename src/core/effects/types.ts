@@ -500,6 +500,8 @@ export type Effect =
       readonly otherwise: readonly Effect[];
       readonly root?: Scalar;
       readonly all?: boolean;
+      /** The share of the burst's damage it deals, in % (default 100). */
+      readonly burstPct?: Scalar;
     }
   /**
    * Push the target `cells` cells straight away from the owner, as far as free cells allow. With

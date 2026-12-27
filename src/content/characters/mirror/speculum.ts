@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2270,
+    maxHp: 2480,
     armor: 44,
     magicResist: 40,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 170,
+    attackDamage: 186,
     attackSpeed: 0.75,
     range: 1,
     maxMana: 80,
@@ -139,12 +139,12 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 5 } }, durationSec: 4 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 3 } }, durationSec: 4 }],
             },
             {
               target: { kind: 'area', center: 'eventSource', radius: 1, team: 'enemies' },
               effects: [
-                { type: 'damage', damageType: 'magic', amount: { pct: { of: 'eventDamage', value: 35 } } },
+                { type: 'damage', damageType: 'magic', amount: { pct: { of: 'eventDamage', value: 25 } } },
               ],
             },
           ],

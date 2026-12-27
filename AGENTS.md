@@ -28,6 +28,7 @@ npm run factions                 # each faction tier as team power, against its 
 npm run stars                    # each evolution's step over its base, and same star spread
 npm run comps                    # teams by number of tanks: stacking tanks must not pay
 npm run power                    # each unit's power in mixed teams against its cost peers
+npm run roster                   # units, bonus tiers, factions and bot runs on all cores; `--only units` etc. for one part
 npm run items -- --seeds 4 --matches 5000  # each item by holder role: within ±0.15 of its tier, tiers in order
 npm run battle -- --seed 3       # one headless battle
 npm run bosses                   # act bosses per skill: the bot wins 70, 60 and 50% (acts 1 to 3), each boss within 8

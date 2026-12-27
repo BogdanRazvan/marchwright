@@ -197,7 +197,7 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 15 } }, durationSec: 8 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 12 } }, durationSec: 8 }],
             },
             {
               target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
@@ -669,7 +669,7 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'heal', amount: { pct: { of: 'eventDamage', value: 50 } } }],
+              effects: [{ type: 'heal', amount: { pct: { of: 'eventDamage', value: 60 } } }],
             },
           ],
         },
@@ -1344,7 +1344,7 @@ export const forgedItems = [
             {
               target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 2 },
               effects: [
-                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 29 } } },
+                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 23 } } },
                 {
                   type: 'ailment',
                   element: 'poison',
@@ -1538,11 +1538,11 @@ export const relics = [
   relic(
     'empresss_locket',
     "Empress's Locket",
-    { flat: { magicResist: 30, maxHp: 340, startingMana: 15 } },
+    { flat: { magicResist: 30, maxHp: 390, startingMana: 15 } },
     'The first time below {0.hpThreshold%} HP: chains {0.0.target.count} random enemies for [time:{0.0.0}s]. Each takes [dmg:{0.0.0.sharePct}% of the damage] the others take.',
     atHalf({
       target: { kind: 'random', team: 'enemies', count: 3 },
-      effects: [{ type: 'soulChain', durationSec: 4, sharePct: 40 }],
+      effects: [{ type: 'soulChain', durationSec: 4, sharePct: 44 }],
     }),
   ),
   relic(

@@ -81,7 +81,7 @@ export default defineCharacter({
     magicResist: 10,
     moveSpeed: 1.7,
     turnSpeed: 480,
-    attackDamage: 59,
+    attackDamage: 58,
     attackSpeed: 0.8,
     range: 3,
     maxMana: 70,

@@ -35,7 +35,7 @@ describe('the Chess Court trait', () => {
     expect(trait.map((t) => t.chess)).toEqual([
       { capturePct: 180 },
       { capturePct: 160, checkStunSec: 0.35 },
-      { capturePct: 160, checkStunSec: 0.35, royalPct: 5 },
+      { capturePct: 160, checkStunSec: 0.35, royalPct: 6 },
     ]);
   });
 

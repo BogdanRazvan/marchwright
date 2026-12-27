@@ -156,7 +156,7 @@ export const act1: ActDef = {
     eliteItems: 2,
     // 2026-12-24, spec 0153: the boss's stat multiplier went 0.75 to 0.78 (`npm run bosses`).
     // 2026-12-26: 0.78 to 0.67, so the poorer warbands of the harder floors still win about 70%.
-    enemyStatMult: [1.08, 1.08, 1.08, 1.13, 1.19, 1.36, 1.42, 1.44, 1.46, 1.47, 1.48, 1.5, 1.51, 1.53, 0.67],
+    enemyStatMult: [1.08, 1.08, 1.08, 1.13, 1.19, 1.36, 1.42, 1.44, 1.46, 1.47, 1.48, 1.5, 1.51, 1.53, 0.69],
     // Star caps (2026-12-01): early enemies fielded more 2★ units than a fresh warband can own (fight 2
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two
     // sooner from floor 4 (a run with a 3★ by floor 7 won every fight); floor 2 stays 1★ only.
