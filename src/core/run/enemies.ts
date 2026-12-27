@@ -69,6 +69,7 @@ function itemKind(ctx: GameCtx, id: UnitId): 'tank' | 'caster' | 'damage' {
 /**
  * Deals `count` rolled items of a tier over a team, on top of what its units hold: one each from the most
  * valuable down, then round again, each an item that suits its holder and that it does not hold yet.
+ * A tier between two mixes them: at 2.4, four in ten are tier 3, dealt first, and the rest tier 2.
  */
 function dealItems(
   ctx: GameCtx,
@@ -77,7 +78,10 @@ function dealItems(
   tier: number,
   rng: Rng,
 ): void {
-  const pool = itemPool(ctx, tier);
+  const low = Math.floor(tier);
+  const pool = itemPool(ctx, low);
+  const better = tier > low ? itemPool(ctx, low + 1) : [];
+  const betterCount = Math.round(count * (tier - low));
   const value = (id: UnitId): number => {
     const d = ctx.content.db.units[id];
     return d ? unitValue(d) : 0;
@@ -91,7 +95,7 @@ function dealItems(
     for (const u of order) {
       if (left <= 0) return;
       if (u.items.length >= ctx.config.run.itemSlots) continue;
-      const fresh = pool.filter((id) => !u.items.includes(id));
+      const fresh = (count - left < betterCount ? better : pool).filter((id) => !u.items.includes(id));
       const kind = itemKind(ctx, u.def);
       const suits = fresh.filter((id) => itemServes(ctx, id, kind));
       const from = suits.length ? suits : fresh;

@@ -806,7 +806,7 @@ export interface ActDef {
     readonly eliteBudgetMult: number;
     /** Units an enemy team may field over the floor's natural size (`teamSizeAt`), per floor index. */
     readonly extraUnits: readonly number[];
-    /** Items an enemy team carries per floor index, all of `itemTier`; the boss floor's go to boss and escort. */
+    /** Items an enemy team carries per floor index, of `itemTier` (2.4: four in ten tier 3, the rest tier 2); the boss floor's go to boss and escort. */
     readonly enemyItems: readonly number[];
     readonly itemTier: readonly number[];
     /** Items an elite carries over `enemyItems`. */

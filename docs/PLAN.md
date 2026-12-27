@@ -6405,3 +6405,17 @@ Lead them and the bard's Let them join, which now promises a Herald outright. Ov
 
 Asked for by the user. The tag under the boxes ("your Earthshaker Maul") is gone when "You pay" already names the item, on Melt it down and Finish a piece. Melt it down also
 read "the Bulwark Plate or the Whetstone"; you always got both, so it now says "and".
+
+## Change: act 3 brings tier 3 enemy items in gradually (2026-12-27)
+
+Asked for by the user, whose winning run fell apart from about floor 35: on that floor all 12 enemy items turned from tier 2 to tier 3 at once. `itemTier` may now lie between
+two tiers (2.35: 35 in 100 are tier 3, dealt to the most valuable units first). Act 3 goes 2.2, 2.35, 2.5, 2.65, 2.8 on floors 35 to 39 and is all tier 3 from 40, as before.
+
+| Fights won, 150 each (floors 34 to 40) | 34 | 35 | 36 | 37 | 38 | 39 | 40 |
+|---|---|---|---|---|---|---|---|
+| The user's last warband, rebuilt from its end screen, before | 96 | 76 | 57 | 57 | 43 | 37 | 31 |
+| after | 96 | 92 | 79 | 67 | 60 | 47 | 31 |
+| Quartermaster's warband, before | 99 | 94 | 91 | 85 | 83 | 71 | 73 |
+| after | 99 | 99 | 93 | 91 | 89 | 80 | 73 |
+
+`npm run gauntlet`: act 3 fights 57 to 60%, elites 10 to 13%, boss 38% unchanged; acts 1 and 2 unchanged.

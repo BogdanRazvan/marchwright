@@ -77,6 +77,19 @@ describe('visible strength (2026-12-27)', () => {
     }
   });
 
+  it('act 3 brings tier 3 items in over several floors, the most valuable units first', () => {
+    const act = acts[2]!;
+    const table = act.scaling.itemTier;
+    for (let i = 1; i < table.length; i++) expect(table[i]! - table[i - 1]!).toBeLessThanOrEqual(0.25);
+    for (const [i, tier] of table.slice(0, 14).entries()) {
+      const team = generateEnemies(ctx, act, node(31 + i, 'battle'), createRng(9));
+      const tiers = team.flatMap((u) => u.items.map((id) => ctx.content.db.items[id]!.tier));
+      const count = act.scaling.enemyItems[i]!;
+      expect(tiers.filter((x) => x === 3).length, `floor ${31 + i}`).toBe(Math.round(count * (tier - 2)));
+      expect(tiers.every((x) => x === 2 || x === 3)).toBe(true);
+    }
+  });
+
   it('gives a Vanguard items that keep it standing', () => {
     const act = acts[2]!;
     for (let seed = 1; seed <= 20; seed++)

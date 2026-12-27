@@ -156,7 +156,8 @@ export const act3: ActDef = {
     eliteBudgetMult: 1.15,
     extraUnits: [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0],
     enemyItems: [10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17],
-    itemTier: [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    // 2026-12-27: tier 3 comes in over floors 5 to 10, not all at once on floor 5.
+    itemTier: [2, 2, 2, 2, 2.2, 2.35, 2.5, 2.65, 2.8, 3, 3, 3, 3, 3, 3],
     eliteItems: 2,
     enemyStatMult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
