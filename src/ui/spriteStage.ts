@@ -92,6 +92,8 @@ interface Live {
   fill: number;
   /** Share of a too-tall figure's top that may leave the canvas (0: the whole figure shows). */
   crop: number;
+  /** Shrink a too big figure only as far as it needs, instead of a whole pixel step. */
+  snug: boolean;
   drawnKey: string;
   /** Client size, kept by a ResizeObserver (reading it every frame would force layout). */
   w: number;
@@ -177,7 +179,7 @@ function draw(l: Live, now: number): void {
   g.clearRect(0, 0, cw, ch);
   g.imageSmoothingEnabled = false;
   const box = idleBox(l.def);
-  const s = pixelSize(box, cw, ch, l.fill, l.crop);
+  const s = pixelSize(box, cw, ch, l.fill, l.crop, l.snug);
   const img = frameCanvas(l.def, l.role, index);
   // The idle figure's middle on the canvas's middle, its feet a little above the bottom.
   const ox = Math.round(cw / 2 - ((box.x0 + box.x1) / 2) * s);
@@ -185,8 +187,18 @@ function draw(l: Live, now: number): void {
   g.drawImage(img, ox, oy, img.width * s, img.height * s);
 }
 
-/** The art pixel size a figure is drawn at on a `cw`×`ch` canvas. */
-function pixelSize(box: Box, cw: number, ch: number, fill: number, crop: number): number {
+/**
+ * The art pixel size a figure is drawn at on a `cw`×`ch` canvas. `snug`: a figure too big for the shared size
+ * shrinks just enough to show whole; else it drops a whole step, which at 2 pixels means half its size.
+ */
+export function pixelSize(
+  box: Box,
+  cw: number,
+  ch: number,
+  fill: number,
+  crop: number,
+  snug = false,
+): number {
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   // Every unit at one pixel size, the one a standing figure fills the canvas at, so a rider or a
@@ -195,9 +207,12 @@ function pixelSize(box: Box, cw: number, ch: number, fill: number, crop: number)
   const whole = (v: number): number => (v >= 1 ? Math.floor(v) : v);
   const shared = whole(Math.min((ch * fill) / REFERENCE.h, (cw * 0.92) / REFERENCE.w));
   // Nothing may be lost: the room is what stands above the feet.
-  const high = crop > 0 ? (ch * 0.98) / (bh * (1 - crop)) : (ch * (0.5 + fill / 2)) / bh;
-  const roomy = whole(Math.min(high, (cw * 0.98) / bw));
-  return Math.min(shared, roomy);
+  const full = (ch * (0.5 + fill / 2)) / bh;
+  const wide = (cw * 0.98) / bw;
+  const room = Math.min(crop > 0 ? (ch * 0.98) / (bh * (1 - crop)) : full, wide);
+  if (!snug) return Math.min(shared, whole(room));
+  // One that has to shrink anyway shows all of itself: no top is cut off a trebuchet.
+  return room >= shared ? shared : Math.min(full, wide);
 }
 
 /**
@@ -228,7 +243,14 @@ function loop(now: number): void {
 export function attachSprite(
   canvas: HTMLCanvasElement,
   unit: string,
-  opts: { animate?: boolean; fill?: number; role?: SpriteRole; def?: SpriteDef; whole?: boolean } = {},
+  opts: {
+    animate?: boolean;
+    fill?: number;
+    role?: SpriteRole;
+    def?: SpriteDef;
+    whole?: boolean;
+    snug?: boolean;
+  } = {},
 ): SpriteFigure {
   const def = opts.def ?? SPRITE_DEFS[unit];
   if (!def) throw new Error(`no sprite for ${unit}`);
@@ -240,6 +262,7 @@ export function attachSprite(
     animate: opts.animate ?? true,
     fill: opts.fill ?? DEFAULT_FILL,
     crop: opts.whole ? 0 : cropOf(def),
+    snug: opts.snug ?? false,
     drawnKey: '',
     w: -1,
     h: -1,

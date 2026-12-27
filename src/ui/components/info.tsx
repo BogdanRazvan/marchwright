@@ -60,6 +60,7 @@ export function UnitFigure({
   role,
   wolf = false,
   wide = 1,
+  snug = false,
 }: {
   def: UnitId;
   size?: number;
@@ -71,6 +72,8 @@ export function UnitFigure({
   wolf?: boolean;
   /** The canvas's width in box widths: above 1 it runs past the sides, so a held out whip does not halve its unit's size. */
   wide?: number;
+  /** A figure too big for its canvas shrinks only as far as it needs, not to half its size. */
+  snug?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   const ref = useRef<HTMLCanvasElement>(null);
@@ -82,6 +85,7 @@ export function UnitFigure({
       const form = wolf ? WOLF_FORMS[d.id] : undefined;
       const fig = attachSprite(el, d.id, {
         animate,
+        snug,
         ...(role ? { role } : {}),
         // A wolf holds no raised weapon: show all of it, head too (the Moon Colossus is twice as tall).
         ...(form ? { def: form, whole: true } : {}),
@@ -89,7 +93,7 @@ export function UnitFigure({
       return () => fig.dispose();
     }
     return unitStage.attach(el, d, { animate });
-  }, [d, animate, role, wolf]);
+  }, [d, animate, role, wolf, snug]);
   return (
     <canvas
       ref={ref}
@@ -924,7 +928,7 @@ export function RecruitCard({
     >
       <span className="rc-rarity">{RARITY_NAME[d.rarity - 1]}</span>
       <span className="rc-stage">
-        <UnitFigure def={def} size={120} wide={CARD_WIDE} />
+        <UnitFigure def={def} size={120} wide={CARD_WIDE} snug />
         {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
       </span>
       <span className="rc-name">{d.name}</span>

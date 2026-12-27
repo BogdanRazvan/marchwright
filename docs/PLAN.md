@@ -6482,3 +6482,8 @@ the act were also harder than its boss.
 - `npm run gauntlet` reads the same before and after (act 2: battles 53%, elites 5%, boss 42%): its saved warbands hold almost no fights on these floors, so the table above used the late ones it has,
   and the lost run's two, against new enemies of each floor.
 - Two of the six warbands still win about nothing here, before and after: they were already far behind.
+
+## Change: big units no longer half size on recruit and Fighting Pit cards (2026-12-27)
+
+Asked for by the user. A figure even slightly too big for its card dropped a whole pixel step, to half its size: 8 units at 1 star, 31 at 2 and 58 at 3, like the Ringmaster and
+the Steam Knight. On these cards it now shrinks only as far as it needs to show whole (`snug` in `src/ui/spriteStage.ts`). Every other screen draws as before.
