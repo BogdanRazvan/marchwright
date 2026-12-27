@@ -118,6 +118,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Unlit's (`unlit`) sprites come from `snufffolk()` (spec 0160, `src/art/sprites/kit/snufffolk.ts`): a `soot`, `thief`, `maw`, `pale`,
   `dusk` or `ashen` body, and `star` 1 to 3. Candles are `candle()`, lanterns `lantern()`, smoke `smoke()`, mouths `gullet()` and night skies
   `farStars()` (`kit/snuffHeads.ts`). They all keep a candle at the shoulder.
+- Faction and class icons (spec 0168) are one simple mark on a solid coin, round for factions and square for classes: `TRAIT_MARKS` in
+  `src/art/traitMarks.ts`, written by `npm run trait-art`. A new faction adds its entry; `tests/traitMarks.test.ts` enforces it.
 - Every ranged unit shoots a pixel drawing of its own (spec 0167, `src/art/shots/<faction>.ts`, flown by `src/render3d/shots.ts`); a new
   one needs an entry unlike any other, and `tests/shots.test.ts` enforces it. The smear of a blow, the fall of the dead and the point a shot
   leaves from are added to every sprite by `finish()` (`kit/swing.ts`): a kit draws poses only, no effects.

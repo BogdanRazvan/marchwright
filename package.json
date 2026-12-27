@@ -39,6 +39,7 @@
     "gauntlet": "tsx src/tools/gauntlet.ts",
     "warlords": "tsx src/tools/warlords.ts",
     "item-art": "tsx src/tools/genAssets.ts --only items --force",
+    "trait-art": "tsx src/tools/genAssets.ts --only traits --force",
     "sprites": "tsx src/tools/sprites.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },

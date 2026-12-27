@@ -22,36 +22,40 @@ export const palette = {
   boardDark: '#332e24',
 } as const;
 
-/** One distinct colour per faction. */
+/**
+ * One distinct colour per faction and class: the coin of its icon (`TRAIT_MARKS`, spec 0168), or a
+ * stand-in where the coin is too pale or too dark to tint a panel (Oathbound, Dragon Cult, Mirror Order,
+ * Living Library, Chess Court).
+ */
 export const factionColors: Record<string, string> = {
   templars: '#d8c98f',
   mages: '#8a5cc4',
-  empire: '#c0392b',
-  northmen: '#5fa8d3',
-  barrow: '#8fa874',
-  elves: '#e07b1f',
-  dwarves: '#c9853e',
-  sultanate: '#e3b23c',
-  coven: '#7a3fb0',
-  legion: '#a8323a',
-  orcs: '#5a8a3a',
-  circus: '#d0345a',
-  moonbound: '#5c6e9a',
+  empire: '#c8281e',
+  northmen: '#2479ae',
+  barrow: '#4d6b50',
+  elves: '#b84a0b',
+  dwarves: '#7d4f18',
+  sultanate: '#f0b429',
+  coven: '#7a2fb8',
+  legion: '#8c1f35',
+  orcs: '#457518',
+  circus: '#d42468',
+  moonbound: '#3f5390',
   cult: '#a8321f',
   mirror: '#7fa3bd',
   library: '#8a5a3c',
-  hourglass: '#9a8444',
-  dream: '#6c5fa8',
+  hourglass: '#1f6b70',
+  dream: '#b48ad9',
   chess: '#7b5432',
-  bramble: '#6f8a3e',
-  unlit: '#4a5068',
+  bramble: '#1f5a38',
+  unlit: '#1d2547',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
   // Classes (spec 0030).
-  vanguard: '#8a9bb0',
-  blade: '#c8c8d0',
-  mystic: '#6fc2b4',
-  marksman: '#c98a3a',
+  vanguard: '#526a85',
+  blade: '#6b6b76',
+  mystic: '#0f7f6d',
+  marksman: '#96551f',
 };
 
 export const nodeColors: Record<string, string> = {

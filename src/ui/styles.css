@@ -1405,9 +1405,7 @@ h3 {
   gap: 3px;
 }
 .rc-trait img {
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--tc);
-  background: color-mix(in srgb, var(--tc) 22%, #fffaf0);
+  display: block;
 }
 .rc-pips {
   display: flex;
@@ -3986,8 +3984,8 @@ h3 {
   padding: 0 4px 0 10px;
 }
 .trait-chip img {
-  opacity: 0.5;
-  filter: saturate(0.35);
+  opacity: 0.75;
+  filter: saturate(0.6);
 }
 .trait-chip.active {
   color: var(--parchment);
@@ -5166,7 +5164,7 @@ h3 {
   margin: 0;
   font-family: var(--font-display, serif);
   font-size: 30px;
-  color: var(--tc);
+  color: color-mix(in srgb, var(--tc) 50%, var(--pm-ink));
 }
 .fl-rule {
   font-size: 18px;
@@ -5198,7 +5196,7 @@ h3 {
 .fl-step.on {
   border-color: var(--tc);
   color: #140f09;
-  background: color-mix(in srgb, var(--tc) calc(30% + var(--lv) * 50%), #fffaf0);
+  background: color-mix(in srgb, var(--tc) calc(20% + var(--lv) * 35%), #fffaf0);
 }
 .fl-tiers {
   display: flex;
@@ -5218,7 +5216,7 @@ h3 {
   height: 32px;
   border-radius: 6px;
   border: 1px solid var(--tc);
-  color: var(--tc);
+  color: color-mix(in srgb, var(--tc) 50%, var(--pm-ink));
   font-weight: 800;
 }
 .fl-count.exact {

@@ -6289,3 +6289,7 @@ Asked for by the user: look at their latest wins for what they do well beyond th
 - Tried and left out: chasing bonuses less (worse), counting ranged units for more (no change), taking 2★ lines four times deeper (much worse: too few bodies early).
 - **On the game the user played those wins on** (the content before `f0adbe2`), this bot wins 75% of its runs (80 runs, ±5), and the one before it 60%. So "easy for me" was largely that difficulty; the same bot wins 14% of the same seeds today.
 - **Warlords today** (80 runs each, ±4): Quartermaster and Champion 20%, Drillmaster 19%, nobody 14%, Moneylender 5%.
+
+## Change: faction icons you can tell apart (2026-12-27)
+
+Asked for by the user: some faction icons looked the same and were not clear. The user picked "Simple marks" out of 18 options (spec 0168). Every faction and class icon is now one simple shape on a solid coin, round for factions and square for classes, each with its own colour. The faction colours in chips, the library and the damage board follow the coins. No balance change.

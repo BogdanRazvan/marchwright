@@ -5,6 +5,7 @@
  * never clobbered.
  */
 import { itemArtSvg } from '../art/itemArt';
+import { traitMarkSvg } from '../art/traitMarks';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,212 +76,6 @@ const letterGlyph = (text: string, color: string): string =>
   `<text x="50" y="50" dy="0.35em" text-anchor="middle" font-family="${SERIF}" font-weight="bold" font-size="${text.length > 1 ? 44 : 64}" fill="${color}" stroke="${INK}" stroke-width="3" paint-order="stroke">${escapeXml(text)}</text>`;
 
 const initialOf = (s: string): string => (/[a-z0-9]/i.exec(s)?.[0] ?? '?').toUpperCase();
-
-// ---------------------------------------------------------------- faction emblems (0..100 box)
-
-const factionEmblemArt: Record<string, (c: string) => string> = {
-  // Cross pattee on a kite shield.
-  templars: (c) =>
-    shape('path', 'd="M14 10H86V46C86 70 70 86 50 94C30 86 14 70 14 46Z"', darken(c, 0.25), 2) +
-    shape('path', 'd="M44 18H56L54 40L76 38V50L54 48L56 80H44L46 48L24 50V38L46 40Z"', lighten(c, 0.25), 1.8),
-  // Four-point arcane star inside a ring.
-  mages: (c) =>
-    line('M50 50m-38 0a38 38 0 1 0 76 0a38 38 0 1 0 -76 0', lighten(c, 0.2), 2, 0.8) +
-    shape('polygon', `points="${starPoints(4, 50, 50, 44, 11)}"`, c, 2) +
-    shape('circle', 'cx="50" cy="50" r="8"', lighten(c, 0.5), 1.5),
-  // Rising sun: a disc with twelve rays.
-  empire: (c) =>
-    shape('polygon', `points="${starPoints(12, 50, 50, 46, 30, -Math.PI / 2)}"`, c, 2) +
-    shape('circle', 'cx="50" cy="50" r="22"', lighten(c, 0.25), 2),
-  // Northmen (spec 0033): a six-armed snowflake over a round shield.
-  northmen: (c) =>
-    shape('circle', 'cx="50" cy="50" r="42"', darken(c, 0.3), 2) +
-    inkedLine(
-      'M50 14V86M19 32L81 68M19 68L81 32M50 24L42 16M50 24L58 16M50 76L42 84M50 76L58 84',
-      lighten(c, 0.55),
-      3,
-    ) +
-    shape('circle', 'cx="50" cy="50" r="7"', lighten(c, 0.3), 1.5),
-  // The Barrow Host (spec 0050): a skull over a grave mound.
-  barrow: (c) =>
-    shape('path', 'd="M10 86C24 62 76 62 90 86Z"', darken(c, 0.35), 2) +
-    shape('circle', 'cx="50" cy="42" r="26"', lighten(c, 0.45), 2) +
-    shape('circle', 'cx="40" cy="40" r="6"', darken(c, 0.6), 1.5) +
-    shape('circle', 'cx="60" cy="40" r="6"', darken(c, 0.6), 1.5) +
-    line('M42 58V66M50 58V66M58 58V66', darken(c, 0.5), 2),
-  // Elves: a drawn bow, its arrow pointing up through a leaf.
-  elves: (c) =>
-    shape('path', 'd="M50 8C76 30 78 56 50 80C22 56 24 30 50 8Z"', darken(c, 0.25), 2) +
-    inkedLine('M12 52C22 88 78 88 88 52', lighten(c, 0.2), 5) +
-    line('M12 52L50 92L88 52', lighten(c, 0.6), 1.5) +
-    inkedLine('M50 92V26', lighten(c, 0.55), 3) +
-    shape('polygon', 'points="50,14 41,32 59,32"', lighten(c, 0.6), 1.5),
-  // Deepforge Dwarves (spec 0112): a hammer over an anvil.
-  dwarves: (c) =>
-    shape('path', 'd="M10 54H90L78 66H62V76L76 90H24L38 76V66H26Z"', darken(c, 0.3), 2) +
-    inkedLine('M50 48V30', lighten(c, 0.5), 6) +
-    shape('rect', 'x="24" y="10" width="52" height="22" rx="4"', lighten(c, 0.25), 2),
-  // The Sun Sultanate (spec 0114): a rayed sun rising over two dunes.
-  sultanate: (c) =>
-    shape('polygon', `points="${starPoints(16, 50, 44, 40, 26, -Math.PI / 2)}"`, lighten(c, 0.2), 2) +
-    shape('circle', 'cx="50" cy="44" r="18"', lighten(c, 0.5), 2) +
-    shape('path', 'd="M6 90C22 64 40 62 58 78C70 66 84 66 94 90Z"', darken(c, 0.3), 2),
-  // The Coven (spec 0115): a bubbling cauldron under a crescent moon.
-  coven: (c) =>
-    shape('path', 'd="M58 8A22 22 0 1 0 80 38A17 17 0 1 1 58 8Z"', lighten(c, 0.55), 2) +
-    shape('path', 'd="M14 50H86C86 76 72 90 50 90C28 90 14 76 14 50Z"', darken(c, 0.35), 2) +
-    shape('rect', 'x="10" y="44" width="80" height="9" rx="4"', darken(c, 0.1), 2) +
-    shape('circle', 'cx="36" cy="40" r="5"', lighten(c, 0.35), 1.5) +
-    shape('circle', 'cx="52" cy="36" r="4"', lighten(c, 0.35), 1.5),
-  // The Legion (spec 0116): a tall shield under a laurel arc.
-  legion: (c) =>
-    shape('path', 'd="M14 34C20 14 80 14 86 34"', lighten(c, 0.55), 3) +
-    shape('rect', 'x="30" y="26" width="40" height="62" rx="6"', c, 2) +
-    shape('rect', 'x="46" y="26" width="8" height="62"', lighten(c, 0.35), 1.5) +
-    shape('circle', 'cx="50" cy="57" r="9"', lighten(c, 0.5), 2),
-  // The Orc Warbands (spec 0117): a tusked skull over two crossed cleavers.
-  orcs: (c) =>
-    shape('path', 'd="M12 86L80 18L88 26L20 94Z"', darken(c, 0.3), 2) +
-    shape('path', 'd="M88 86L20 18L12 26L80 94Z"', darken(c, 0.3), 2) +
-    shape('path', 'd="M28 46C28 24 72 24 72 46C72 60 64 66 50 66C36 66 28 60 28 46Z"', lighten(c, 0.5), 2) +
-    shape('circle', 'cx="40" cy="46" r="5"', darken(c, 0.5), 1) +
-    shape('circle', 'cx="60" cy="46" r="5"', darken(c, 0.5), 1) +
-    shape('path', 'd="M38 62L34 74M62 62L66 74"', lighten(c, 0.7), 3),
-  // The Grand Carnival (spec 0119): a striped big top under a pennant.
-  circus: (c) =>
-    shape('path', 'd="M50 10V22"', darken(c, 0.3), 3) +
-    shape('polygon', 'points="50,10 70,15 50,20"', lighten(c, 0.4), 1.5) +
-    shape('path', 'd="M10 86L50 22L90 86Z"', lighten(c, 0.6), 2) +
-    shape('path', 'd="M50 22L26 86H40ZM50 22L60 86H74Z"', c, 1.5) +
-    shape('path', 'd="M42 86C42 70 58 70 58 86Z"', darken(c, 0.45), 1.5),
-  // The Moonbound (spec 0120): a wolf's head howling under a full moon.
-  moonbound: (c) =>
-    shape('circle', 'cx="62" cy="30" r="20"', lighten(c, 0.7), 2) +
-    shape('path', 'd="M22 90L30 58L24 40L36 50L44 44L58 24L60 40L70 56L66 64L52 62L52 90Z"', c, 2) +
-    shape('circle', 'cx="47" cy="52" r="3"', lighten(c, 0.8), 1) +
-    shape('path', 'd="M58 24L64 20"', darken(c, 0.4), 2),
-  // The Dragon Cult (spec 0122): a dragon's egg in a ring of flame.
-  cult: (c) =>
-    shape(
-      'path',
-      'd="M14 90C20 70 30 76 32 60C40 72 44 64 46 52C52 64 58 70 60 58C66 70 74 66 76 56C82 70 88 78 86 90Z"',
-      c,
-      2,
-    ) +
-    shape(
-      'path',
-      'd="M50 12C68 12 76 44 76 60C76 76 64 86 50 86C36 86 24 76 24 60C24 44 32 12 50 12Z"',
-      lighten(c, 0.55),
-      2,
-    ) +
-    shape('path', 'd="M34 46L44 52L52 44L62 52L68 46"', darken(c, 0.3), 2) +
-    shape('circle', 'cx="50" cy="66" r="6"', '#d2a43a', 1.5),
-  // The Mirror Order (spec 0123): a hand mirror, a crack across the glass.
-  mirror: (c) =>
-    shape('path', 'd="M44 64L56 64L58 92L42 92Z"', darken(c, 0.3), 2) +
-    shape('ellipse', 'cx="50" cy="38" rx="28" ry="32"', c, 2) +
-    shape('ellipse', 'cx="50" cy="38" rx="20" ry="24"', lighten(c, 0.6), 2) +
-    shape('path', 'd="M36 26L48 36L44 44L60 52"', darken(c, 0.4), 2),
-  // The Living Library (spec 0124): an open book, a red rubric line on each page.
-  library: (c) =>
-    shape('path', 'd="M14 30C28 24 42 26 50 34L50 82C42 74 28 72 14 78Z"', lighten(c, 0.55), 2) +
-    shape('path', 'd="M86 30C72 24 58 26 50 34L50 82C58 74 72 72 86 78Z"', lighten(c, 0.45), 2) +
-    shape('path', 'd="M22 44L42 42M58 42L78 44"', '#a02a24', 2) +
-    shape('path', 'd="M22 54L42 52M58 52L78 54M22 64L40 62M60 62L78 64"', darken(c, 0.4), 1.5),
-  // The Hourglass Monks (spec 0125): an hourglass, sand running from the top bulb into the bottom.
-  hourglass: (c) =>
-    shape('path', 'd="M28 16L72 16M28 84L72 84"', darken(c, 0.4), 4) +
-    shape(
-      'path',
-      'd="M32 18C32 40 48 44 48 50C48 56 32 60 32 82L68 82C68 60 52 56 52 50C52 44 68 40 68 18Z"',
-      lighten(c, 0.55),
-      2,
-    ) +
-    shape('path', 'd="M38 26C40 36 48 40 50 46C52 40 60 36 62 26Z"', c, 1.5) +
-    shape('path', 'd="M50 52L50 66M38 80C42 70 58 70 62 80Z"', c, 1.5),
-  // The Dreamwalkers (spec 0126): a crescent moon over a sleeper's closed eye, two stars.
-  dream: (c) =>
-    shape('path', 'd="M62 14A30 30 0 1 0 84 62A24 24 0 0 1 62 14Z"', lighten(c, 0.5), 2) +
-    shape('path', 'd="M30 70C38 78 54 78 62 70"', darken(c, 0.4), 3) +
-    shape('path', 'd="M34 74L30 80M46 77L46 84M58 74L62 80"', darken(c, 0.4), 2) +
-    shape('polygon', `points="${starPoints(5, 78, 26, 7, 3, 0)}"`, '#c07a9a', 1.5) +
-    shape('polygon', `points="${starPoints(5, 22, 34, 5, 2, 0)}"`, '#c07a9a', 1.5),
-  // The Chess Court (spec 0127): a carved knight's head over a board's corner of squares.
-  chess: (c) =>
-    shape('path', 'd="M18 70H82V86H18Z"', darken(c, 0.4), 2) +
-    shape(
-      'path',
-      'd="M18 70H34V78H18ZM50 70H66V78H50ZM34 78H50V86H34ZM66 78H82V86H66Z"',
-      lighten(c, 0.6),
-      1,
-    ) +
-    shape(
-      'path',
-      'd="M36 66C34 52 38 40 46 30L44 18L54 26C66 28 74 38 72 50L62 48C58 54 54 58 56 66Z"',
-      lighten(c, 0.5),
-      2,
-    ) +
-    shape('circle', 'cx="58" cy="36" r="2.5"', darken(c, 0.4), 1),
-  // The Bramble Pact (spec 0128): a thorned ring of briars.
-  bramble: (c) =>
-    shape('polygon', `points="${starPoints(8, 50, 50, 44, 30)}"`, lighten(c, 0.45), 2) +
-    shape('circle', 'cx="50" cy="50" r="16"', darken(c, 0.35), 2) +
-    shape('polygon', 'points="50,34 58,50 50,66 42,50"', c, 2),
-  // The Unlit (spec 0129): a snuffed candle under a dark hood.
-  unlit: (c) =>
-    shape('path', 'd="M30 82V44C30 28 38 16 50 16C62 16 70 28 70 44V82Z"', c, 2) +
-    shape('path', 'd="M42 82V42H58V82Z"', lighten(c, 0.55), 2) +
-    shape('circle', 'cx="50" cy="36" r="6"', darken(c, 0.4), 1.5) +
-    shape('path', 'd="M22 82H78"', lighten(c, 0.4), 2),
-  // Cog with a glowing core.
-  robots: (c) =>
-    shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +
-    shape('circle', 'cx="50" cy="50" r="26"', darken(c, 0.2), 2) +
-    shape('circle', 'cx="50" cy="50" r="11"', lighten(c, 0.55), 1.5),
-  // Oak leaf crossed by an arrow.
-  rangers: (c) =>
-    shape('path', 'd="M50 6C82 24 86 62 50 94C14 62 18 24 50 6Z"', c, 2) +
-    line('M50 18V88M50 44L34 34M50 44L66 34M50 64L32 52M50 64L68 52', darken(c, 0.35), 1.5) +
-    inkedLine('M12 88L82 18', lighten(c, 0.5), 3) +
-    shape('polygon', 'points="88,12 72,18 82,28"', lighten(c, 0.5), 1.5),
-  // Classes (spec 0030).
-  // Vanguard: a tower shield with a boss.
-  vanguard: (c) =>
-    shape('path', 'd="M22 10H78V58C78 76 64 88 50 94C36 88 22 76 22 58Z"', c, 2) +
-    line('M50 16V86M28 40H72', darken(c, 0.35), 2) +
-    shape('circle', 'cx="50" cy="40" r="9"', lighten(c, 0.4), 1.5),
-  // Blade: two crossed swords.
-  blade: (c) =>
-    inkedLine('M18 82L76 24', lighten(c, 0.45), 5) +
-    inkedLine('M82 82L24 24', lighten(c, 0.45), 5) +
-    inkedLine('M14 72L28 86M86 72L72 86', c, 5) +
-    shape('polygon', 'points="76,24 88,12 82,30"', lighten(c, 0.6), 1.2) +
-    shape('polygon', 'points="24,24 12,12 18,30"', lighten(c, 0.6), 1.2),
-  // Mystic: a flame over an open hand of light, inside a ring.
-  mystic: (c) =>
-    line('M50 50m-40 0a40 40 0 1 0 80 0a40 40 0 1 0 -80 0', lighten(c, 0.2), 2, 0.8) +
-    shape('path', 'd="M50 14C66 34 70 48 64 62C60 72 40 72 36 62C30 48 38 38 50 14Z"', c, 2) +
-    shape(
-      'path',
-      'd="M50 40C58 50 58 58 54 64C52 67 48 67 46 64C42 58 44 50 50 40Z"',
-      lighten(c, 0.55),
-      1.2,
-    ) +
-    line('M28 80H72', lighten(c, 0.3), 3),
-  // Marksman: an arrow through a target.
-  marksman: (c) =>
-    shape('circle', 'cx="50" cy="50" r="38"', darken(c, 0.2), 2) +
-    shape('circle', 'cx="50" cy="50" r="24"', c, 1.5) +
-    shape('circle', 'cx="50" cy="50" r="10"', lighten(c, 0.5), 1.5) +
-    inkedLine('M14 86L50 50', lighten(c, 0.6), 3) +
-    shape('polygon', 'points="50,50 38,54 46,46"', lighten(c, 0.6), 1.2) +
-    line('M14 86L8 78M14 86L22 92', lighten(c, 0.6), 2.5),
-};
-
-function factionEmblem(factionId: string, color: string): string {
-  const draw = factionEmblemArt[factionId];
-  return draw ? draw(color) : letterGlyph(initialOf(factionId), color);
-}
 
 // ---------------------------------------------------------------- items (96x96)
 
@@ -577,11 +372,15 @@ function nodeSvg(type: NodeType): string {
 // ---------------------------------------------------------------- traits (48x48)
 
 function traitSvg(t: TraitDef): string {
+  const drawn = traitMarkSvg(t.id, t.kind);
+  if (drawn) return drawn;
+  // No mark yet (`TRAIT_MARKS`): its first letter on a coin.
   const c = factionColors[t.id] ?? palette.dust;
-  const glyph = factionEmblem(t.id, lighten(c, 0.15));
-  // A hexagon in the faction colour.
-  const frame = `<polygon points="${starPoints(3, 24, 24, 22, 22, -Math.PI / 2)}" fill="${darken(c, 0.55)}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
-  return svg(48, frame + place(10, 10, 28, glyph));
+  return svg(
+    48,
+    `<circle cx="24" cy="24" r="23" fill="${darken(c, 0.4)}"/>` +
+      place(11, 11, 26, letterGlyph(initialOf(t.name.replace(/^The /, '')), palette.parchment)),
+  );
 }
 
 // ---------------------------------------------------------------- write
