@@ -10,10 +10,13 @@
  *   7. Meals only when nearly dead and rich. A 2★ common or rare whose copies stopped turning up gives way to
  *      unique and legendary units.
  *   8. Mana for the casters, defence for the Vanguards, damage for the Marksmen and Blades.
- * Minigames, quests, bands, sieges and prizes are played by the plain bot (`botStep`).
+ * And from the user's winning runs (their run history, 2026-12-27): a few lines taken deep, few Vanguards, a fight on
+ * most free floors, elites as soon as it can beat them, items piled on its best units, and pits drafted as a team.
+ * The other minigames, quests, bands, sieges and prizes are played by the plain bot (`botStep`).
  */
 import {
   applyAction,
+  autoPlace,
   boardUnits,
   benchUnits,
   BOARD_W,
@@ -24,12 +27,15 @@ import {
   copiesToEvolve,
   craftOptions,
   currentAct,
+  draftDone,
   eventChoices,
   freeBenchIndex,
   isPlayerCell,
   localFloor,
   nextSlotPrice,
   pickable,
+  pitBets,
+  pitPickBlocked,
   placeable,
   PLAYER_ROWS,
   previewEquip,
@@ -72,14 +78,27 @@ const TUNE = {
   towardsPct: 1.5,
   /** What copies held are worth, against the evolution they lead to. */
   copies: 0.7,
+  /**
+   * How much more a line counts once it has its 2★: a few lines taken deep beat many shallow ones. The user holds
+   * spare 2★ copies from floor 6 on and has the first 3★ long before the first boss.
+   */
+  deep: 2,
   /** A stuck 2★'s worth on the board: a little less, so its replacement gets the slot sooner. */
   stuck: 0.85,
-  /** What the board loses for each tank it is short of, one for every four units. */
+  /** What the board loses for each tank it is short of, one for every `tankPer` units (the user fields two or three). */
+  tankPer: 6,
   noTankPct: 8,
   /** The gain, in `WORTH`, that makes a unit worth locking the row for. */
   lockGain: 1,
   /** Our warband over the enemies (`edge`) before the bot looks for elites, sieges and bounties. */
-  strong: 0.85,
+  strong: 0.65,
+  /** What a battle and an elite it can beat are worth on the road, in gold: the user fights on most free floors. */
+  battle: 20,
+  elite: 30,
+  /** What each item already carried takes off the next one's worth: near 1, the best unit gets them all. */
+  stack: 0.9,
+  /** In a pit's draft, how much taking a fighter from the other side counts. */
+  deny: 0.5,
 };
 
 const ROLES = ['caster', 'tank', 'damage'] as const;
@@ -186,7 +205,7 @@ function boardWorth(ctx: GameCtx, units: readonly { d: UnitDef; w: number }[]): 
     if (next) pct += Math.min(n, next.count) * (n / next.count) * TUNE.towardsPct;
   }
   // A tank for every four units, or the ranged ones are reached at once.
-  const missing = Math.max(0, Math.ceil(units.length / 4) - front);
+  const missing = Math.max(0, Math.ceil(units.length / TUNE.tankPer) - front);
   return raw * (1 + pct / 100) * (1 - (TUNE.noTankPct / 100) * missing);
 }
 
@@ -245,7 +264,12 @@ function warbandWorth(ctx: GameCtx, s: RunState, defs: readonly UnitId[]): numbe
     const likely = Math.min(1, HARD_TO_FIND_ROWS / Math.max(1, rows));
     // One copy of a 1★ leads nowhere yet.
     const have = (need - left - (d.stars === 1 ? 1 : first)) / need;
-    total += TUNE.copies * likely * Math.max(0, have) * (worth(defOf(ctx, into)) - worth(d) / 2);
+    total +=
+      (d.stars === 1 ? 1 : TUNE.deep) *
+      TUNE.copies *
+      likely *
+      Math.max(0, have) *
+      (worth(defOf(ctx, into)) - worth(d) / 2);
   }
   return total;
 }
@@ -546,7 +570,7 @@ function giveItems(ctx: GameCtx, s: RunState): RunState {
         const d = defOf(ctx, u.def);
         // Its own kind of unit first, whatever the others are worth.
         const own = roles.includes(roleOf(d)) ? 1000 : 1;
-        const score = own * itemFit(ctx, id, roleOf(d)) * worth(d) * 0.8 ** u.items.length;
+        const score = own * itemFit(ctx, id, roleOf(d)) * worth(d) * TUNE.stack ** u.items.length;
         if (!best || score > best.score)
           best = {
             index,
@@ -610,9 +634,9 @@ function placeWorth(ctx: GameCtx, s: RunState, n: MapNode): number {
     case 'treasure':
       return 14;
     case 'battle':
-      return edge(ctx, s, n.floor) < 0.8 && hurt ? 8 : 16;
+      return edge(ctx, s, n.floor) < 0.8 && hurt ? TUNE.battle / 2 : TUNE.battle;
     case 'elite':
-      return edge(ctx, s, n.floor, elite) >= TUNE.strong ? 18 : hurt ? -8 : 3;
+      return edge(ctx, s, n.floor, elite) >= TUNE.strong ? TUNE.elite : hurt ? -8 : 3;
     case 'siege':
       return edge(ctx, s, n.floor) >= TUNE.strong ? 26 : -4;
     case 'inn':
@@ -771,6 +795,71 @@ function inn(ctx: GameCtx, s: RunState, log: BotLog): RunState {
   return act(ctx, s, { type: 'leaveNode' });
 }
 
+// ------------------------------------------------------------------ the Fighting Pit
+
+/** The pit's draft as the user plays it: fighters that make a team, taken with an eye on what the other side wants. */
+function pit(ctx: GameCtx, s: RunState, log: BotLog): RunState {
+  const ph = s.phase;
+  if (ph.kind !== 'minigame' || ph.setup.game !== 'pit') return botStep(ctx, s, log);
+  const { setup, state } = ph;
+  const d = state.draft;
+  if (state.stage === 'done') return botStep(ctx, s, log);
+  if (!state.bet || !d)
+    return act(ctx, s, {
+      type: 'pitBet',
+      bet: Math.max(
+        ...pitBets(ctx, s.gold)
+          .filter((b) => !b.blocked)
+          .map((b) => b.bet),
+      ),
+    });
+  const team = (at: readonly number[]): { d: UnitDef; w: number }[] =>
+    at.map((i) => {
+      const def = defOf(ctx, setup.fighters[i] ?? '');
+      return { d: def, w: worth(def) };
+    });
+  if (!draftDone(setup, d)) {
+    const mine = team(d.you.fighters);
+    const theirs = team(d.them.fighters);
+    const adds = (to: typeof mine, i: number): number =>
+      boardWorth(ctx, [...to, ...team([i])]) - boardWorth(ctx, to);
+    const mean = team(setup.fighters.map((_, i) => i)).reduce((n, u) => n + u.w, 0) / setup.fighters.length;
+    const options = [
+      ...setup.fighters.map((_, index) => ({
+        kind: 'fighter' as const,
+        index,
+        v: adds(mine, index) + TUNE.deny * adds(theirs, index),
+      })),
+      // An item is worth a share of the fighter that carries it.
+      ...setup.items.map((id, index) => ({ kind: 'item' as const, index, v: 0.2 * mean * bestFit(ctx, id) })),
+    ].filter((o) => pitPickBlocked(setup, d, 'you', o.kind, o.index) === null);
+    const best = options.reduce((a, b) => (b.v > a.v ? b : a));
+    return act(ctx, s, { type: 'pitPick', kind: best.kind, index: best.index });
+  }
+  const fighters = team(d.you.fighters);
+  const items: number[][] = fighters.map(() => []);
+  d.you.items.forEach((at, k) => {
+    const id = setup.items[at] ?? '';
+    const value = (i: number): number =>
+      (items[i]?.length ?? 0) >= ctx.config.run.itemSlots
+        ? -1
+        : itemFit(ctx, id, roleOf(fighters[i]!.d)) * fighters[i]!.w * 0.9 ** items[i]!.length;
+    items[fighters.reduce((b, _, i) => (value(i) > value(b) ? i : b), 0)]?.push(k);
+  });
+  // It does not see where they stand, but everyone lines up the same way.
+  const foes = autoPlace(
+    ctx,
+    d.them.fighters.map((i) => setup.fighters[i] ?? ''),
+    'enemy',
+  );
+  const cells = placeAgainst(
+    ctx,
+    fighters.map((f) => ({ def: f.d.id, items: [] })),
+    foes.map((cell) => ({ cell })),
+  );
+  return act(ctx, s, { type: 'pitFight', cells, items });
+}
+
 /** One decision. Returns the next state. */
 export function playerStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
   if (s.evolution) return botStep(ctx, s, log);
@@ -801,6 +890,8 @@ export function playerStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         ? act(ctx, s, { type: 'takeTreasureGold' })
         : act(ctx, s, { type: 'pickItem', index: bestItem(ctx, s, ph.items) });
     }
+    case 'minigame':
+      return pit(ctx, s, log);
     default:
       return botStep(ctx, s, log);
   }

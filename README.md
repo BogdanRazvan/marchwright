@@ -252,9 +252,8 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 `npm run sim -- --runs 500` plays full runs with the player bot (`src/tools/playerBot.ts`), which follows the
 user's own way of playing: board slots first, then copies and synergies, the recruit row locked for what it can't pay
 for yet, ranged units placed with an enemy in reach, items only with more than 15 gold and given to the
-class they suit, and the road that pays most. The report shows win rate, where runs ended, health lost per
-floor, and pick and win rates per unit and item. It clears act 1 in just under half its runs and wins about 8%, still
-well below the user, so judge difficulty with `npm run gauntlet` (see `docs/PLAN.md` for the latest numbers).
+class they suit, a few lines taken deep, and the road that pays most, elites included. The report shows win rate, where runs ended, health lost per
+floor, and pick and win rates per unit and item. It clears act 1 in just under half its runs and wins about 15%, so judge difficulty with `npm run gauntlet` (see `docs/PLAN.md` for the latest numbers).
 `--bot plain` plays the old naive bot, which reports before 2026-12-27 used; `bosses` and `roster` still do.
 
 ## 3D battlefield (prototype)

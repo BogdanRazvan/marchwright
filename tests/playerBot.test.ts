@@ -10,7 +10,7 @@ import {
   type RunState,
 } from '../src/core';
 import { createGameCtx } from '../src/content';
-import { playRun, type BotLog } from '../src/tools/bot';
+import { botStep, playRun, type BotLog } from '../src/tools/bot';
 import { field, isStuck, ITEM_GOLD, itemFit, MEAL, playerStep, roleOf } from '../src/tools/playerBot';
 
 const ctx = createGameCtx();
@@ -162,6 +162,22 @@ describe('the player bot', () => {
       expect(itemFit(ctx, item, role)).toBeGreaterThan(0.9);
     }
   });
+
+  it('drafts a pit to its fight, and wins more of them than the plain bot', () => {
+    const won = (step: typeof botStep): number => {
+      let n = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const run = newRun(ctx, seed);
+        const node = Object.values(run.map.nodes).find((x) => x.floor === 8)?.id ?? '';
+        let s: RunState = { ...run, gold: 12, phase: { kind: 'pit', node } };
+        for (let i = 0; i < 60 && s.phase.kind !== 'battle'; i++) s = step(ctx, s, log());
+        expect(s.phase.kind).toBe('battle');
+        if (s.phase.kind === 'battle' && s.phase.won) n++;
+      }
+      return n;
+    };
+    expect(won(playerStep)).toBeGreaterThan(won(botStep));
+  }, 60_000);
 
   it('plays the same run the same way, under every warlord', () => {
     const end = (seed: number, led?: string): string =>

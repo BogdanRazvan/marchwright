@@ -6265,3 +6265,27 @@ Asked for by the user, with their own eight rules. `src/tools/playerBot.ts` play
   rerolling did not help, and it buys as many slots without.
 - **Where it dies**: 32% of runs at the act 1 boss, 13% at each of the other two. In a 300 run sample it won only 5 to 25% of its battles on floors 9 to 13, and 72% or more on most floors of act 3: the second half of act 1 is its hardest stretch.
 - **Warlords** (100 runs each, ±3): Drillmaster 18%, Quartermaster and Champion 14%, nobody, Widow and Surgeon 11%, Relic Bearer and Herald 7%, Moneylender 2%. The bot never saves gold for the Moneylender's interest, so that one is not fair to him.
+
+## Change: the player bot learns from the user's wins (2026-12-27)
+
+Asked for by the user: look at their latest wins for what they do well beyond the rules they gave, and teach the bot. Read from their run history: three wins and the unbeaten Drillmaster run, against 60 bot runs, floor by floor.
+
+| What the user does | User | Bot before | In the bot now |
+|---|---|---|---|
+| Goes deep on a few lines: 3★ units at the act 2 boss | 3.5 | 1.7 | a line with a 2★ counts double towards its 3★ |
+| Holds spare 2★ copies on the bench, floors 11 to 14 | 1.7 | 0 | the same |
+| Few Vanguards at the act 1 boss, more ranged units | 2 (5.3 ranged) | 3.2 (3.9) | one tank for every six units, was four |
+| Elites, as a share of act 1 fights | 16% | 5% | from an edge of 0.65 (was 0.85), and worth more on the road |
+| Items on the best unit, floors 11 to 14 | 2.1 | 1.3 | hardly any loss for a second and third item |
+| Fighting Pits won | 15 of 18 | about half | drafts a team, takes what the other side wants, items by role, the biggest bet: 61% of 750, was 55% |
+
+| | Before | After |
+|---|---|---|
+| Runs won, seeds 5001 to 5500 | 8.0% | 14.6% |
+| Clears act 1, act 2 | 46.2, 14.6% | 43.4, 21.4% |
+| 3★ units on the last board | 1.15 | 1.71 |
+
+- Tuned on other seeds: 10 to 17% and 11 to 13% against the old settings there. Act 1 did not get easier for it; all the gain is after it.
+- Tried and left out: chasing bonuses less (worse), counting ranged units for more (no change), taking 2★ lines four times deeper (much worse: too few bodies early).
+- **On the game the user played those wins on** (the content before `f0adbe2`), this bot wins 75% of its runs (80 runs, ±5), and the one before it 60%. So "easy for me" was largely that difficulty; the same bot wins 14% of the same seeds today.
+- **Warlords today** (80 runs each, ±4): Quartermaster and Champion 20%, Drillmaster 19%, nobody 14%, Moneylender 5%.
