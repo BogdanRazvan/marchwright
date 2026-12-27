@@ -100,7 +100,10 @@ export function formatMods(mods: StatMods): string[] {
       k === 'duelDodge' ||
       k === 'missChance' ||
       k === 'critChance' ||
-      k === 'critDamage'
+      k === 'critDamage' ||
+      k === 'healingTakenMult' ||
+      k === 'damageTakenMult' ||
+      k === 'damageTakenFromOthers'
     )
       out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
     else if (k === 'manaGainMult' || k === 'manaFromDamageMult')

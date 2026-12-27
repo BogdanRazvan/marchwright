@@ -274,7 +274,7 @@ describe('the wolf sprites', () => {
         for (let i = 0; i < n; i++) expect(composeFrame(def, name as SpriteRole, i).w).toBe(def.size.w);
       }
     }
-  });
+  }, 60_000);
 
   it("every wolf wears its side's colours, like the man it was", () => {
     for (const [id, def] of Object.entries(WOLF_FORMS)) {

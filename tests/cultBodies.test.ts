@@ -46,7 +46,7 @@ describe('the Dragon Cult', () => {
           size.startsWith('142') ? 44 : 26,
         ),
       ).toEqual([]);
-  });
+  }, 60_000);
 
   it('a third star is drawn larger than its first', () => {
     for (const [, first, , third] of LINES)

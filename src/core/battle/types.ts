@@ -355,6 +355,14 @@ export type BattleEvent =
       readonly stacks?: number;
       /** The most stacks it can reach (spec 0116 wall pips, spec 0117 rage marks). */
       readonly cap?: number;
+      /** What one copy of it changes on its bearer, for the unit panel. */
+      readonly stats?: StatMods;
+      /** One more copy next to those already there, each with its own timer, instead of a renewal. */
+      readonly copy?: true;
+      /** Health it gives back a second (a heal over time). */
+      readonly healPerSec?: number;
+      /** What an ailment's stacks deal a second together, before armor and resistance. */
+      readonly damagePerSec?: number;
     }
   | {
       readonly type: 'statusEnded';

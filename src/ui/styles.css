@@ -3875,21 +3875,50 @@ h3 {
   font-size: 18px;
   color: var(--dust);
 }
-.ui-statuses {
+.ui-effects {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  flex-direction: column;
+  gap: 8px;
 }
-.ui-status {
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid;
+.ui-effects-none {
+  margin: 0;
+  color: var(--dust);
+}
+.ui-effect-group {
+  --ec: #3f7a34;
+}
+.ui-effect-group.bad {
+  --ec: var(--pm-red);
+}
+.ui-effect-group h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: var(--ec);
+}
+.ui-effect-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ui-effect-group li {
+  line-height: 1.3;
+}
+.ui-effect-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ec);
+}
+.ui-effect-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pm-ink);
+}
+.ui-effect-from {
   font-size: 14px;
-  font-weight: 600;
-}
-.ui-status.buff {
-  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
-  color: var(--gold);
+  color: var(--dust);
 }
 .stat-grid > div.buffed > span:last-child {
   color: #8fd17a;

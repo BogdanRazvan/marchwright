@@ -27,7 +27,7 @@ export {
   type IntoTree,
 } from './content';
 export { simulate, cheb } from './battle/simulate';
-export { statsAt, startingStats } from './battle/inspect';
+export { effectsAt, statsAt, startingStats, type EffectOn } from './battle/inspect';
 export { battleMeter, type MeterRow } from './battle/meter';
 export {
   cannonSpot,

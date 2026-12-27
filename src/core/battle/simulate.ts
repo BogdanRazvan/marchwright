@@ -2944,6 +2944,7 @@ class Battle {
       untilTick: until,
       source: first.source.uid,
       stacks: pile.stacks.length,
+      damagePerSec: pile.stacks.reduce((sum, s) => sum + s.perPulse, 0) * 2,
     });
     if (pile.stacks.length !== before) this.recompute(target);
   }
@@ -4414,8 +4415,9 @@ class Battle {
           tick: t,
           uid: target.uid,
           status: e.id,
-          untilTick: until,
+          untilTick: existing ? existing.until : until,
           source: owner.uid,
+          healPerSec: (existing ? existing.perPulse : perPulse) * 2,
         });
         return 0;
       }
@@ -5820,6 +5822,11 @@ class Battle {
       untilTick: until,
       source: owner.uid,
       ...(stacks !== undefined && capRule ? { stacks, cap: capRule.maxStacks } : {}),
+      // A renewal keeps the stats of the copy already there.
+      ...((existing && spec.stacking === 'refresh' ? existing.stats : spec.stats)
+        ? { stats: (existing && spec.stacking === 'refresh' ? existing.stats : spec.stats) as StatMods }
+        : {}),
+      ...(spec.stacking === 'stack' ? { copy: true as const } : {}),
     });
     if (full)
       this.emit({
@@ -5829,6 +5836,7 @@ class Battle {
         status: `${spec.id}_full`,
         untilTick: until,
         source: owner.uid,
+        ...(capRule?.atCap ? { stats: capRule.atCap } : {}),
       });
   }
 

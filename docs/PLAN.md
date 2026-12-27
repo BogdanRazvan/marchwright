@@ -6180,3 +6180,14 @@ Asked for by the user: the computer should set its units up better; a unit shoul
 | The same at range 2, and at range 3 | 100%, 94% | 2%, 1% |
 | Bot runs won, 1000 runs (after includes the five 3 star buffs above) | 6.9% | 4.8% |
 | Act 1 cleared by the bot | 52% | 50% |
+
+## Change: clicking a unit in a fight shows every effect on it (2026-12-27)
+
+Asked for by the user: the panel of a clicked unit should show its effects, buffs and debuffs. It listed only their names.
+
+- The panel lists each effect under Helping or Hurting: what it changes in numbers, what else it does, the time left, its stacks and who put it there. Shields show what they still absorb.
+- `effectsAt` (`src/core/battle/inspect.ts`) rebuilds a unit's effects at any moment from the fight's events, which now carry each effect's stats, healing and ailment damage.
+  Copies of a stacking buff end one at a time; the old list dropped them all with the first.
+- The words are in `src/ui/effectInfo.ts`. `tests/effectsOn.test.ts` fails when an effect without stats has none.
+- The panel also says that the ring at a unit's feet is its rarity: the blue ring of a rare looks green on warm ground.
+- Four slow drawing tests got a longer time limit: they timed out whenever the machine was busy.

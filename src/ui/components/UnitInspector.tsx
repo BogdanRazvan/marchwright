@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { SHIELD_HINT, SkillText } from './SkillText';
 import {
   describe,
+  effectsAt,
   startingStats,
   statsAt,
   type BattleInput,
@@ -9,31 +10,12 @@ import {
   type Stats,
 } from '../../core';
 import type { UnitInspect } from '../../render3d/types';
+import { effectView } from '../effectInfo';
 import { statLines } from '../format';
 import { gameCtx as ctx } from '../store';
 import { usedSkills } from './BossBar';
 import { PassiveTag } from './PassiveTag';
 import { HiddenSkills, ItemIcon, RarityTag, SpellTag, StarTag, TraitBadge, UnitPortrait } from './info';
-
-/** Crowd control and damage over time, by status id: what the panel calls them and their colour. */
-const CONTROL: Readonly<Record<string, { name: string; color: string }>> = {
-  stun: { name: 'Stunned', color: '#f1c94b' },
-  root: { name: 'Rooted', color: '#7fae4a' },
-  taunt: { name: 'Taunted', color: '#d65a4a' },
-  tied: { name: 'Tied', color: '#7f9a4e' },
-  soul_chain: { name: 'Chained', color: '#9a78dc' },
-  fire: { name: 'Burning', color: '#f0803a' },
-  poison: { name: 'Poisoned', color: '#8fd14f' },
-  bleed: { name: 'Bleeding', color: '#c2312b' },
-  frost: { name: 'Frost', color: '#9fd6f5' },
-  hex: { name: 'Hexed', color: '#a45ee0' },
-  stealth: { name: 'Hidden', color: '#9a8fb0' },
-  block: { name: 'Blocking', color: '#cfe4f5' },
-};
-
-/** A buff's id as words: "squire_ward" reads "Squire ward". */
-const statusName = (id: string): string =>
-  CONTROL[id]?.name ?? (id.charAt(0).toUpperCase() + id.slice(1)).replace(/_/g, ' ');
 
 /** Lines where a lower number is the better one. */
 const LOWER_IS_BETTER = new Set(['Damage from others']);
@@ -123,20 +105,7 @@ export function UnitInspector({
           <div className="ui-fallen">Fallen</div>
         )}
 
-        {now.statuses.length > 0 && (
-          <div className="ui-statuses">
-            {now.statuses.map((s) => (
-              <span
-                key={s}
-                className={`ui-status ${CONTROL[s] ? 'control' : 'buff'}`}
-                style={CONTROL[s] ? { borderColor: CONTROL[s].color, color: CONTROL[s].color } : undefined}
-              >
-                {statusName(s)}
-                {(now.stacks[s] ?? 0) > 1 ? ` ×${now.stacks[s]}` : ''}
-              </span>
-            ))}
-          </div>
-        )}
+        {now.alive && <Effects uid={uid} now={now} result={result} rarity={d.rarity} />}
 
         {stats && (
           <StatGrid stats={stats} start={start} tempo={tempo} spread={ctx.config.battle.damageSpread} />
@@ -181,6 +150,87 @@ export function UnitInspector({
         )}
       </div>
     </aside>
+  );
+}
+
+/** The unit that spawned as `uid`: its name and side, for "from whom". */
+function spawnOf(result: BattleResult, uid: number): { name: string; team: string } | null {
+  const e = result.events.find((x) => x.type === 'unitSpawned' && x.uid === uid);
+  if (e?.type !== 'unitSpawned') return null;
+  return { name: ctx.content.db.units[e.def]?.name ?? '', team: e.team };
+}
+
+/** Everything on the unit now: what each effect does, who put it there and how long it still lasts. */
+function Effects({
+  uid,
+  now,
+  result,
+  rarity,
+}: {
+  uid: number;
+  now: UnitInspect;
+  result: BattleResult;
+  rarity: number;
+}) {
+  const tps = ctx.config.battle.ticksPerSecond;
+  const shown = effectsAt(result.events, uid, now.tick).map((e) => ({ e, view: effectView(e, ctx.config) }));
+  const groups = [
+    { title: 'Helping', good: true },
+    { title: 'Hurting', good: false },
+  ].map((g) => ({ ...g, list: shown.filter((x) => x.view.good === g.good) }));
+  const shield = now.shield > 0;
+  return (
+    <section className="ui-effects" aria-label="Effects on it now">
+      {shown.length === 0 && !shield && <p className="ui-effects-none">No effects on it now.</p>}
+      {groups.map(
+        (g) =>
+          (g.list.length > 0 || (g.good && shield)) && (
+            <div key={g.title} className={`ui-effect-group ${g.good ? 'good' : 'bad'}`}>
+              <h4>{g.title}</h4>
+              <ul>
+                {g.good && shield && (
+                  <li>
+                    <div className="ui-effect-head">
+                      <b>Shield</b>
+                    </div>
+                    <div>Absorbs the next {Math.round(now.shield)} damage</div>
+                  </li>
+                )}
+                {g.list.map(({ e, view }) => {
+                  const by = e.source === uid ? null : spawnOf(result, e.source);
+                  return (
+                    <li key={e.id}>
+                      <div className="ui-effect-head">
+                        <b>
+                          {view.name}
+                          {(e.count > 1 || e.cap !== undefined) &&
+                            ` ×${e.count}${e.cap !== undefined ? ` of ${e.cap}` : ''}`}
+                        </b>
+                        {e.until !== null && (
+                          <span className="ui-effect-time">
+                            {Math.max(0, (e.until - now.tick) / tps).toFixed(1)}s
+                          </span>
+                        )}
+                      </div>
+                      <div>{view.lines.join(', ').replace(/\., /g, '. ')}</div>
+                      {by?.name && (
+                        <div className="ui-effect-from">
+                          From {by.team === now.team ? 'ally' : 'enemy'} {by.name}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ),
+      )}
+      {rarity >= 2 && (
+        <div className="ui-effect-from">
+          The ring at its feet shows it is <RarityTag level={rarity} />, not an effect.
+        </div>
+      )}
+    </section>
   );
 }
 

@@ -282,7 +282,7 @@ describe('map land arenas', () => {
       }
     }
     expect(seen).toBeGreaterThan(20);
-  }, 60000);
+  }, 60_000);
 
   // Spec 0077: the land at battle scale.
   describe('at battle scale', () => {
