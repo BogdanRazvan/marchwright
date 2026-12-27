@@ -1382,6 +1382,12 @@ h3 {
   display: grid;
   place-items: center;
 }
+/* Shown smaller, on the same feet line, so heads and hats stay under the rarity label. Scaled here because a
+   smaller canvas would drop the sprite a whole pixel step, to half its size. */
+.rc-stage .figure {
+  transform: scale(0.8);
+  transform-origin: 50% 92%;
+}
 .rc-name {
   padding: 0 6px;
   max-width: 100%;
