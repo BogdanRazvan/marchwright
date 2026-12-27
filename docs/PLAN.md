@@ -6400,3 +6400,8 @@ Reported by the user: a card promised a random Barrow Host unit and a Ballista j
 that cost, any unit of the cost joined instead. Such a card is now not dealt, as with a fixed recruit outside the pool (spec 0032). This covers Raise the dead, Hire a risen,
 Lead them and the bard's Let them join, which now promises a Herald outright. Over 2000 seeds, 486 runs have the Barrow Host; 32 of those have no 2-cost line of it and 50 no
 3-cost one, and 281 of all runs have no 2-cost Herald.
+
+## Change: the Cold Forge names the item once (2026-12-27)
+
+Asked for by the user. The tag under the boxes ("your Earthshaker Maul") is gone when "You pay" already names the item, on Melt it down and Finish a piece. Melt it down also
+read "the Bulwark Plate or the Whetstone"; you always got both, so it now says "and".

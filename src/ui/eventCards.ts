@@ -74,6 +74,12 @@ export interface LedgerLine {
   readonly icon?: 'coin' | 'heart';
 }
 
+/** Whether the "You pay" lines already say the label's bracketed note: "your Whetstone" is "The Whetstone". */
+export function notePaid(note: string, pays: readonly LedgerLine[]): boolean {
+  const bare = (s: string): string => s.replace(/^(the|your) /i, '');
+  return pays.some((p) => note.includes(bare(p.text)));
+}
+
 /** The names a ledger needs from the content. */
 export interface LedgerNames {
   readonly item: (id: string) => string;
@@ -292,7 +298,7 @@ function sortOutcomes(
         gets.push({
           text: o.give
             .map((g) => `the ${names.item(g)}`)
-            .join(' or ')
+            .join(' and ')
             .replace(/^t/, 'T'),
         });
         break;

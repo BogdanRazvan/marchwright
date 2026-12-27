@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import { fightLossRange, questRewardLines, type EventChoice } from '../../core';
-import { choiceCard, choiceLedger, type LedgerLine } from '../eventCards';
+import { choiceCard, choiceLedger, notePaid, type LedgerLine } from '../eventCards';
 import { gameCtx, useGame } from '../store';
 import { Icon } from './Icon';
 import { ItemFacts, UnitPortrait } from './info';
@@ -86,8 +86,6 @@ export function ChoiceHand({
           const card = choiceCard(c);
           // What it takes (red) and gives (green), from its outcomes: the price tag moves into the red box.
           const ledger = choiceLedger(c, { ...names, fights: ctx.config.run.blessingFights }, fightLoss);
-          const paid = (note: string): boolean =>
-            ledger.pays.some((p) => p.text === note || note.includes(p.text));
           // "Take the Phoenix Plume" or "Take 12 gold" over a "You get" box that shows the same: no title.
           const got = c.reward?.item ? db.items[c.reward.item]?.name : undefined;
           const echo =
@@ -201,13 +199,15 @@ export function ChoiceHand({
                     </span>
                   )}
                   <span className="hand-tags">
-                    {card.note && !(need && /on your board/.test(card.note)) && !paid(card.note) && (
-                      <span className="hand-tag">
-                        {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
-                        {/health/.test(card.note) && <Icon name="heart" size={15} />}
-                        {card.note}
-                      </span>
-                    )}
+                    {card.note &&
+                      !(need && /on your board/.test(card.note)) &&
+                      !notePaid(card.note, ledger.pays) && (
+                        <span className="hand-tag">
+                          {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
+                          {/health/.test(card.note) && <Icon name="heart" size={15} />}
+                          {card.note}
+                        </span>
+                      )}
                   </span>
                 </span>
                 {bar && (

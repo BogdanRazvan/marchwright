@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventChoice } from '../src/core/defs';
-import { choiceCard, choiceLedger } from '../src/ui/eventCards';
+import { choiceCard, choiceLedger, notePaid } from '../src/ui/eventCards';
 import { ctx } from './helpers';
 
 const choice = (label: string, outcomes: EventChoice['outcomes'] = [{ kind: 'nothing' }]): EventChoice => ({
@@ -120,6 +120,17 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
       "The act's boss fights with 15% less health",
     ]);
     expect(l.said).toBe(true);
+  });
+
+  it('melting an item says it once, and gives both parts', () => {
+    const c = choice('Melt it down (your Maul): back into Plate and Whetstone', [
+      { kind: 'replaceItem', take: 'Maul', give: ['Plate', 'Whetstone'] },
+    ]);
+    const l = choiceLedger(c, names);
+    expect(l.pays).toEqual([{ text: 'The Maul' }]);
+    expect(l.gets).toEqual([{ text: 'The Plate and the Whetstone' }]);
+    expect(notePaid(choiceCard(c).note!, l.pays)).toBe(true);
+    expect(notePaid('2 Vanguard on your board', l.pays)).toBe(false);
   });
 
   it('a catch the card does not say in a risk box goes in red', () => {
