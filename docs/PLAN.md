@@ -6464,3 +6464,21 @@ Asked for by the user, after a test of all 20 factions: the Dwarves and Oathboun
 - **Bonus budget** (`npm run factions`): Coven 5 is still over (5.9% a slot against 5.5) and Coven 1 under (7.0 against 8), as before; the other tiers measured are inside. The Frostborn tiers were not measured.
 - **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 85, 43, 36% > 85, 42, 34%.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: act 2's last fights climb slower (2026-12-27)
+
+Asked for by the user, after a run that won every act 2 fight up to floor 23, had no fight on floors 24 to 27, and lost floor 28 (0% on replay) and then the boss. The last fights of
+the act were also harder than its boss.
+
+- **Act 2 `battleBudget`**, floors 25 to 29: 89, 92, 99, 103, 108 > 85, 86, 87, 88, 90. Elites follow, as their budget is a share of it. Bosses, items and extra units are unchanged.
+
+| Share won, six late act 2 warbands (100 fights each a floor) | 25 | 26 | 27 | 28 | 28, elite |
+|---|---|---|---|---|---|
+| Before | 33% | 29% | 21% | 19% | 9% |
+| After | 36% | 36% | 33% | 31% | 21% |
+| The lost run's floor 28 warband, before | 45% | 40% | 12% | 19% | 5% |
+| The lost run's floor 28 warband, after | 46% | 57% | 41% | 41% | 16% |
+
+- `npm run gauntlet` reads the same before and after (act 2: battles 53%, elites 5%, boss 42%): its saved warbands hold almost no fights on these floors, so the table above used the late ones it has,
+  and the lost run's two, against new enemies of each floor.
+- Two of the six warbands still win about nothing here, before and after: they were already far behind.

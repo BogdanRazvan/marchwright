@@ -162,7 +162,9 @@ export const act2: ActDef = {
     // boss's stat multiplier 1.1 to 0.88 (`npm run sim`: 25 to 40% whole-run win rate).
     // 2026-12-27, the user's ask: no hidden percentage. What enemies had in extra health and attack damage they now
     // field as more units, stars and items, at the same difficulty (`npm run gauntlet`); see docs/PLAN.md.
-    battleBudget: [46, 51, 55, 60, 65, 70, 76, 80, 85, 89, 92, 99, 103, 108, 0],
+    // 2026-12-27, the user's ask: floors 10 to 14 (run floors 25 to 29) climb by 1 or 2 a floor, no longer 3 to 7. The
+    // last fights were harder than the boss, and a few floors without a fight left a warband hopelessly behind.
+    battleBudget: [46, 51, 55, 60, 65, 70, 76, 80, 85, 85, 86, 87, 88, 90, 0],
     eliteBudgetMult: 1.2,
     extraUnits: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0],
     enemyItems: [7, 8, 8, 9, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 13],
