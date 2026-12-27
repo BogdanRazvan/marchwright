@@ -6088,3 +6088,7 @@ Asked for by the user. Every sprite animation has new poses and timing. Attacks 
 flash is about half as long and no longer glows past the figure. A dead unit falls in a quarter of a second and is gone 0.88 seconds after the blow (it was 2.15). Each of
 the 200 ranged units shoots its own pixel drawing, with its own flight, trail and burst (`src/art/shots`); the shared 3D shots are gone. Battle rules and hit ticks are unchanged.
 The sprite tests now collect their findings and assert once, which took them from 9 minutes to 2 and a half.
+
+## Change: fights play another 15% slower (2026-12-27)
+
+Asked for by the user. Fight playback runs at 0.765 of real time (`PLAYBACK_PACE`, was 0.9) at every speed setting, effects included. The battle itself is unchanged.

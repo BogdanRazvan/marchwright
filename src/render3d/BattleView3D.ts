@@ -676,8 +676,8 @@ function giveBackRenderer(p: PooledRenderer): void {
   }
 }
 
-/** Fight playback runs a little under real time (2026-12-07: 10% slower), at every speed setting. */
-const PLAYBACK_PACE = 0.9;
+/** Fight playback runs under real time (10% slower on 2026-12-07, 15% more on 2026-12-27), at every speed setting. */
+const PLAYBACK_PACE = 0.765;
 
 export class BattleView3D {
   onProgress: ((tick: number, totalTicks: number) => void) | null = null;
