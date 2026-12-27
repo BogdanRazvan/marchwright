@@ -804,8 +804,17 @@ export interface ActDef {
     /** Enemy team budget per floor index (0-based), in unit cost (recruit point) units. */
     readonly battleBudget: readonly number[];
     readonly eliteBudgetMult: number;
-    readonly eliteItems: number; // components elites carry, fused greedily
-    /** Multiplier on enemy HP and attack damage per floor index. */
+    /** Units an enemy team may field over the floor's natural size (`teamSizeAt`), per floor index. */
+    readonly extraUnits: readonly number[];
+    /** Items an enemy team carries per floor index, all of `itemTier`; the boss floor's go to boss and escort. */
+    readonly enemyItems: readonly number[];
+    readonly itemTier: readonly number[];
+    /** Items an elite carries over `enemyItems`. */
+    readonly eliteItems: number;
+    /**
+     * Multiplier on enemy HP and attack damage per floor index. Hidden strength: keep it small, and make a
+     * floor harder with units, stars and items the player can see (2026-12-27).
+     */
     readonly enemyStatMult: readonly number[];
     /**
      * Most enemy units at 2★ or above per floor index, in a battle (2026-12-01): a fresh warband can't
@@ -816,11 +825,6 @@ export interface ActDef {
     readonly threeStarCap?: readonly number[];
     /** Extra 2★-or-above units an elite may field over `evolvedCap`. */
     readonly eliteEvolvedBonus?: number;
-    /**
-     * Budget left unspent (by the star caps) becomes health and attack damage: this share of it, over the
-     * team's value, in %. 0.5 with 2 of 8 left: +12.5%. Absent: 0.
-     */
-    readonly leftoverToStats?: number;
   };
 }
 

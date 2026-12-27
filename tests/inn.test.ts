@@ -22,13 +22,16 @@ describe('board slots (spec 0059 step 2, spec 0099)', () => {
     expect(ctx.config.run.extraSlotPrices).toEqual([6, 10]);
   });
 
-  it('lets enemies field only the natural team size: inn and bought slots are your edge', () => {
+  it('lets enemies field the natural size and a few more, never as many as you can', () => {
     const act1 = ctx.content.db.acts[0]!;
     const late: MapNode = { id: '20:3', floor: 20, col: 3, type: 'battle', next: [] };
     let most = 0;
     for (let seed = 1; seed <= 40; seed++)
       most = Math.max(most, generateEnemies(ctx, act1, late, createRng(seed)).length);
-    expect(most).toBeLessThanOrEqual(teamSizeAt(ctx, 20));
+    expect(most).toBeLessThanOrEqual(teamSizeAt(ctx, 20) + 2);
+    for (const act of ctx.content.db.acts)
+      for (const extra of act.scaling.extraUnits)
+        expect(ctx.config.run.teamSize.max + extra).toBeLessThan(maxBoard(ctx));
   });
 });
 

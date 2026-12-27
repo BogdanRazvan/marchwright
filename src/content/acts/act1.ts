@@ -76,19 +76,19 @@ export const act1: ActDef = {
   bosses: [
     {
       unit: 'ashen_marshal',
-      escort: ['marshal', 'longbowmen', 'priest', 'chunin'],
+      escort: ['marshal', 'marshal', 'longbowmen', 'longbowmen', 'priest', 'chunin'],
       items: ['titan_heart'],
       relic: 'cinder_standard',
     },
     {
       unit: 'hollow_king',
-      escort: ['grave_wight', 'deadeye', 'ghoul', 'bone_bishop'],
+      escort: ['grave_wight', 'deadeye', 'deadeye', 'ghoul', 'bone_bishop'],
       items: ['titan_heart'],
       relic: 'gravebinders_ring',
     },
     {
       unit: 'masterless_blade',
-      escort: ['chunin', 'chunin', 'gokenin', 'bhikkhu_monk'],
+      escort: ['chunin', 'chunin', 'gokenin', 'bhikkhu_monk', 'longbowmen'],
       items: ['titan_heart'],
       relic: 'masterless_edge',
     },
@@ -151,18 +151,20 @@ export const act1: ActDef = {
     // 0.75 and floors 1 to 14 lost 0.04, back toward the act survival targets (`npm run sim`).
     // 2026-12-26, the user's ask (act 1 too easy): floors 4 to 14 about ×1.15, and up to 0.3 more stats below.
     // Lost fights pay no gold, so the boss pays 35 instead of 15 (`economy.bossGold`) and acts 2 and 3 stay put.
-    battleBudget: [4, 9, 10, 18, 17, 19, 21, 22, 23, 25, 29, 30, 34, 36, 0],
+    // 2026-12-27, the user's ask: no hidden percentage. What enemies had in extra health and attack damage they now
+    // field as more units, stars and items, at the same difficulty (`npm run gauntlet`); see docs/PLAN.md.
+    battleBudget: [4, 7, 8, 13, 17, 21, 25, 26, 28, 30, 35, 37, 40, 42, 0],
     eliteBudgetMult: 1.25,
-    eliteItems: 2,
-    // 2026-12-24, spec 0153: the boss's stat multiplier went 0.75 to 0.78 (`npm run bosses`).
-    // 2026-12-26: 0.78 to 0.67, so the poorer warbands of the harder floors still win about 70%.
-    enemyStatMult: [1.08, 1.08, 1.12, 1.2, 1.28, 1.45, 1.52, 1.55, 1.57, 1.59, 1.6, 1.62, 1.64, 1.66, 1.4],
+    extraUnits: [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0],
+    enemyItems: [0, 0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 5],
+    itemTier: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2],
+    eliteItems: 1,
+    enemyStatMult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     // Star caps (2026-12-01): early enemies fielded more 2★ units than a fresh warband can own (fight 2
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two
     // sooner from floor 4 (a run with a 3★ by floor 7 won every fight); floor 2 stays 1★ only.
-    evolvedCap: [0, 0, 0, 1, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 7],
+    evolvedCap: [0, 0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 6, 7],
     threeStarCap: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 3],
     eliteEvolvedBonus: 1,
-    leftoverToStats: 0.3,
   },
 };

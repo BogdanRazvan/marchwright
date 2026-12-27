@@ -91,8 +91,7 @@ describe('acts', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const team = generateEnemies(ctx, act2, node, createRng(seed));
       const value = team.reduce((n, u) => n + (units[u.def]?.cost ?? 0), 0);
-      // Spent mostly (evolutions step in costs of 3 or more and the team is capped at 7; the rest
-      // becomes stats), well above act 1's first floor.
+      // Spent mostly (evolutions step in costs of 3 or more and the team is capped), well above act 1's first floor.
       expect(value).toBeGreaterThanOrEqual((act2.scaling.battleBudget[0] ?? 0) * 0.8);
       expect(value).toBeGreaterThan(act1?.scaling.battleBudget[0] ?? 0);
       expect(value).toBeLessThanOrEqual(act2.scaling.battleBudget[0] ?? 0);
@@ -163,7 +162,7 @@ describe('act 3', () => {
     // Budgets never fall from one ordinary floor to the next.
     for (let i = 1; i < n - 1; i++)
       expect(act3.scaling.battleBudget[i]).toBeGreaterThanOrEqual(act3.scaling.battleBudget[i - 1] ?? 0);
-    expect(act3.scaling.enemyStatMult[0]).toBeGreaterThan(act2.scaling.enemyStatMult[0] ?? 0);
+    expect(act3.scaling.enemyItems[0]).toBeGreaterThan(act2.scaling.enemyItems[0] ?? 0);
   });
 
   it("numbers act 3's floors after act 2's", () => {

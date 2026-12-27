@@ -91,7 +91,7 @@ const TUNE = {
   /** The gain, in `WORTH`, that makes a unit worth locking the row for. */
   lockGain: 1,
   /** Our warband over the enemies (`edge`) before the bot looks for elites, sieges and bounties. */
-  strong: 0.65,
+  strong: 1,
   /** What a battle and an elite it can beat are worth on the road, in gold: the user fights on most free floors. */
   battle: 20,
   elite: 30,
@@ -618,11 +618,14 @@ function itemToBuy(
 
 // ------------------------------------------------------------------ the road (rule 4)
 
-/** Our board's worth over that of a fight here: `mult` times a battle's enemies, their stats counted. */
+/** Our board's worth over that of a fight here: `mult` times a battle's enemies, items and stats counted. */
 export function edge(ctx: GameCtx, s: RunState, runFloor: number, mult = 1): number {
   const a = currentAct(ctx, s);
   const floor = localFloor(ctx, a.id, runFloor) - 1;
-  const theirs = (a.scaling.battleBudget[floor] ?? 0) * (a.scaling.enemyStatMult[floor] ?? 1) * mult;
+  const sc = a.scaling;
+  // Items at the worth `unitPower` gives ours.
+  const worn = 2 * ((sc.enemyItems[floor] ?? 0) + (mult > 1 ? sc.eliteItems : 0));
+  const theirs = ((sc.battleBudget[floor] ?? 0) * mult + worn) * (sc.enemyStatMult[floor] ?? 1);
   return theirs > 0 ? teamPower(ctx, boardUnits(s)) / theirs : 1;
 }
 
@@ -634,7 +637,7 @@ function placeWorth(ctx: GameCtx, s: RunState, n: MapNode): number {
     case 'treasure':
       return 14;
     case 'battle':
-      return edge(ctx, s, n.floor) < 0.8 && hurt ? TUNE.battle / 2 : TUNE.battle;
+      return edge(ctx, s, n.floor) < 1.2 && hurt ? TUNE.battle / 2 : TUNE.battle;
     case 'elite':
       return edge(ctx, s, n.floor, elite) >= TUNE.strong ? TUNE.elite : hurt ? -8 : 3;
     case 'siege':

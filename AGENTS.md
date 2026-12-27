@@ -135,7 +135,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Ailment damage reads one way everywhere: `[frost:{0.1.perSec}] for [time:{0.1.durationSec}s]` gives "40 frost/s for 3s"
   (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
 - An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No
-  text outside the fight names a boss's skills. The boss floor is the last entry of the act's `enemyStatMult`; tune with `npm run gauntlet`.
+  text outside the fight names a boss's skills. The boss floor is the last entry of the act's tables; tune with `npm run gauntlet`.
+- Enemies get no hidden stats: `enemyStatMult` stays 1 (`tests/enemyStars.test.ts`). Make a floor harder with `battleBudget`, `extraUnits`,
+  `enemyItems` and `itemTier`, a boss with its escort and its own printed stats. Only trials and a siege's lord add a percentage, and both say so.
 - Every pair of components makes one tier 2 item (spec 0161): a new component needs a recipe with each other one. Item effects are shares
   of a stat, never flat damage, and relics are never rolled, reforged or taken apart.
 - Trials (spec 0162) are config patches in `src/content/trials.ts`, each a handicap for the player alone. Read numbers a trial may change from the

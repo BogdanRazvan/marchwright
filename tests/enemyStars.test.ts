@@ -5,7 +5,7 @@ import { createGameCtx } from '../src/content';
 
 /**
  * Enemy star caps (2026-12-01): early fights field no more 2★ or 3★ units than the act's caps allow,
- * elites one more 2★, and budget the caps leave unspent toughens the team instead.
+ * elites one more 2★. Nothing hidden (2026-12-27): enemies are hard by units, stars and items.
  */
 const ctx = createGameCtx();
 const act1 = ctx.content.db.acts[0]!;
@@ -34,13 +34,66 @@ describe('enemy star caps', () => {
       }
   });
 
-  it('the first two floors field only 1★ units, toughened by the unspent budget', () => {
+  it('the first two floors field only 1★ units', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const team = generateEnemies(ctx, act1, node(2, 'battle'), createRng(seed));
       expect(team.every((u) => stars(u.def) === 1)).toBe(true);
-      const spent = team.reduce((n, u) => n + (units[u.def]?.cost ?? 0), 0);
-      const left = (act1.scaling.battleBudget[1] ?? 0) - spent;
-      if (left > 0) expect(team[0]?.bonus?.pct?.maxHp ?? 0).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('visible strength (2026-12-27)', () => {
+  const acts = ctx.content.db.acts;
+  const fights = acts.flatMap((act, a) =>
+    act.scaling.battleBudget.flatMap((_, i) =>
+      (i === act.map.floors - 1 ? (['boss'] as const) : (['battle', 'elite'] as const)).map((type) => ({
+        act,
+        local: i,
+        type,
+        node: { ...node(1, 'battle'), floor: a * act.map.floors + i + 1, type },
+      })),
+    ),
+  );
+
+  it('no enemy anywhere has a hidden bonus to its stats', () => {
+    for (const f of fights)
+      for (const u of generateEnemies(ctx, f.act, f.node, createRng(3)))
+        expect(u.bonus, u.def).toBeUndefined();
+  });
+
+  it("deals the floor's items, never more than three or two the same on one unit", () => {
+    for (const f of fights) {
+      const team = generateEnemies(ctx, f.act, f.node, createRng(5));
+      const sc = f.act.scaling;
+      const own = f.type === 'boss' ? (f.act.bosses[0]?.items.length ?? 0) : 0;
+      const due = (sc.enemyItems[f.local] ?? 0) + (f.type === 'elite' ? sc.eliteItems : 0) + own;
+      expect(team.reduce((n, u) => n + u.items.length, 0)).toBe(
+        Math.min(due, team.length * ctx.config.run.itemSlots),
+      );
+      for (const u of team) {
+        expect(u.items.length).toBeLessThanOrEqual(ctx.config.run.itemSlots);
+        expect(new Set(u.items).size).toBe(u.items.length);
+      }
+    }
+  });
+
+  it('gives a Vanguard items that keep it standing', () => {
+    const act = acts[2]!;
+    for (let seed = 1; seed <= 20; seed++)
+      for (const u of generateEnemies(ctx, act, node(36, 'battle'), createRng(seed)))
+        if (units[u.def]?.class === 'vanguard')
+          for (const id of u.items) {
+            const flat = ctx.content.db.items[id]?.stats.flat ?? {};
+            expect(flat.armor || flat.maxHp || flat.magicResist || flat.dodgeChance, id).toBeTruthy();
+          }
+  });
+
+  it('a lighter fight carries fewer items', () => {
+    const count = (budgetMult: number): number =>
+      generateEnemies(ctx, acts[2]!, node(36, 'battle'), createRng(1), undefined, { budgetMult }).reduce(
+        (n, u) => n + u.items.length,
+        0,
+      );
+    expect(count(0.5)).toBeLessThan(count(1));
   });
 });

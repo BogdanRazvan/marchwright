@@ -2262,7 +2262,9 @@ class Battle {
       this.notePast();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
       if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
-        for (const u of this.units) if (u.alive) this.damage(null, u, overtimeDamage, 'true', 'overtime', 0);
+        // Only who stands now: two Gravecaller's Horns would raise a guard for each guard it fells, forever.
+        for (const u of [...this.units])
+          if (u.alive) this.damage(null, u, overtimeDamage, 'true', 'overtime', 0);
         overtimeDamage *= cfg.overtimeDamageGrowth;
       }
       if (this.input.weather === 'storm') this.storm(t);

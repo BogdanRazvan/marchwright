@@ -202,6 +202,17 @@ describe('items of spec 0161', () => {
     expect(guards.length).toBeLessThanOrEqual(2);
   });
 
+  it("two Gravecaller's Horns facing each other still let the fight end", () => {
+    // Late in a fight the overtime damage fells every guard, and each fall used to raise one on the other side.
+    const horn = { items: ['gravecallers_horn'], bonus: { flat: { maxHp: 1e6, attackDamage: -100000 } } };
+    const r = battle(
+      [setup('t_dummy', 2, 4, horn), setup('t_frail', 3, 4)],
+      [setup('t_dummy', 2, 3, horn), setup('t_frail', 3, 3)],
+    );
+    expect(eventsOf(r, 'overtimeStarted')).toHaveLength(1);
+    expect(eventsOf(r, 'unitSpawned').some((u) => u.def === 'risen_guard')).toBe(true);
+  });
+
   it.each(['comet_orb', 'skyfall_sceptre'])('%s drops a comet after a cast', (item) => {
     const r = battle([setup('t_caster', 2, 3, { items: [item] })], [setup('t_dummy', 2, 2)]);
     const me = uidOf(r, 't_caster');

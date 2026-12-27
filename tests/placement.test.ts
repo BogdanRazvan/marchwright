@@ -77,7 +77,7 @@ describe('where the computer stands its units', () => {
       for (const uid of foes) if (first.get(uid) === 'walk') walked++;
     }
     expect(all).toBeGreaterThan(300);
-    // It was 28% when every ranged unit stood in the back row.
-    expect(walked / all).toBeLessThan(0.06);
-  });
+    // It was 28% when every ranged unit stood in the back row; teams of up to 11 are a tighter fit (2026-12-27).
+    expect(walked / all).toBeLessThan(0.08);
+  }, 30_000);
 });

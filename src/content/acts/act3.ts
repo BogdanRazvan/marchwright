@@ -70,17 +70,33 @@ export const act3: ActDef = {
   bosses: [
     {
       unit: 'frost_jarl',
-      escort: ['valkyrie', 'warlord', 'first_spear', 'runemaster'],
+      escort: [
+        'brynhild',
+        'ulfhednar',
+        'galdr_elder',
+        'sea_wolf_jarl',
+        'valkyrie',
+        'frostbane',
+        'runemaster',
+      ],
       items: ['titan_heart'],
     },
     {
       unit: 'red_warchief',
-      escort: ['warlord', 'ravager', 'ravager', 'skull_hurler'],
+      escort: ['bloodking', 'bloodaxe', 'ravager', 'pack_rider', 'bonebreaker', 'skull_hurler', 'gorebelly'],
       items: ['titan_heart'],
     },
     {
       unit: 'iron_praetor',
-      escort: ['first_spear', 'first_spear', 'pilum_hurler', 'pilum_hurler'],
+      escort: [
+        'imperator',
+        'triarius',
+        'princeps',
+        'tribune',
+        'eagle_bearer',
+        'lancer_primus',
+        'pilum_hurler',
+      ],
       items: ['titan_heart'],
     },
   ],
@@ -134,11 +150,14 @@ export const act3: ActDef = {
     // 2026-12-13, spec 0032: the run pool makes merges common; budgets and stats raised to hold survival per act.
     // 2026-12-22: the act now starts at run floor 31, not 45, so its budgets are ×0.8, its stats −0.26 and the
     // boss's stat multiplier 1.13 to 0.88 (`npm run sim`: 25 to 40% whole-run win rate).
-    battleBudget: [75, 79, 82, 85, 89, 92, 95, 99, 102, 105, 109, 112, 116, 120, 0],
+    // 2026-12-27, the user's ask: no hidden percentage. What enemies had in extra health and attack damage they now
+    // field as more units, stars and items, at the same difficulty (`npm run gauntlet`); see docs/PLAN.md.
+    battleBudget: [82, 86, 89, 92, 96, 100, 103, 107, 111, 114, 118, 121, 125, 129, 0],
     eliteBudgetMult: 1.15,
+    extraUnits: [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0],
+    enemyItems: [10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17],
+    itemTier: [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
     eliteItems: 2,
-    // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 2.99, and floors 1 to 14 rose by 0.3 to pay for the boss prize and the extra items (`npm run bosses`).
-    // 2026-12-25, spec 0161: the boss's 2.99 to 3.15 and floors 1 to 14 up 0.04, to pay for the extra items (`npm run bosses`).
-    enemyStatMult: [1.9, 1.93, 1.95, 1.98, 2.0, 2.03, 2.05, 2.08, 2.1, 2.13, 2.15, 2.18, 2.2, 2.23, 5.5],
+    enemyStatMult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
 };

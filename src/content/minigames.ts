@@ -6,7 +6,7 @@ export const minigameConfig: MinigameConfig = {
   wager: {
     bets: [5, 10, 15],
     payMult: 2,
-    match: { pairs: 3, trials: 40, step: 10, checks: 30, within: 0.1 },
+    match: { pairs: 3, budgetMult: 0.6, trials: 40, step: 10, checks: 30, within: 0.1 },
   },
   // Spec 0110: the four panel games.
   bones: {

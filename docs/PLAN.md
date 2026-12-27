@@ -6290,6 +6290,35 @@ Asked for by the user: look at their latest wins for what they do well beyond th
 - **On the game the user played those wins on** (the content before `f0adbe2`), this bot wins 75% of its runs (80 runs, ±5), and the one before it 60%. So "easy for me" was largely that difficulty; the same bot wins 14% of the same seeds today.
 - **Warlords today** (80 runs each, ±4): Quartermaster and Champion 20%, Drillmaster 19%, nobody 14%, Moneylender 5%.
 
+## Change: enemies are strong by what you see (2026-12-27)
+
+Asked for by the user, who found that enemies had up to 5.5 times their printed health and attack damage: "give enemies more units, stars and items instead". The hidden percentage is gone from every act's fights, and the difficulty stays where it was.
+
+| | Before | After |
+|---|---|---|
+| Extra health and attack damage, act 1 | +8 to 66%, boss +40% | none |
+| act 2 | +59 to 100%, boss +210% | none |
+| act 3 | +90 to 123%, boss +450% | none |
+| Most units in a battle, acts 1, 2, 3 | 6, 7, 7 | 8, 10, 11 |
+| Items in a battle, acts 1, 2, 3 | 0 | 0 to 8, 7 to 13, 10 to 16 (tier 1, 2, then 2 and 3) |
+| Boss escort | 4 units, 2★, no items | 5 to 7 units, up to 3★ from act 2 on, with 5, 13 and 17 items between them and the boss |
+
+`npm run gauntlet`, share of fights won by the user's warbands:
+
+| | Before | After |
+|---|---|---|
+| Act 1 battle, elite, boss | 63, 80, 88% | 67, 79, 86% |
+| Act 2 | 50, 18, 51% | 51, 15, 50% |
+| Act 3 | 60, 23, 51% | 62, 21, 52% |
+
+- **New tables** in each act's `scaling`: `extraUnits`, `enemyItems`, `itemTier`; `eliteItems` now counts items over a battle's. Items go to the most valuable units first and suit the holder: defence for Vanguards, mana for casters, damage for the rest. `leftoverToStats` is gone. This changes spec 0099, where slots you buy were yours alone: enemies now field up to 11 against your 13.
+- **Bosses of acts 2 and 3** have more health and attack damage of their own (about 1.5 and 2 times), which their tooltip shows. Without it they dealt 11 to 18% of their side's damage and felt like one more unit; now 25 to 37%.
+- **Boss fights of act 3 are shorter**: 22 s, were 33 s.
+- **What still adds a percentage**: trials (their text says so), a siege's lord (+70%), and the two bands of a wager, which are evened out against each other.
+- **Wager**: its bands stay small (`match.budgetMult`), or finding an even pair kept the player waiting up to 3.5 s.
+- **Player bot**: its guess of a fight's strength counts enemy items now. 400 runs: 17.8% won, was 13.3% (300 runs); acts 1, 2, 3 cleared by 47, 60 and 62% of those that reached them, were 45, 42 and 71%. Act 2 is easier for the bot than it was, though not for the user's warbands.
+- **A freeze fixed**: with a Gravecaller's Horn on both sides, the overtime damage felled a Risen Guard, which raised one on the other side, which fell at once, forever. Overtime now strikes only who stands when it lands.
+
 ## Change: faction icons you can tell apart (2026-12-27)
 
 Asked for by the user: some faction icons looked the same and were not clear. The user picked "Simple marks" out of 18 options (spec 0168). Every faction and class icon is now one simple shape on a solid coin, round for factions and square for classes, each with its own colour. The faction colours in chips, the library and the damage board follow the coins. No balance change.

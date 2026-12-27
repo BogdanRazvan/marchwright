@@ -492,6 +492,8 @@ export interface MinigameConfig {
      */
     readonly match: {
       readonly pairs: number;
+      /** The bands' budget, as a share of a fight on that floor. */
+      readonly budgetMult: number;
       readonly trials: number;
       readonly step: number;
       readonly checks: number;

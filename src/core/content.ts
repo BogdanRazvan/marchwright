@@ -424,6 +424,9 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     for (const [name, table] of [
       ['battleBudget', sc.battleBudget],
       ['enemyStatMult', sc.enemyStatMult],
+      ['extraUnits', sc.extraUnits],
+      ['enemyItems', sc.enemyItems],
+      ['itemTier', sc.itemTier],
       ['evolvedCap', sc.evolvedCap],
       ['threeStarCap', sc.threeStarCap],
     ] as const)

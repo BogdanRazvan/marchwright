@@ -91,6 +91,10 @@ describe('which boss (AC-1, AC-3)', () => {
     const boss = team.find((u) => u.def === pick.boss.unit);
     expect(boss?.skills).toEqual(pick.skills);
     expect(team).toHaveLength(1 + pick.boss.escort.length);
+    // The floor's items are on top of the boss's own.
+    expect(team.reduce((n, u) => n + u.items.length, 0)).toBe(
+      pick.boss.items.length + (act.scaling.enemyItems[14] ?? 0),
+    );
   });
 });
 
@@ -1042,7 +1046,8 @@ describe('the prize (AC-11 to AC-15)', () => {
       uid: 900,
       def: 'knight',
       items: [],
-      bonus: { flat: { maxHp: 1e6, attackDamage: 1e5 } },
+      // Armoured and fast too: escorts carry items that take a share of its health.
+      bonus: { flat: { maxHp: 1e6, attackDamage: 1e5, attackSpeed: 4, armor: 1e4, magicResist: 1e4 } },
       slot: { kind: 'board' as const, x: 3, y: 4 },
     };
     s = { ...s, path: [...s.path, last.id], phase: { kind: 'map' }, units: [hero], ...extra };

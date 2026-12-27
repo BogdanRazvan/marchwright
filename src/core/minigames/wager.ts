@@ -28,9 +28,14 @@ export function rollWager(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): M
   // Its own seed, so how many pairs it takes never shifts the run's other rolls.
   const r = createRng(hashSeed(s.seed, 'wager', node.id));
   let best: { sides: readonly [Band, Band]; off: number } | undefined;
+  // Smaller than the floor's fights: matching two bands takes dozens of trial fights while the player waits.
+  const small = {
+    budgetMult: ctx.config.places.minigame.wager.match.budgetMult,
+    noExtraUnits: true,
+  } as const;
   for (let i = 0; i < pairs; i++) {
-    const a = generateEnemies(ctx, act, node, r);
-    const b = generateEnemies(ctx, act, node, r);
+    const a = generateEnemies(ctx, act, node, r, undefined, small);
+    const b = generateEnemies(ctx, act, node, r, undefined, small);
     const near = autoPlace(
       ctx,
       a.map((u) => u.def),

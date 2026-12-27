@@ -1,6 +1,5 @@
 import { localFloor } from './acts';
 import type { BattleUnitSetup, Team } from '../battle/types';
-import { recipeFor } from '../content';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
 import type { Cell, ItemId, UnitId } from '../ids';
@@ -51,19 +50,55 @@ export function scalingBonus(act: ActDef, floor: number): StatMods {
   return pct === 0 ? {} : { pct: { maxHp: pct, attackDamage: pct } };
 }
 
-/** Pair up components into fused items where recipes exist, greedily. */
-export function fuseGreedy(ctx: GameCtx, items: readonly ItemId[]): ItemId[] {
-  const pool = items.slice();
-  const out: ItemId[] = [];
-  while (pool.length) {
-    const a = pool.shift() as ItemId;
-    const j = pool.findIndex((b) => recipeFor(ctx.content, a, b) !== undefined);
-    if (j >= 0) {
-      const b = pool.splice(j, 1)[0] as ItemId;
-      out.push(recipeFor(ctx.content, a, b) as ItemId);
-    } else out.push(a);
-  }
-  return out;
+/** What an item is for, by its stats: one item can serve more than one kind of unit. */
+function itemServes(ctx: GameCtx, id: ItemId, kind: 'tank' | 'caster' | 'damage'): boolean {
+  const { flat = {}, pct = {} } = ctx.content.db.items[id]?.stats ?? {};
+  if (kind === 'tank')
+    return Boolean(flat.armor || flat.maxHp || flat.magicResist || flat.dodgeChance || pct.maxHp);
+  if (kind === 'caster') return Boolean(pct.manaGainMult || flat.startingMana || flat.doubleCastChance);
+  return Boolean(flat.attackDamage || pct.attackSpeed || flat.critChance || pct.attackDamage);
+}
+
+/** Vanguards hold the line, mystics cast, the rest deal damage; a unit without a class goes by its first style. */
+function itemKind(ctx: GameCtx, id: UnitId): 'tank' | 'caster' | 'damage' {
+  const d = ctx.content.db.units[id];
+  if (d?.class === 'vanguard' || (!d?.class && d?.styles[0] === 'tank')) return 'tank';
+  return d?.class === 'mystic' && d.stats.maxMana > 0 ? 'caster' : 'damage';
+}
+
+/**
+ * Deals `count` rolled items of a tier over a team, on top of what its units hold: one each from the most
+ * valuable down, then round again, each an item that suits its holder and that it does not hold yet.
+ */
+function dealItems(
+  ctx: GameCtx,
+  team: readonly { readonly def: UnitId; readonly items: ItemId[] }[],
+  count: number,
+  tier: number,
+  rng: Rng,
+): void {
+  const pool = itemPool(ctx, tier);
+  const value = (id: UnitId): number => {
+    const d = ctx.content.db.units[id];
+    return d ? unitValue(d) : 0;
+  };
+  const order = team
+    .map((u, i) => ({ u, i, v: value(u.def) }))
+    .sort((a, b) => b.v - a.v || a.i - b.i)
+    .map((x) => x.u);
+  let left = count;
+  for (let round = 0; round < ctx.config.run.itemSlots; round++)
+    for (const u of order) {
+      if (left <= 0) return;
+      if (u.items.length >= ctx.config.run.itemSlots) continue;
+      const fresh = pool.filter((id) => !u.items.includes(id));
+      const kind = itemKind(ctx, u.def);
+      const suits = fresh.filter((id) => itemServes(ctx, id, kind));
+      const from = suits.length ? suits : fresh;
+      if (!from.length) continue;
+      u.items.push(rng.pick(from));
+      left--;
+    }
 }
 
 export function generateEnemies(
@@ -76,30 +111,35 @@ export function generateEnemies(
   opts: {
     readonly pool?: readonly UnitId[];
     readonly budgetMult?: number;
+    /** No more than the floor's natural size, without the act's extra units. */
+    readonly noExtraUnits?: true;
     /** At a boss (spec 0153): which one and its skills (default: the act's first, with its first three). */
     readonly boss?: BossPick;
   } = {},
 ): BattleUnitSetup[] {
-  const cfg = ctx.config;
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
   const floor = localFloor(ctx, act.id, node.floor);
   // Trials toughen enemies on top of everything else (spec 0162).
-  const { all, elite: elitePct, boss: bossExtra } = cfg.run.enemyPct;
+  const { all, elite: elitePct, boss: bossExtra } = ctx.config.run.enemyPct;
   const own = node.type === 'elite' ? elitePct : node.type === 'boss' ? bossExtra : 0;
   const tougher = (1 + all / 100) * (1 + own / 100);
   const toughen = (pct: number): number => Math.round((100 + pct) * tougher - 100);
   const bossPct = toughen(scalingBonus(act, floor).pct?.maxHp ?? 0);
   const bonus: StatMods = bossPct === 0 ? {} : { pct: { maxHp: bossPct, attackDamage: bossPct } };
+  const itemCount =
+    (act.scaling.enemyItems[floor - 1] ?? 0) + (node.type === 'elite' ? act.scaling.eliteItems : 0);
+  const itemTier = act.scaling.itemTier[floor - 1] ?? 1;
   const withBonus = (s: Omit<BattleUnitSetup, 'bonus'>): BattleUnitSetup => (bonus.pct ? { ...s, bonus } : s);
 
   if (node.type === 'boss') {
     const boss = opts.boss?.boss ?? act.bosses[0];
     if (!boss) throw new Error(`act ${act.id} has no boss`);
     const skills = opts.boss?.skills;
-    const list: { def: UnitId; items: readonly ItemId[]; skills?: readonly string[] }[] = [
-      { def: boss.unit, items: boss.items, ...(skills ? { skills } : {}) },
+    const list: { def: UnitId; items: ItemId[]; skills?: readonly string[] }[] = [
+      { def: boss.unit, items: [...boss.items], ...(skills ? { skills } : {}) },
       ...unlockedFoes(ctx, boss.escort).map((def) => ({ def, items: [] as ItemId[] })),
     ];
+    dealItems(ctx, list, itemCount, itemTier, rng);
     const cells = autoPlace(
       ctx,
       list.map((l) => l.def),
@@ -116,9 +156,10 @@ export function generateEnemies(
     (act.scaling.battleBudget[floor - 1] ?? 0) *
     (elite ? act.scaling.eliteBudgetMult : 1) *
     (opts.budgetMult ?? 1);
-  // Up to your natural size; slots bought with gold or at an inn stay your edge (spec 0099).
-  const cap = teamSizeAt(ctx, node.floor);
-  const team: { def: UnitId }[] = [];
+  // Your natural size and the act's extra units, which stand in for the slots you buy (2026-12-27).
+  const cap =
+    teamSizeAt(ctx, node.floor) + (opts.noExtraUnits ? 0 : (act.scaling.extraUnits[floor - 1] ?? 0));
+  const team: { def: UnitId; items: ItemId[] }[] = [];
   const valueOf = (id: UnitId): number => {
     const d = ctx.content.db.units[id];
     return d ? unitValue(d) : Infinity;
@@ -143,7 +184,7 @@ export function generateEnemies(
       const affordable = pool.filter((id) => valueOf(id) <= budget && fits(id));
       if (affordable.length) {
         const id = rng.pick(affordable);
-        team.push({ def: id });
+        team.push({ def: id, items: [] });
         budget -= valueOf(id);
         continue;
       }
@@ -165,32 +206,11 @@ export function generateEnemies(
   }
   if (team.length === 0) {
     const cheapest = pool.slice().sort((a, b) => valueOf(a) - valueOf(b))[0];
-    if (cheapest) team.push({ def: cheapest });
+    if (cheapest) team.push({ def: cheapest, items: [] });
   }
 
-  // Elites carry items, given to their most valuable units first.
-  const items: ItemId[][] = team.map(() => []);
-  if (elite && act.scaling.eliteItems > 0) {
-    const comps = itemPool(ctx, 1);
-    const rolled = Array.from({ length: act.scaling.eliteItems }, () => rng.pick(comps));
-    const fused = fuseGreedy(ctx, rolled);
-    const order = team
-      .map((u, i) => ({ i, v: valueOf(u.def) }))
-      .sort((a, b) => b.v - a.v || a.i - b.i)
-      .map((x) => x.i);
-    let k = 0;
-    for (const it of fused) {
-      for (let tries = 0; tries < order.length; tries++) {
-        const idx = order[(k + tries) % order.length] as number;
-        const slot = items[idx];
-        if (slot && slot.length < cfg.run.itemSlots) {
-          slot.push(it);
-          k = (k + tries + 1) % order.length;
-          break;
-        }
-      }
-    }
-  }
+  // A lighter fight (a siege's wall, a guard) carries fewer items too.
+  dealItems(ctx, team, Math.round(itemCount * (opts.budgetMult ?? 1)), itemTier, rng);
 
   const cells = autoPlace(
     ctx,
@@ -198,19 +218,5 @@ export function generateEnemies(
     'enemy',
     terrain,
   );
-  // Budget the star caps left unspent toughens the team instead (2026-12-01), so a capped fight keeps
-  // its weight without the 2★ wall.
-  const spent = team.reduce((n, u) => n + valueOf(u.def), 0);
-  const extra = Math.round(
-    (100 * Math.max(0, budget) * (act.scaling.leftoverToStats ?? 0)) / Math.max(1, spent),
-  );
-  const base = scalingBonus(act, floor).pct?.maxHp ?? 0;
-  const total = toughen(base + extra);
-  const final: StatMods = total === 0 ? {} : { pct: { maxHp: total, attackDamage: total } };
-  return team.map((u, i) => ({
-    def: u.def,
-    items: items[i] ?? [],
-    cell: cells[i] as Cell,
-    ...(final.pct ? { bonus: final } : {}),
-  }));
+  return team.map((u, i) => withBonus({ ...u, cell: cells[i] as Cell }));
 }
