@@ -24,14 +24,12 @@ import { drawSpirit, HAND_LAMP, LAMP, smoke } from './jinn';
 import {
   add,
   ANCHOR,
-  ARROW,
   BOLT,
   drawnOnce,
   FLOOR,
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -308,12 +306,7 @@ class Drawer {
     this.floor = ride ? RIDE.floor : FLOOR;
     this.w = ride ? RIDE.w : W;
     this.h = ride ? RIDE.h : H;
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ARROW.map((r) => r.replaceAll('k', 'G').replaceAll('m', 'T')) },
-      SIGNATURE_PARTS['sig_sultan_sash'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_sultan_sash'] as SpritePart])
       this.parts.set(p.id, p);
   }
 
@@ -329,23 +322,14 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       const id = `p${this.seen.size}`;
       body = this.k.body === 'djinn' ? this.spirit(p, id) : this.body(p, id);
       this.seen.set(key, body);
     }
-    const ride = this.k.body === 'rider';
-    return [
-      ...body,
-      ...fx.map((f) =>
-        ride
-          ? { ...f, x: f.x + (f.part === 'arrow' ? 20 : 22), y: f.y + (f.part === 'arrow' ? -10 : 24) }
-          : { ...f, x: f.x + IN },
-      ),
-    ];
+    return body;
   }
 
   // ---------- the djinn ----------
@@ -1214,14 +1198,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<SultanUnit['weapon'], number>> = {
-  cleaver: 67,
-  khopesh: 67,
-  stormglaive: 70,
-  hand: 60,
-};
-
 function rigOf(k: SultanUnit, d: Drawer): Rig {
   const wide = { near: [-3, 0], far: [3, 0] } as const;
   const lunge = { near: [-6, 0], far: [6, 0] } as const;
@@ -1232,7 +1208,6 @@ function rigOf(k: SultanUnit, d: Drawer): Rig {
     hover: k.body === 'binder' || k.body === 'djinn' || (k.trinkets?.includes('storm') ?? false),
     armBusy: k.body !== 'runner' && k.body !== 'priestess' && k.body !== 'vizier',
     shield: k.body === 'warden',
-    slashX: REACH[k.weapon] ?? 64,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

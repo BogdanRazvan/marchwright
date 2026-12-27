@@ -35,7 +35,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -97,8 +96,6 @@ export interface DynastyUnit {
   /** The same weapon in the other hand. */
   readonly pair?: boolean;
   readonly style: 'melee' | 'throw' | 'spell';
-  /** What leaves the hand of a thrower. */
-  readonly flight?: 'star' | 'charm';
   readonly face: DynastyFace;
   readonly beard?: DynastyBeard;
   readonly gear?: DynastyGear;
@@ -271,7 +268,6 @@ const GRIP: Partial<Record<DynastyWeapon, number>> = {
 };
 
 const STAR = ['...s...', '..sst..', '.ts.tu.', 'ss.o.uu', '.tt.uu.', '..tuu..', '...u...'];
-const CHARM = ['WWWWWWW~~.', 'W~W!W~WWWz', 'zzzzzzz!!.'];
 const PLUME = ['..a..', '.aab.', '.aWb.', 'aWWab', 'abWbb', '.bbc.'];
 
 /** One unit's drawing hand: every pose becomes the layer under the obi, the obi, and the layer over it. */
@@ -280,12 +276,7 @@ class Drawer {
   private readonly seen = new Map<string, SpritePlacement[]>();
 
   constructor(private readonly k: DynastyUnit) {
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'flight', rows: k.flight === 'charm' ? CHARM : STAR },
-      SIGNATURE_PARTS['sig_empire_obi'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_empire_obi'] as SpritePart])
       this.parts.set(p.id, p);
     this.parts.set('fallen', this.fallen());
   }
@@ -383,15 +374,14 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       const id = `p${this.seen.size}`;
       body = this.k.body === 'fox' ? this.fox(p, id) : this.body(p, id);
       this.seen.set(key, body);
     }
-    return [...body, ...fx];
+    return body;
   }
 
   /** Rows of small plates laced in cords, between two edges. */
@@ -1188,19 +1178,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<DynastyWeapon, number>> = {
-  kunai: 56,
-  knife: 58,
-  odachi: 74,
-  yari: 78,
-  jumonji: 78,
-  naginata: 76,
-  spade: 74,
-  bo: 70,
-  palm: 54,
-};
-
 function rigOf(k: DynastyUnit, d: Drawer): Rig {
   const wide = { near: [-3, 0], far: [3, 0] } as const;
   const lunge = { near: [-6, 0], far: [6, 0] } as const;
@@ -1210,7 +1187,6 @@ function rigOf(k: DynastyUnit, d: Drawer): Rig {
     hover: false,
     armBusy: GRIP[k.weapon] !== undefined || k.pair === true,
     shield: false,
-    slashX: REACH[k.weapon] ?? 64,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = at('fallen', 4, FLOOR + 1 - d.fallenRows);

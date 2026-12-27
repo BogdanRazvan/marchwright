@@ -39,7 +39,9 @@ import {
   oneShotFrame,
   pickPlaying,
   roleOfClip,
+  swingFrame,
   totalTicks,
+  type SwingPhase,
 } from '../art/sprites/pick';
 import type { SpriteTeam } from '../art/sprites/ramps';
 import { SPRITE_ROLES, type SpriteDef, type SpriteRole } from '../art/sprites/types';
@@ -112,14 +114,19 @@ uniform float uFlip;
 uniform vec3 uTint;
 uniform vec3 uAdd;
 uniform vec3 uRim;
-uniform vec3 uEdge;
 uniform float uDissolve;
 uniform float uStealth;
 uniform float uMask;
 uniform float uLean;
 uniform float uAnchorY;
 varying vec2 vUv;
-float mwHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// Ordered fade: every 4 by 4 block of sprite pixels loses its pixels in the same order.
+float mwBayer(ivec2 p) {
+  int x = p.x & 3;
+  int y = p.y & 3;
+  int a = x ^ y;
+  return float(((a & 1) << 3) | ((y & 1) << 2) | (a & 2) | ((y & 2) >> 1)) / 16.0;
+}
 vec3 mwLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 void main() {
   ivec2 size = ivec2(uSize);
@@ -147,11 +154,10 @@ void main() {
   }
   // Stealth: every other sprite pixel left out (a checker).
   if (uStealth > 0.5 && ((t.x + t.y) & 1) == 1) discard;
-  // The death dissolve, in whole sprite pixels, with a glowing edge.
-  float n = mwHash(vec2(t) + 0.5);
-  if (n < uDissolve) discard;
-  vec3 col = mwLinear(c.rgb) * uTint + uAdd;
-  if (uDissolve > 0.0 && n < uDissolve + 0.08) col = uEdge;
+  // The dead fade in whole sprite pixels, evenly over the body.
+  if (mwBayer(t) < uDissolve) discard;
+  // A flash whitens the figure but stops short of the bloom, which would hide the blow in a halo.
+  vec3 col = min(mwLinear(c.rgb) * uTint + uAdd, vec3(0.9));
   gl_FragColor = vec4(col, uMask);
 }`;
 
@@ -162,7 +168,6 @@ export interface SpriteShade {
   readonly add: Color;
   /** The rim round the silhouette (linear), black for none: a lit figure of a hovered line. */
   readonly rim: Color;
-  readonly edge: Color;
   readonly dissolve: number;
   readonly stealth: boolean;
 }
@@ -173,14 +178,14 @@ export class SpriteCard {
   private readonly atlas: Atlas;
   /** The standing figure's height in world units (feet to the top of the idle frame). */
   readonly height: number;
-  private facing = 1;
+  /** 1 facing right on screen, -1 left. */
+  facing = 1;
   private readonly uni: {
     uCell: { value: Vector2 };
     uFlip: { value: number };
     uTint: { value: Color };
     uAdd: { value: Color };
     uRim: { value: Color };
-    uEdge: { value: Color };
     uDissolve: { value: number };
     uStealth: { value: number };
     uLean: { value: number };
@@ -212,7 +217,6 @@ export class SpriteCard {
         uTint: { value: new Color(1, 1, 1) },
         uAdd: { value: new Color(0, 0, 0) },
         uRim: { value: new Color(0, 0, 0) },
-        uEdge: { value: new Color(1, 1, 1) },
         uDissolve: { value: 0 },
         uStealth: { value: 0 },
         uMask: { value: SPRITE_MASK },
@@ -271,8 +275,9 @@ export class SpriteCard {
     moving = false,
     sec = 0,
     stunned = false,
+    swing: { action: AnimationAction; phase: SwingPhase } | null = null,
   ): { role: SpriteRole; index: number } {
-    const picked = this.pickFromClip(mixer, clips);
+    const picked = this.pickFromClip(mixer, clips, swing);
     // Stunned: the daze loop, unless a one-shot (a hit, a death) is playing over it.
     if (stunned && (picked.role === 'idle' || picked.role === 'run')) {
       const n = totalTicks(this.def, 'stunned');
@@ -285,7 +290,11 @@ export class SpriteCard {
     return picked;
   }
 
-  private pickFromClip(mixer: AnimationMixer, clips: Clips): { role: SpriteRole; index: number } {
+  private pickFromClip(
+    mixer: AnimationMixer,
+    clips: Clips,
+    swing: { action: AnimationAction; phase: SwingPhase } | null,
+  ): { role: SpriteRole; index: number } {
     // three keeps a mixer's actions in a private list; the card reads it (never writes). Actions
     // that were made but never started (or were stopped) are listed too: only scheduled ones play.
     const actions = (mixer as unknown as { _actions: AnimationAction[] })._actions;
@@ -301,6 +310,9 @@ export class SpriteCard {
     );
     if (!playing) return { role: 'idle', index: 0 };
     const role = roleOfClip(clips, playing.name);
+    // A driven swing shows the drawing of its phase, not of its clip's time (spec 0167).
+    if (swing && swing.action === playing.action)
+      return { role, index: swingFrame(this.def, role, swing.phase) };
     const clip = playing.action.getClip();
     const index = isLoopRole(role)
       ? loopFrame(this.def, role, playing.time, clip.duration)
@@ -356,7 +368,6 @@ export class SpriteCard {
     this.uni.uTint.value.copy(s.tint);
     this.uni.uAdd.value.copy(s.add);
     this.uni.uRim.value.copy(s.rim);
-    this.uni.uEdge.value.copy(s.edge);
     this.uni.uDissolve.value = s.dissolve;
     this.uni.uStealth.value = s.stealth ? 1 : 0;
     this.shadow.material.opacity = SHADOW.opacity * (1 - s.dissolve);

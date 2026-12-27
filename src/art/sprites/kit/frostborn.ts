@@ -33,7 +33,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -234,7 +233,6 @@ const TWO_HANDS: Partial<Record<FrostWeapon, number>> = { axe2h: 9, iceaxe: 9 };
 const RISE = 3;
 
 const FLAKE = ['...a...', '.a.a.a.', '..aba..', 'aabWbaa', '..aba..', '.a.a.a.', '...a...'];
-const FLIGHT = ['..............s....', 'zWz.wwwwwwwwwwsstts', '..............u....'];
 /** Down in the snow, the furs over him. */
 const FALLEN = [
   '............PPPQQ...........',
@@ -301,8 +299,6 @@ class Drawer {
   constructor(private readonly k: FrostUnit) {
     for (const p of [
       { id: 'bolt', rows: FLAKE },
-      { id: 'slash', rows: SLASH },
-      { id: 'flight', rows: FLIGHT },
       { id: 'fallen', rows: FALLEN },
     ])
       this.parts.set(p.id, p);
@@ -318,14 +314,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    return [...body, ...fx];
+    return body;
   }
 
   /** Shaggy fur: rows of tufts, each lit at its root and dark at its tip, the hem in points. */
@@ -808,9 +803,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<FrostWeapon, number>> = { axe: 58, spear: 79 };
-
 function rigOf(k: FrostUnit, d: Drawer): Rig {
   const all = HOLDS[k.weapon];
   // A taller back does not lift the weapon at rest.
@@ -841,7 +833,6 @@ function rigOf(k: FrostUnit, d: Drawer): Rig {
     hover: false,
     armBusy: TWO_HANDS[k.weapon] !== undefined || k.offhand !== undefined,
     shield: k.offhand === 'shield',
-    slashX: REACH[k.weapon] ?? 70,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = at('fallen', 10, FLOOR - 8);

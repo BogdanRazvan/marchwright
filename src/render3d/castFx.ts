@@ -7,10 +7,8 @@
  */
 import { Vector3, type Object3D } from 'three';
 import type { Prop, School, SpellLook } from '../art/spellLook';
-import type { Projectile } from '../art/look3d';
-import type { MachineId } from '../forge/machines/types';
 import type { Fx3D } from './fx3d';
-import type { ShotKind } from './fx3d';
+import type { Shot } from './shots';
 import type { SpellFx } from './spellFx';
 import { TEAM_COLOR } from './types';
 
@@ -18,7 +16,9 @@ export interface CastUnit {
   readonly group: Object3D;
   readonly team: 'player' | 'enemy';
   readonly model: { readonly height: number };
-  readonly look: { readonly projectile: Projectile | null; readonly machine: MachineId | null };
+  /** What it shoots, and the kind of weapon it leaves (null: it fights hand to hand). */
+  readonly shot: Shot | null;
+  readonly look: { readonly projectile: string | null };
 }
 
 export interface CastHost {
@@ -30,6 +30,8 @@ export interface CastHost {
   readonly tick: number;
   readonly tps: number;
   chest(u: CastUnit): Vector3;
+  /** Where its shots leave it right now: the bow, the staff's tip, the open hand. */
+  muzzle(u: CastUnit): Vector3;
   shake(amount: number): void;
   /** The ground's top at world depth `z` (a siege raises the enemy half, spec 0097). */
   groundY(z: number): number;
@@ -151,18 +153,15 @@ function impact(h: CastHost, school: School, look: SpellLook, p: Vector3, at: nu
   }
 }
 
-/** The shot that carries a prop (null: the ability has no flying thing of its own). */
-function shotOf(prop: Prop | null): ShotKind | null {
-  switch (prop) {
-    case null:
-      return null;
-    case 'arrows':
-      return 'bolt';
-    case 'foxfire':
-      return 'orb';
-    default:
-      return prop;
-  }
+/**
+ * The shot that carries a prop (null: the ability has no flying thing of its own). An archer's ability shoots
+ * the archer's own arrow, a harpooner's the same harpoon.
+ */
+function shotOf(prop: Prop | null, caster: CastUnit): Shot | null {
+  if (prop === null) return null;
+  if (prop === 'foxfire') return 'orb';
+  const kind = prop === 'arrows' ? 'bolt' : prop;
+  return caster.shot && caster.look.projectile === kind ? caster.shot : kind;
 }
 
 /** World angle that turns an ink mark's +x from `a` toward `b`. */
@@ -176,8 +175,12 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
   const first = foes[0] ?? enemies[0] ?? targets[0];
   const flight = MISSILE_TICKS / tps;
   const team = TEAM_COLOR[caster.team];
-  const shot = shotOf(look.prop);
+  const shot = shotOf(look.prop, caster);
+  /** A spell with no prop flies as its caster's own shot, or as an orb of its colour. */
+  const spell = shot ?? caster.shot ?? 'orb';
+  const hand = (): Vector3 => h.muzzle(caster);
   const color = look.color;
+  const arrows = look.prop === 'arrows';
   /** The ability's ink mark on the board, if it has one. */
   const ink = (at: Vector3 | (() => Vector3 | null), when: number, radius: number, angle = 0): void => {
     if (look.mark)
@@ -210,7 +213,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
     for (const t of foes) {
       const to = (): Vector3 | null => (t.group.visible ? h.chest(t) : null);
       const from = (): Vector3 | null => (caster.group.visible ? h.chest(caster) : null);
-      if (shot) fx.shoot(shot, h.chest(caster), to, tick, tick + MISSILE_TICKS, color);
+      if (shot) fx.shots.shoot(shot, hand, to, tick, tick + MISSILE_TICKS, color);
       sfx.strand(from, to, kind, line, now, { dur: flight + 1, reach: flight });
       impact(h, look.school, look, h.chest(t), now + flight);
     }
@@ -226,7 +229,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
     for (let i = 0; i < 5; i++) {
       const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
       const p = center.clone().add(new Vector3(Math.cos(a) * r, 0.15, Math.sin(a) * r));
-      fx.shoot('ofuda', h.chest(caster), () => p, tick + i, tick + i + MISSILE_TICKS + 1, color);
+      fx.shots.shoot('ofuda', hand, () => p, tick + i, tick + i + MISSILE_TICKS + 1, color);
     }
     const land = now + (MISSILE_TICKS + 5) / tps;
     sfx.ink(center, 'hanko', color, land, { radius: r + 0.15, write: 0.55, dur: 2.1, stamp: true });
@@ -241,9 +244,9 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       const d = i * 2;
       const toss = MISSILE_TICKS + 3;
       if (shot)
-        fx.shoot(
+        fx.shots.shoot(
           shot,
-          h.chest(caster),
+          hand,
           () => (t.group.visible ? h.chest(t) : null),
           tick + d,
           tick + d + toss,
@@ -285,7 +288,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           impact(h, look.school, look, at, now + 0.1);
           continue;
         }
-        fx.shoot(shot ?? 'orb', h.chest(caster), to, tick, tick + MISSILE_TICKS, color);
+        fx.shots.shoot(spell, hand, to, tick, tick + MISSILE_TICKS, color);
         ink(feet(t), now + flight, 0.6);
         impact(h, look.school, look, h.chest(t), now + flight);
       }
@@ -300,7 +303,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           sfx.lightning(h.chest(caster), h.chest(t), look.core, now + 0.05, { dur: 0.3, width: 0.02 });
         }
         if (shot)
-          fx.shoot(shot, h.chest(caster), () => (t.group.visible ? h.chest(t) : null), tick, tick + 2, color);
+          fx.shots.shoot(shot, hand, () => (t.group.visible ? h.chest(t) : null), tick, tick + 2, color);
         // The line it flies along, written straight through the target.
         const mid = a.clone().add(b).multiplyScalar(0.5);
         ink(mid, now, Math.max(0.7, a.distanceTo(b) / 2 + 0.2), angleTo(a, b));
@@ -329,7 +332,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       const r = (look.area?.radius ?? 1) + 0.4;
       // The rain's ink is written as it falls; real arrows (or fire) come down on it.
       ink(center, now + flight, r, -Math.PI / 6);
-      const drops = look.area ? (shot === 'bolt' ? 12 : 7) : Math.max(3, enemies.length);
+      const drops = look.area ? (arrows ? 12 : 7) : Math.max(3, enemies.length);
       for (let i = 0; i < drops; i++) {
         const tgt = look.area ? null : (enemies[i % enemies.length] ?? null);
         const land = tgt
@@ -339,10 +342,10 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
               .add(new Vector3((Math.random() - 0.5) * r * 1.4, 0, (Math.random() - 0.5) * r * 1.4));
         onGround(h, land, 0.1);
         const from = land.clone().add(new Vector3(-1.2 - Math.random(), 6, 0.6));
-        const delay = Math.round(i * (shot === 'bolt' ? 0.6 : 1.2));
-        fx.shoot(shot ?? 'orb', from, () => land, tick + delay, tick + delay + MISSILE_TICKS + 2, color);
+        const delay = Math.round(i * (arrows ? 0.6 : 1.2));
+        fx.shots.shoot(spell, from, () => land, tick + delay, tick + delay + MISSILE_TICKS + 2, color);
         const at = now + (delay + MISSILE_TICKS + 2) / tps;
-        if (shot === 'bolt')
+        if (arrows)
           fx.particlesAt(onGround(h, land.clone(), 0.1), '#b59a78', at, {
             count: 4,
             spread: 0.05,
@@ -354,8 +357,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           });
         else impact(h, look.school, look, onGround(h, land.clone(), 0.25), at, i % 2 === 0);
       }
-      if (shot === 'bolt')
-        for (const t of enemies) impact(h, look.school, look, h.chest(t), now + flight * 1.5);
+      if (arrows) for (const t of enemies) impact(h, look.school, look, h.chest(t), now + flight * 1.5);
       h.shake(0.18);
       return;
     }
@@ -367,13 +369,13 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       let at = now;
       if (shot && look.delivery === 'ground') {
         const toss = MISSILE_TICKS + 3;
-        fx.shoot(shot, h.chest(caster), () => onGround(h, center.clone(), 0.2), tick, tick + toss, color);
+        fx.shots.shoot(shot, hand, () => onGround(h, center.clone(), 0.2), tick, tick + toss, color);
         at = now + toss / tps;
       } else if (shot) {
         foes.forEach((t, i) =>
-          fx.shoot(
+          fx.shots.shoot(
             shot,
-            h.chest(caster),
+            hand,
             () => (t.group.visible ? h.chest(t) : null),
             tick + i,
             tick + i + MISSILE_TICKS,
@@ -454,18 +456,15 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       return;
     }
     case 'volley': {
-      const kind = shot ?? caster.look.projectile ?? 'orb';
       enemies.forEach((t, i) => {
         const d = Math.round(i * 1.5);
-        fx.shoot(
-          kind,
-          h.chest(caster),
+        fx.shots.shoot(
+          spell,
+          hand,
           () => (t.group.visible ? h.chest(t) : null),
           tick + d,
           tick + d + MISSILE_TICKS,
           color,
-          tick + d,
-          shot ? null : caster.look.machine,
         );
         const at = now + (d + MISSILE_TICKS) / tps;
         ink(feet(t), at, 0.55);
@@ -518,7 +517,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
         for (const t of enemies) {
           const to = (): Vector3 | null => (t.group.visible ? h.chest(t) : null);
           const at = shot ? now + flight : now + 0.1;
-          if (shot) fx.shoot(shot, h.chest(caster), to, tick, tick + MISSILE_TICKS, color);
+          if (shot) fx.shots.shoot(shot, hand, to, tick, tick + MISSILE_TICKS, color);
           ink(followFeet(t), at, 0.65);
           if (t.team !== caster.team || look.knockback) impact(h, look.school, look, h.chest(t), at);
           else

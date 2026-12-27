@@ -1,12 +1,12 @@
 import { InterpolateDiscrete, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MACHINE_CLIPS, type Clips } from '../src/art/look3d';
-import { bakeAmmo, bakeMachine, bendWeight, piecesOf } from '../src/forge/machines/bake';
+import { bakeMachine, bendWeight, piecesOf } from '../src/forge/machines/bake';
 import { machine, machineProblems, MACHINE_IDS, releaseFraction } from '../src/forge/machines/index';
 import { livingPoses, motionLength, restHeight, sweepRadius } from '../src/forge/machines/kinematics';
 import { REQUIRED_BONES } from '../src/forge/machines/types';
 import { contactOf, cockedOf } from '../src/render3d/clipTiming';
-import { ammoGeometry, buildMachine, machineClipDuration, machineRelease } from '../src/render3d/machines';
+import { buildMachine, machineClipDuration, machineRelease } from '../src/render3d/machines';
 import { PIXEL } from '../src/render3d/pixel';
 
 const FIRING = ['attack', 'attack2', 'attack3', 'cast'] as const;
@@ -77,19 +77,6 @@ describe('machine rigs (spec 0047)', () => {
       expect(tris).toBeLessThanOrEqual(60000);
       expect(a.length).toBe(b.length);
       a.forEach((p, i) => expect(p.positions).toEqual(b[i]?.positions));
-    });
-
-    it(`${id}: the ammo bakes alone, centred, for the projectile`, () => {
-      const ammo = bakeAmmo(m.model);
-      const all = bakeMachine(m.model).filter((p) => p.bone === 'ammo');
-      expect(ammo.indices.length).toBe(all.reduce((s, p) => s + p.indices.length, 0));
-      let cx = 0;
-      for (let i = 0; i < ammo.positions.length; i += 3) cx = Math.max(cx, Math.abs(ammo.positions[i] ?? 0));
-      expect(cx).toBeLessThan(0.3);
-      const g = ammoGeometry(id);
-      g.computeBoundingSphere();
-      expect(g.boundingSphere?.radius ?? 0).toBeLessThan(0.3);
-      expect(g.boundingSphere?.radius ?? 0).toBeGreaterThan(0.02);
     });
 
     it(`${id}: strings and slings stay at least two art pixels thick`, () => {

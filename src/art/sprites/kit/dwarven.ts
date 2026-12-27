@@ -30,7 +30,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -464,7 +463,6 @@ const TWO_ON_THE_SWING: ReadonlySet<DwarfWeapon> = new Set(['minerpick', 'mattoc
 /** They stand further into the frame than others, for all they carry behind them. */
 const IN = 4;
 
-const COG = ['..H.HH..', '.GGGHHH.', 'GGWooHHI', '.Go..oH.', 'HGo..oHI', 'HHHooHII', '.HHHIII.', '..HI.I..'];
 /** The flash at the muzzle, smoke after it. */
 export const FLASH = [
   '....O.......',
@@ -486,13 +484,7 @@ class Drawer {
   private readonly seen = new Map<string, SpritePlacement[]>();
 
   constructor(private readonly k: DwarfUnit) {
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: FLASH },
-      { id: 'flight', rows: COG },
-      SIGNATURE_PARTS['sig_dwarf_belt'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_dwarf_belt'] as SpritePart])
       this.parts.set(p.id, p);
     this.parts.set('fallen', this.fallen());
   }
@@ -544,20 +536,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const long = MUZZLE[this.k.weapon];
-    return [
-      ...body,
-      ...fx.map((f) =>
-        f.part === 'arrow' && long ? { ...f, x: long[0] + IN, y: f.y + long[1] } : { ...f, x: f.x + IN },
-      ),
-    ];
+    return body;
   }
 
   /** What he carries on his back. */
@@ -1162,18 +1147,6 @@ class Drawer {
   }
 }
 
-/** Where the flash of a shot goes, by the gun's length and how high it is held. */
-const MUZZLE: Partial<Record<DwarfWeapon, Pt>> = {
-  blunderbuss: [48, 2],
-  doublegun: [50, 2],
-  stormgun: [54, 1],
-  handmortar: [47, 9],
-  siegegun: [52, 7],
-  dragongun: [57, 10],
-};
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<DwarfWeapon, number>> = { drill: 72, minerpick: 62, mattock: 64, spanner: 64 };
-
 function rigOf(k: DwarfUnit, d: Drawer): Rig {
   const wide = { near: [-2, 0], far: [2, 0] } as const;
   const lunge = { near: [-5, 0], far: [5, 0] } as const;
@@ -1183,7 +1156,6 @@ function rigOf(k: DwarfUnit, d: Drawer): Rig {
     hover: false,
     armBusy: GRIP[k.weapon] !== undefined || k.shield !== undefined,
     shield: k.shield !== undefined,
-    slashX: REACH[k.weapon] ?? 66,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = at('fallen', 5, FLOOR + 1 - d.fallenRows);

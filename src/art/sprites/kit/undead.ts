@@ -18,14 +18,12 @@ import { Ink, scatter, type Pt, type Tones, lerp } from './ink';
 import {
   add,
   ANCHOR,
-  ARROW,
   BOLT,
   drawnOnce,
   FLOOR,
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -302,8 +300,6 @@ class Drawer {
   constructor(private readonly k: UndeadUnit) {
     for (const p of [
       { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ARROW },
       { id: 'heap', rows: HEAP },
       { id: 'corpse', rows: CORPSE },
       { id: 'rags', rows: RAGS },
@@ -321,14 +317,13 @@ class Drawer {
   }
 
   draw(p: Pose, bare = false): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape) + (bare ? 'bare' : '');
+    const key = JSON.stringify(p) + (bare ? 'bare' : '');
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`, bare);
       this.seen.set(key, body);
     }
-    return [...body, ...fx];
+    return body;
   }
 
   private body(p: Pose, id: string, bare: boolean): SpritePlacement[] {
@@ -758,9 +753,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<UndeadWeapon, number>> = { claws: 53, sickle: 58, sickles: 58, spear: 79 };
-
 function rigOf(k: UndeadUnit, d: Drawer): Rig {
   const rest = { ...HOLDS[k.weapon].rest, ...(k.restAngle !== undefined ? { angle: k.restAngle } : {}) };
   const wide = { near: [-3, 0], far: [3, 0] } as const;
@@ -771,7 +763,6 @@ function rigOf(k: UndeadUnit, d: Drawer): Rig {
     hover: k.body === 'ghost' || k.floats === true,
     armBusy: TWO_HANDS[k.weapon] !== undefined || k.offhand !== undefined,
     shield: k.offhand === 'shield',
-    slashX: REACH[k.weapon] ?? 68,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const heap = k.body === 'rot' ? at('corpse', 12, FLOOR - 5) : at('heap', 12, FLOOR - 8);

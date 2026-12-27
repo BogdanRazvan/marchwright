@@ -30,7 +30,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -180,18 +179,16 @@ interface Stage {
   readonly h: number;
   readonly floor: number;
   readonly anchor: { readonly x: number; readonly y: number };
-  readonly fx: Pt;
 }
-const stage = (w: number, more: number, inset: number, fx: Pt): Stage => ({
+const stage = (w: number, more: number, inset: number): Stage => ({
   w,
   h: H + more,
   floor: FLOOR + more,
   anchor: { x: ANCHOR.x + inset, y: ANCHOR.y + more },
-  fx,
 });
-const STAND = stage(W + 14, 0, 10, [12, 0]);
-const TALL = stage(W + 24, 26, 18, [20, 20]);
-const SPREAD = stage(W + 58, 28, 34, [42, 14]);
+const STAND = stage(W + 14, 0, 10);
+const TALL = stage(W + 24, 26, 18);
+const SPREAD = stage(W + 58, 28, 34);
 const stageOf = (k: LibraryFolk): Stage =>
   k.body === 'snail' || k.body === 'dragon' || (k.body === 'tale' && k.star === 3)
     ? SPREAD
@@ -249,11 +246,7 @@ class Drawer {
 
   constructor(private readonly k: LibraryFolk) {
     this.stage = stageOf(k);
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      SIGNATURE_PARTS['sig_library_books'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_library_books'] as SpritePart])
       this.parts.set(p.id, p);
   }
 
@@ -267,18 +260,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const [ox, oy] = this.stage.fx;
-    return [
-      ...body,
-      ...fx.map((f) => ({ ...f, x: Math.min(f.x + ox, this.stage.w - 9), y: Math.max(f.y + oy, 2) })),
-    ];
+    return body;
   }
 
   private books(x: number, y: number): SpritePlacement {
@@ -1643,7 +1631,6 @@ function rigOf(k: LibraryFolk, d: Drawer): Rig {
       k.body === 'snail' ||
       (k.body === 'ink' && k.star === 1),
     shield: guarded,
-    slashX: 62,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

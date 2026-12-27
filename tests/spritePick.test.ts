@@ -6,6 +6,7 @@ import {
   oneShotFrame,
   pickPlaying,
   roleOfClip,
+  swingFrame,
   ticksBefore,
   totalTicks,
 } from '../src/art/sprites/pick';
@@ -32,14 +33,14 @@ describe('sprite frame picking (spec 0026)', () => {
 
   it('walks loops through their holds and wraps with the clip', () => {
     const n = totalTicks(marshal, 'idle');
-    // Idle holds: 3, 2, 3, 3, 2, 2.
-    expect(n).toBe(15);
+    // Idle: eight steps of a breath, two ticks each.
+    expect(n).toBe(16);
     expect(frameAtTicks(marshal, 'idle', 0)).toBe(0);
-    expect(frameAtTicks(marshal, 'idle', 2)).toBe(0);
-    expect(frameAtTicks(marshal, 'idle', 3)).toBe(1);
-    expect(frameAtTicks(marshal, 'idle', 13)).toBe(5);
+    expect(frameAtTicks(marshal, 'idle', 1)).toBe(0);
+    expect(frameAtTicks(marshal, 'idle', 2)).toBe(1);
+    expect(frameAtTicks(marshal, 'idle', 13)).toBe(6);
     expect(loopFrame(marshal, 'idle', 0, 2)).toBe(0);
-    expect(loopFrame(marshal, 'idle', 1.999, 2)).toBe(5);
+    expect(loopFrame(marshal, 'idle', 1.999, 2)).toBe(7);
     expect(loopFrame(marshal, 'idle', 2, 2)).toBe(0);
     expect(loopFrame(marshal, 'idle', 5.0, 2)).toBe(loopFrame(marshal, 'idle', 1.0, 2));
   });
@@ -62,7 +63,19 @@ describe('sprite frame picking (spec 0026)', () => {
     expect(oneShotFrame(marshal, 'attack', 99, 2, 0.55)).toBe(marshal.anims.attack.frames.length - 1);
     // A one-shot with no contact starts with the clip.
     expect(oneShotFrame(marshal, 'hit', 0, 1, 0.4)).toBe(0);
+    expect(oneShotFrame(marshal, 'hit', 1.5 / 16, 1, 0.4)).toBe(1);
+    expect(oneShotFrame(marshal, 'death', 4.5 / 16, 2.6, 0.4)).toBe(4);
     expect(oneShotFrame(marshal, 'death', 50, 1, 0.4)).toBe(marshal.anims.death.frames.length - 1);
+  });
+
+  it('shows a driven swing its own phases: wind-up, coil, smear, blow', () => {
+    const c = marshal.anims.attack.contact!;
+    expect(swingFrame(marshal, 'attack', { at: 'ready', k: 0 })).toBe(0);
+    expect(swingFrame(marshal, 'attack', { at: 'ready', k: 1 })).toBe(c - 2);
+    expect(swingFrame(marshal, 'attack', { at: 'coil', k: 0 })).toBe(c - 2);
+    expect(swingFrame(marshal, 'attack', { at: 'strike', k: 0.5 })).toBe(c - 1);
+    expect(swingFrame(marshal, 'attack', { at: 'hit', sec: 0 })).toBe(c);
+    expect(swingFrame(marshal, 'attack', { at: 'hit', sec: 9 })).toBe(marshal.anims.attack.frames.length - 1);
   });
 
   it('follows a one-shot over the base loop, then weight, then the newest', () => {

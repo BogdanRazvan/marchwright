@@ -1,5 +1,5 @@
 /** Small helpers for writing sprite defs by hand (spec 0026). */
-import type { SpriteAnim, SpriteFrame, SpriteKey, SpritePlacement } from './types';
+import type { SpriteAnim, SpriteFrame, SpriteKey, SpritePart, SpritePlacement } from './types';
 
 /** A part placed at x, y (top left), optionally mirrored. */
 export function at(part: string, x: number, y: number, flip = false): SpritePlacement {
@@ -42,7 +42,7 @@ export function part(id: string, block: string): { id: string; rows: string[] } 
  * Scale2x (EPX): doubles a part, rounding its diagonals the way a pixel artist would instead of
  * repeating each pixel. Used for big units (spec 0027), whose outline is still traced at one pixel.
  */
-export function scale2x(p: { id: string; rows: readonly string[] }): { id: string; rows: string[] } {
+export function scale2x(p: SpritePart): SpritePart {
   const h = p.rows.length;
   const w = p.rows[0]?.length ?? 0;
   const at = (x: number, y: number): string =>
@@ -61,5 +61,5 @@ export function scale2x(p: { id: string; rows: readonly string[] }): { id: strin
       (out[y * 2 + 1] as string[])[x * 2 + 1] = B === D && B !== A && D !== C ? D : P;
     }
   }
-  return { id: p.id, rows: out.map((r) => r.join('')) };
+  return { ...p, rows: out.map((r) => r.join('')) };
 }

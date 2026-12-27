@@ -6,7 +6,6 @@ export const jonin = dynasty({
   body: 'shinobi',
   weapon: 'star',
   style: 'throw',
-  flight: 'star',
   face: 'man',
   gear: 'oni',
   team: 'scarf',

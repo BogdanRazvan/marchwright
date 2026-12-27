@@ -29,18 +29,7 @@ import {
 } from './dwarven';
 import { FACTION_KIT, factionOf, SIGNATURE_PARTS } from './factions';
 import { Ink, lerp, type Pt, type Tones } from './ink';
-import {
-  add,
-  BOLT,
-  drawnOnce,
-  joint,
-  jointAnims,
-  SLASH,
-  type Beat,
-  type Hold,
-  type Pose,
-  type Rig,
-} from './joints';
+import { add, BOLT, drawnOnce, joint, jointAnims, type Beat, type Hold, type Pose, type Rig } from './joints';
 
 const BELT = SIGNATURE_PARTS['sig_dwarf_belt'] as SpritePart;
 
@@ -60,9 +49,7 @@ interface Works {
   readonly colours: DwarfColours;
   readonly holds: Record<Beat, Hold>;
   readonly style: 'melee' | 'shoot';
-  /** From where `joints.ts` puts its effects to where they belong on this frame. */
-  readonly fx: Pt;
-  /** Where the flash of a shot, or the arc of a blow, lands. */
+  /** Where the flash of its last shot is placed when it falls. */
   readonly hits: Pt;
   readonly draw: (s: Sheet, p: Pose) => void;
   readonly wreck: (s: Sheet, smoke: boolean) => void;
@@ -82,7 +69,6 @@ function works(w: Works): SpriteDef {
   const lazy = drawnOnce(1, w.size, w.anchor, () => {
     const parts = new Map<string, SpritePart>([
       ['bolt', { id: 'bolt', rows: BOLT }],
-      ['slash', { id: 'slash', rows: SLASH }],
       ['arrow', { id: 'arrow', rows: FLASH }],
       [BELT.id, BELT],
     ]);
@@ -106,22 +92,14 @@ function works(w: Works): SpriteDef {
     };
     const seen = new Map<string, SpritePlacement[]>();
     const draw = (p: Pose): SpritePlacement[] => {
-      const { fx = [], ...shape } = p;
-      const key = JSON.stringify(shape);
+      const key = JSON.stringify(p);
       let got = seen.get(key);
       if (!got) {
         const s = sheet();
         w.draw(s, p);
         seen.set(key, (got = place(s, `p${seen.size}`)));
       }
-      return [
-        ...got,
-        ...fx.map((f) =>
-          f.part === 'bolt'
-            ? { ...f, x: f.x + w.fx[0], y: f.y + w.fx[1] }
-            : { ...f, x: w.hits[0], y: w.hits[1] },
-        ),
-      ];
+      return got;
     };
     const wrecks = [true, false].map((smoke, i) => {
       const s = sheet();
@@ -134,7 +112,6 @@ function works(w: Works): SpriteDef {
       hover: false,
       armBusy: false,
       shield: false,
-      slashX: 0,
       draw,
       fall: (reel, pose) => [
         frame(pose('rest', reel)),
@@ -334,7 +311,6 @@ export function walker(k: Walker): SpriteDef {
     colours: k.colours,
     holds: WALK,
     style: 'melee',
-    fx: [10, 24],
     hits: [94, 56],
     draw: (s, p) => {
       const wave = p.wave ?? 0;
@@ -466,7 +442,6 @@ export function turret(unit: string, star: 1 | 2 | 3): SpriteDef {
     colours: { garb: 'leather', hair: 'hairBrown', light: star === 3 ? 'ember' : 'frost' },
     holds: TURN,
     style: 'shoot',
-    fx: [4, -18],
     hits: [41 + star * 3, floor - r - 17],
     draw: (s, p) => {
       const wave = p.wave ?? 0;
@@ -604,7 +579,6 @@ export function greatCannon(unit: string): SpriteDef {
       strike: { main: [-9, 0], angle: 20 },
     },
     style: 'shoot',
-    fx: [12, -4],
     hits: [66, floor - 36],
     draw: (s, p) => {
       const wave = p.wave ?? 0;

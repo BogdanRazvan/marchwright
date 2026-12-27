@@ -6,6 +6,16 @@ import type { SpritePart } from '../types';
 
 export type Pt = readonly [number, number];
 /** Letters from lit to dark. */
+/** A weapon as it was drawn: where the hand has it, and where its far end is. */
+export interface Held {
+  readonly grip: Pt;
+  readonly tip: Pt;
+}
+/** Grip and tip of each turned weapon, by its rows, in the rows' own pixels. */
+export const weaponEnds = new WeakMap<readonly string[], Held>();
+/** The weapons stamped since this was last emptied: how `jointAnims` learns the path of a blow. */
+export const stamped: Held[] = [];
+
 export type Tones = readonly [string, string, string];
 
 /** A fixed scatter in 0..1, so rags and rot fall the same way in every frame. */
@@ -234,6 +244,9 @@ export class Ink {
   }
 
   stamp(rows: readonly string[], x: number, y: number, map?: Readonly<Record<string, string>>): void {
+    const ends = weaponEnds.get(rows);
+    if (ends)
+      stamped.push({ grip: [x + ends.grip[0], y + ends.grip[1]], tip: [x + ends.tip[0], y + ends.tip[1]] });
     rows.forEach((row, ry) => {
       for (let rx = 0; rx < row.length; rx++) {
         const ch = row[rx] as string;

@@ -14,18 +14,7 @@ import { SPRITE_RAMPS } from '../ramps';
 import type { SpriteDef, SpriteKey, SpritePart, SpritePlacement } from '../types';
 import { FACTION_KIT, factionOf, signatureKeys, SIGNATURE_PARTS } from './factions';
 import { deeper, Ink, lerp, scatter, type Pt, type Tones } from './ink';
-import {
-  add,
-  ANCHOR,
-  BOLT,
-  drawnOnce,
-  joint,
-  jointAnims,
-  SLASH,
-  type Beat,
-  type Hold,
-  type Pose,
-} from './joints';
+import { add, BOLT, drawnOnce, joint, jointAnims, type Beat, type Hold, type Pose } from './joints';
 
 export interface OakUnit {
   readonly unit: string;
@@ -124,7 +113,6 @@ class Drawer {
     this.anchor = this.small ? { x: 28, y: 50 } : { x: 50, y: 96 };
     this.floor = this.anchor.y - 2;
     this.parts.set('bolt', { id: 'bolt', rows: BOLT });
-    this.parts.set('slash', { id: 'slash', rows: SLASH });
     const mantle = SIGNATURE_PARTS['sig_elf_leaves'] as SpritePart;
     this.parts.set(mantle.id, mantle);
     this.parts.set('fallen', this.fallen());
@@ -232,27 +220,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    // The shared effects are placed for a body on the common frame.
-    const [ox, oy] = [this.anchor.x - ANCHOR.x, this.anchor.y - ANCHOR.y];
-    return [
-      ...body,
-      ...fx.map((e) =>
-        this.small
-          ? {
-              ...e,
-              x: Math.round(this.anchor.x + (e.x - ANCHOR.x) * 0.55),
-              y: Math.max(3, this.anchor.y - 24),
-            }
-          : { ...e, x: e.x + ox + (e.part === 'slash' ? 8 : 0), y: e.y + oy },
-      ),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -608,7 +582,6 @@ export function oaken(k: OakUnit): SpriteDef {
       hover: false,
       armBusy: false,
       shield: false,
-      slashX: 66,
       draw: (p) => d.draw(p),
       fall: (reel, pose) => {
         const down = at('fallen', small ? 8 : 6, d.anchor.y - 1 - d.fallenRows);

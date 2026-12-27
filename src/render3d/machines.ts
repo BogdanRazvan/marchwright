@@ -25,7 +25,7 @@ import {
   type KeyframeTrack,
 } from 'three';
 import type { Clips } from '../art/look3d';
-import { bakeAmmo, bakeMachine, type MachinePiece } from '../forge/machines/bake';
+import { bakeMachine, type MachinePiece } from '../forge/machines/bake';
 import { machine, releaseFraction, type MachineId } from '../forge/machines/index';
 import { livingPoses, motionLength, restHeight, restOffset, sweepRadius } from '../forge/machines/kinematics';
 import type { MachineMotion, MachineRig } from '../forge/machines/types';
@@ -43,7 +43,6 @@ interface Forged {
   /** World height at rest, and the larger of width and height (for portraits). */
   readonly height: number;
   readonly frame: number;
-  readonly ammo: BufferGeometry;
 }
 
 /** Baked machines by id: built once, shared by every instance. */
@@ -88,16 +87,10 @@ function forge(id: MachineId): Forged {
       scale,
       height,
       frame: Math.max(height, m.model.rig.footprint),
-      ammo: geometryOf(bakeAmmo(m.model), scale),
     };
     forged.set(id, f);
   }
   return f;
-}
-
-/** The projectile a machine throws: its own loaded bolt or stone, at world size, centred. */
-export function ammoGeometry(id: MachineId): BufferGeometry {
-  return forge(id).ammo;
 }
 
 /** The node tree: each bone at rest, with the aim node between base and turret. */

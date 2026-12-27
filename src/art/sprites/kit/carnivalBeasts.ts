@@ -6,7 +6,7 @@ import { at, frame, tones } from '../build';
 import type { SpriteDef, SpritePart, SpritePlacement } from '../types';
 import { carnivalKeys, DEEPER, GOLD, stageStar } from './carnival';
 import { Ink, scatter, type Pt, type Tones } from './ink';
-import { BOLT, drawnOnce, joint, jointAnims, SLASH, type Beat, type Hold, type Pose } from './joints';
+import { BOLT, drawnOnce, joint, jointAnims, type Beat, type Hold, type Pose } from './joints';
 
 const COAT: Tones = ['0', '%', '&'];
 const FAR_COAT: Tones = ['%', '&', '@'];
@@ -32,17 +32,11 @@ export type Beast = {
   draw: (ink: Ink, p: Pose) => void;
   down: (ink: Ink) => void;
   /** Where effects sit from where a person's would, and where the arc of a blow lands. */
-  fx?: Pt;
-  slashX?: number;
 };
 
 export function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDef {
-  const fxAt = b.fx ?? [14, -6];
   const lazy = drawnOnce(1, { w: b.w, h: b.h }, { x: b.anchor[0], y: b.anchor[1] }, () => {
-    const parts = new Map<string, SpritePart>([
-      ['bolt', { id: 'bolt', rows: BOLT }],
-      ['slash', { id: 'slash', rows: SLASH }],
-    ]);
+    const parts = new Map<string, SpritePart>([['bolt', { id: 'bolt', rows: BOLT }]]);
     const seen = new Map<string, SpritePlacement[]>();
     const cut = (id: string, draw: (ink: Ink) => void): SpritePlacement[] => {
       const ink = new Ink(b.w, b.h, b.floor);
@@ -53,14 +47,10 @@ export function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDe
       return [at(id, part.x, part.y)];
     };
     const draw = (p: Pose): SpritePlacement[] => {
-      const { fx = [], ...shape } = p;
-      const key = JSON.stringify(shape);
+      const key = JSON.stringify(p);
       let body = seen.get(key);
       if (!body) seen.set(key, (body = cut(`p${seen.size}`, (ink) => b.draw(ink, p))));
-      return [
-        ...body,
-        ...fx.map((f) => ({ ...f, x: Math.min(f.x + fxAt[0], b.w - 9), y: Math.max(2, f.y + fxAt[1]) })),
-      ];
+      return body;
     };
     const anims = jointAnims({
       holds: POUNCE,
@@ -68,7 +58,6 @@ export function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDe
       hover: false,
       armBusy: false,
       shield: false,
-      slashX: b.slashX ?? 70,
       draw,
       fall: (reel, pose) => {
         const down = cut('fallen', b.down);

@@ -27,7 +27,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -171,7 +170,6 @@ interface Stage {
   readonly h: number;
   readonly floor: number;
   readonly anchor: { readonly x: number; readonly y: number };
-  readonly fx: Pt;
 }
 const IN = 10;
 const MORE = 24;
@@ -180,14 +178,12 @@ const STAND: Stage = {
   h: H,
   floor: FLOOR,
   anchor: { x: ANCHOR.x + IN, y: ANCHOR.y },
-  fx: [IN + 2, 0],
 };
 const TALL: Stage = {
   w: W + 20,
   h: H + MORE,
   floor: FLOOR + MORE,
   anchor: { x: ANCHOR.x + IN + 4, y: ANCHOR.y + MORE },
-  fx: [IN + 10, 10],
 };
 const stageOf = (k: MoonUnit): Stage =>
   k.star === 3 || k.body === 'seer' || k.body === 'alpha' ? TALL : STAND;
@@ -252,12 +248,7 @@ class Drawer {
 
   constructor(private readonly k: MoonUnit) {
     this.stage = stageOf(k);
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ['tt........W.', '.wwwwwwwwasW', 'tt........W.'] },
-      SIGNATURE_PARTS['sig_moon_crescent'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_moon_crescent'] as SpritePart])
       this.parts.set(p.id, p);
   }
 
@@ -271,18 +262,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const [ox, oy] = this.stage.fx;
-    return [
-      ...body,
-      ...fx.map((f) => ({ ...f, x: Math.min(f.x + ox, this.stage.w - 15), y: Math.max(f.y + oy, 2) })),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -944,7 +930,6 @@ function rigOf(k: MoonUnit, d: Drawer): Rig {
     hover: false,
     armBusy: k.offhand !== undefined,
     shield: false,
-    slashX: 64,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

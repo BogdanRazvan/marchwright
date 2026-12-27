@@ -27,7 +27,6 @@ import {
   joint,
   jointAnims,
   plantedAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -169,19 +168,17 @@ interface Stage {
   readonly floor: number;
   readonly anchor: { readonly x: number; readonly y: number };
   /** Where the shared effects go on this frame. */
-  readonly fx: Pt;
 }
 const IN = 6;
 const KING = 24;
-const STAND: Stage = { w: W, h: H, floor: FLOOR, anchor: { x: ANCHOR.x + IN, y: ANCHOR.y }, fx: [IN, 0] };
+const STAND: Stage = { w: W, h: H, floor: FLOOR, anchor: { x: ANCHOR.x + IN, y: ANCHOR.y } };
 const TALL: Stage = {
   w: W + 10,
   h: H + KING,
   floor: FLOOR + KING,
   anchor: { x: ANCHOR.x + IN + 4, y: ANCHOR.y + KING },
-  fx: [IN + 14, 14],
 };
-const MOUNTED: Stage = { w: 120, h: 102, floor: 96, anchor: { x: 48, y: 98 }, fx: [22, 4] };
+const MOUNTED: Stage = { w: 120, h: 102, floor: 96, anchor: { x: 48, y: 98 } };
 const stageOf = (k: OrcUnit): Stage => (k.body === 'rider' ? MOUNTED : isKing(k) ? TALL : STAND);
 
 /** Tongues of burning blood along a line, licking up. */
@@ -217,17 +214,8 @@ class Drawer {
 
   constructor(private readonly k: OrcUnit) {
     this.stage = stageOf(k);
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      SIGNATURE_PARTS['sig_orc_skull'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_orc_skull'] as SpritePart])
       this.parts.set(p.id, p);
-    if (k.style === 'throw')
-      this.parts.set('flight', {
-        id: 'flight',
-        rows: weaponAt(k.weapon, 90, null).part.rows.map((r) => r.slice(-24)),
-      });
   }
 
   private canvas = (): Ink => new Ink(this.stage.w, this.stage.h, this.stage.floor);
@@ -240,22 +228,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const [ox, oy] = this.stage.fx;
-    return [
-      ...body,
-      ...fx.map((f) =>
-        f.part === 'flight'
-          ? { ...f, x: this.stage.w - 27 }
-          : { ...f, x: Math.min(f.x + ox, this.stage.w - 14), y: Math.max(f.y + oy, 2) },
-      ),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -829,7 +808,6 @@ function rigOf(k: OrcUnit, d: Drawer): Rig {
     armBusy:
       k.body === 'rider' || (k.body === 'boss' && k.star === 1) || (k.body === 'shaman' && k.star === 1),
     shield: k.body === 'boss' && k.star === 1,
-    slashX: 67,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

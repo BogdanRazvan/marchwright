@@ -7,7 +7,7 @@ import { at, frame } from '../build';
 import type { SpriteDef, SpritePart, SpritePlacement } from '../types';
 import { FACTION_KIT, factionOf, SIGNATURE_PARTS } from './factions';
 import { Ink, lerp, scatter, type Pt, type Tones } from './ink';
-import { add, BOLT, drawnOnce, joint, jointAnims, SLASH, type Beat, type Hold, type Pose } from './joints';
+import { add, BOLT, drawnOnce, joint, jointAnims, type Beat, type Hold, type Pose } from './joints';
 import { claws, fullMoon, MOON_DEEPER, moonKeys } from './moonfolk';
 
 export interface WolfForm {
@@ -158,11 +158,7 @@ export function werewolf(unit: string, w: WolfForm, skin = 'skinLight'): SpriteD
   const { floor } = stage;
   const lazy = drawnOnce(1, { w: stage.w, h: stage.h }, { x: stage.ax, y: floor + 2 }, () => {
     const parts = new Map<string, SpritePart>(
-      [
-        { id: 'bolt', rows: BOLT },
-        { id: 'slash', rows: SLASH },
-        SIGNATURE_PARTS['sig_moon_crescent'] as SpritePart,
-      ].map((p) => [p.id, p]),
+      [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_moon_crescent'] as SpritePart].map((p) => [p.id, p]),
     );
     const seen = new Map<string, SpritePlacement[]>();
     const canvas = (): Ink => new Ink(stage.w, stage.h, floor);
@@ -463,18 +459,10 @@ export function werewolf(unit: string, w: WolfForm, skin = 'skinLight'): SpriteD
     };
 
     const draw = (p: Pose): SpritePlacement[] => {
-      const { fx = [], ...shape } = p;
-      const key = JSON.stringify(shape);
+      const key = JSON.stringify(p);
       let b = seen.get(key);
       if (!b) seen.set(key, (b = bodyOf(p, `p${seen.size}`)));
-      return [
-        ...b,
-        ...fx.map((e) => ({
-          ...e,
-          x: Math.min(e.x + stage.ax - 26 + (giant ? 14 : 2), stage.w - 9),
-          y: Math.max(2, e.y + floor - 70 - (giant ? 14 : 4)),
-        })),
-      ];
+      return b;
     };
     const down = (): SpritePlacement[] => {
       const ink = canvas();
@@ -504,7 +492,6 @@ export function werewolf(unit: string, w: WolfForm, skin = 'skinLight'): SpriteD
       hover: false,
       armBusy: false,
       shield: false,
-      slashX: giant ? 78 : 66,
       draw,
       fall: (reel, pose) => {
         const lying = down();

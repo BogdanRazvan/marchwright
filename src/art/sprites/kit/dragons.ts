@@ -494,8 +494,6 @@ export function dragon(
     h: stage.h,
     floor,
     anchor: [stage.ax, floor + 2],
-    fx: [stage.ax - 26 + k.long * 0.4, floor - 70],
-    slashX: 62 + k.neck * 0.6,
     draw: (ink, p) => {
       const m = drawDragon(ink, x, floor, p, k);
       if (p.main[0] > 17) breath(ink, m.mouth, 9 + k.deep * 1.7, p.wave ?? 0);
@@ -598,7 +596,7 @@ export function dragonsEgg(unit: string, keys: Readonly<Record<string, SpriteKey
   const f = (n: 0 | 1 | 2 | 3, dx = 0, hold = 1, flash = false): SpriteFrame =>
     frame([at(looks[n].part.id, looks[n].x + dx, looks[n].y)], hold, flash);
   const flare = (contact?: number): SpriteAnim =>
-    anim([f(1), f(2, 0, 2), f(2, 1), f(2, 0, 3), f(1, -1), f(0, 0, 2)], false, contact);
+    anim([f(1), f(2, -1), f(2, 1), f(2, 0, 2), f(1, -1), f(0)], false, contact);
   const anims: Record<SpriteRole, SpriteAnim> = {
     idle: anim([f(0, 0, 6), f(0, 0, 4), f(1, 0, 2), f(0, 0, 6), f(1, 1, 2), f(0, 0, 3)], true),
     run: anim([f(0, 0, 3), f(0, 1, 3), f(1, 0, 3), f(0, -1, 3), f(0, 0, 2), f(1, 0, 2)], true),
@@ -606,7 +604,7 @@ export function dragonsEgg(unit: string, keys: Readonly<Record<string, SpriteKey
     cast: flare(3),
     hit: anim([f(2, -1, 1, true), f(2, 1), f(1, -1), f(1, 1), f(0), f(0)], false),
     guard: flare(),
-    death: anim([f(2, 1), f(2, -1), f(2, 1), f(3, 0, 2), f(3, 0, 4), f(3, 0, 6)], false),
+    death: anim([f(2, 1, 1, true), f(2, -1), f(2, 1), f(3), f(3, 1), f(3, 0, 3)], false),
     dodge: flare(),
     victory: anim([f(1), f(2, 0, 2), f(1), f(2, 0, 2), f(1), f(2, 0, 3)], false),
     stunned: anim([f(0, 0, 4), f(0, 1, 2), f(0, 0, 4), f(0, -1, 2), f(0, 0, 4), f(0)], true),

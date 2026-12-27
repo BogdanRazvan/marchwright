@@ -40,10 +40,19 @@ describe('the Frostborn', () => {
   it('a thrown harpoon leaves the hand and comes back', () => {
     for (const id of ['harpooner', 'whaler', 'sea_wolf_jarl']) {
       const { attack } = def(id).anims;
-      const flies = attack.frames.map((f) => f.parts.some((p) => p.part === 'flight'));
-      expect(flies.indexOf(true), id).toBe(attack.contact);
-      expect(composeFrame(def(id), 'attack', 0).rgba.join(), id).toBe(
-        composeFrame(def(id), 'attack', attack.frames.length - 1).rgba.join(),
+      /** How much of the canvas the figure and what it holds cover. */
+      const drawn = (i: number): number => {
+        const f = composeFrame(def(id), 'attack', i);
+        let n = 0;
+        for (let k = 0; k < f.w * f.h; k++) if (f.rgba[k * 4 + 3] && !f.bare[k]) n++;
+        return n;
+      };
+      const contact = attack.contact as number;
+      const last = attack.frames.length - 1;
+      expect(drawn(contact - 1) - drawn(contact), id).toBeGreaterThan(20);
+      expect(drawn(last) - drawn(contact), id).toBeGreaterThan(20);
+      expect(composeFrame(def(id), 'attack', last).rgba.join(), id).toBe(
+        composeFrame(def(id), 'idle', 0).rgba.join(),
       );
     }
   });

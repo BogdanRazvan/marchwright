@@ -27,7 +27,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -185,12 +184,7 @@ class Drawer {
   private readonly seen = new Map<string, SpritePlacement[]>();
 
   constructor(private readonly k: BrambleUnit) {
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ['x.........W.', 'xxxxxxxxxWWz', 'x.........z.'] },
-      SIGNATURE_PARTS['sig_bramble_thorns'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_bramble_thorns'] as SpritePart])
       this.parts.set(p.id, p);
     this.parts.set('fallen', this.fallen());
   }
@@ -341,14 +335,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    return [...body, ...fx];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -1240,14 +1233,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<BrambleWeapon, number>> = {
-  thornknife: 60,
-  thornscythe: 70,
-  hand: 58,
-  fists: 62,
-};
-
 function rigOf(k: BrambleUnit, d: Drawer): Rig {
   const wide = { near: [-3, 0], far: [3, 0] } as const;
   const lunge = { near: [-6, 0], far: [6, 0] } as const;
@@ -1257,7 +1242,6 @@ function rigOf(k: BrambleUnit, d: Drawer): Rig {
     hover: k.body === 'lord' && k.bloom === 3,
     armBusy: k.pair === true || k.body === 'imp',
     shield: k.body === 'imp',
-    slashX: REACH[k.weapon] ?? 64,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = at('fallen', 4, FLOOR + 1 - d.fallenRows);

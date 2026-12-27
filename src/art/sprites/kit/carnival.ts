@@ -28,7 +28,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -163,7 +162,6 @@ interface Stage {
   readonly floor: number;
   readonly anchor: { readonly x: number; readonly y: number };
   /** Where the shared effects go on this frame. */
-  readonly fx: Pt;
 }
 const IN = 6;
 const MORE = 24;
@@ -172,7 +170,6 @@ const STAND: Stage = {
   h: H,
   floor: FLOOR,
   anchor: { x: ANCHOR.x + IN + 8, y: ANCHOR.y },
-  fx: [IN + 10, 0],
 };
 /** For whoever stands on something, or holds something over his head. */
 const TALL: Stage = {
@@ -180,7 +177,6 @@ const TALL: Stage = {
   h: H + MORE,
   floor: FLOOR + MORE,
   anchor: { x: ANCHOR.x + IN + 8, y: ANCHOR.y + MORE },
-  fx: [IN + 14, 6],
 };
 type Mount = 'wheel' | 'ball' | 'trapeze' | 'comet';
 const mountOf = (k: CarnivalUnit): Mount | null =>
@@ -253,14 +249,8 @@ class Drawer {
   constructor(private readonly k: CarnivalUnit) {
     this.stage = stageOf(k);
     this.mount = mountOf(k);
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      SIGNATURE_PARTS['sig_circus_ruff'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_circus_ruff'] as SpritePart])
       this.parts.set(p.id, p);
-    if (k.style === 'throw')
-      this.parts.set('flight', { id: 'flight', rows: weaponAt(k.weapon, 90, null).part.rows });
   }
 
   private canvas = (): Ink => new Ink(this.stage.w, this.stage.h, this.stage.floor);
@@ -273,22 +263,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const [ox, oy] = this.stage.fx;
-    return [
-      ...body,
-      ...fx.map((f) =>
-        f.part === 'flight'
-          ? { ...f, x: this.stage.w - 3 - (this.parts.get('flight')?.rows[0]?.length ?? 0) }
-          : { ...f, x: Math.min(f.x + ox, this.stage.w - 14), y: Math.max(f.y + oy, 2) },
-      ),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -1092,7 +1073,6 @@ function rigOf(k: CarnivalUnit, d: Drawer): Rig {
     hover: false,
     armBusy: k.offhand !== undefined || (k.body === 'strong' && k.star > 1),
     shield: false,
-    slashX: 64,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

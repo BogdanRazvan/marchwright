@@ -73,11 +73,11 @@ export const HEAVY_SHARE = 0.16;
 export const HEAVY_WEIGHT = 1.25;
 
 const TIER = {
-  graze: { knock: 0.03, knockSec: 0.16, flinch: 0.07, shake: 0, hold: 0.025, flash: 0.45, flashSec: 0.16 },
-  hit: { knock: 0.07, knockSec: 0.22, flinch: 0.14, shake: 0.012, hold: 0.05, flash: 0.7, flashSec: 0.24 },
-  heavy: { knock: 0.13, knockSec: 0.3, flinch: 0.22, shake: 0.032, hold: 0.085, flash: 0.95, flashSec: 0.32 },
-  guard: { knock: 0.04, knockSec: 0.2, flinch: 0.06, shake: 0.008, hold: 0.04, flash: 0.6, flashSec: 0.26 },
-  kill: { knock: 0.2, knockSec: 0.34, flinch: 0.26, shake: 0.045, hold: 0.11, flash: 1.1, flashSec: 0.36 },
+  graze: { knock: 0.03, knockSec: 0.16, flinch: 0.07, shake: 0, hold: 0.025, flash: 0.45, flashSec: 0.1 },
+  hit: { knock: 0.07, knockSec: 0.22, flinch: 0.14, shake: 0.012, hold: 0.05, flash: 0.7, flashSec: 0.14 },
+  heavy: { knock: 0.13, knockSec: 0.3, flinch: 0.22, shake: 0.032, hold: 0.085, flash: 0.95, flashSec: 0.18 },
+  guard: { knock: 0.04, knockSec: 0.2, flinch: 0.06, shake: 0.008, hold: 0.04, flash: 0.6, flashSec: 0.15 },
+  kill: { knock: 0.2, knockSec: 0.34, flinch: 0.26, shake: 0.045, hold: 0.11, flash: 1.1, flashSec: 0.2 },
 } as const satisfies Record<HitTier, Record<string, number>>;
 
 /** A small deterministic hash of (uid, tick) in [0, 1). */
@@ -151,61 +151,16 @@ function base(tier: HitTier, clip: HitPlan['clip']): HitPlan {
   };
 }
 
-export interface DeathPlan {
-  /** `death` is thrown back, `deathForward` crumples forward (keys of the unit's `Clips`). */
-  readonly clip: Extract<keyof Clips, 'death' | 'deathForward'>;
-  /** Playback speed (Death_B is long; it is sped up so the body lands in good time). */
-  readonly timeScale: number;
-  /**
-   * Turn the body (radians, in its own frame) so it falls straight away from the killer, or null
-   * to keep its facing. Death_A falls backwards, so the body faces the killer; Death_B falls
-   * forwards, so it turns its back.
-   */
-  readonly turn: number | null;
-  /** Seconds after the death until the fallen body starts to dissolve, and how long that takes. */
-  readonly dissolveAt: number;
-  readonly dissolveSec: number;
-}
+/** Seconds from the killing blow until the body is on the ground: the sprite's fall (spec 0167). */
+export const DEATH_LANDS_SEC = 0.25;
+/** It lies there for a moment, then fades quickly, so the board is clear within a second. */
+const DEATH_FADE_AT = 0.6;
+const DEATH_FADE_SEC = 0.28;
 
-/** Natural lengths of the KayKit rig's `Death_A` and `Death_B`, which the default clip set uses. */
-const DEATH_A_SEC = 0.8;
-const DEATH_B_SEC = 2.63;
-
-/**
- * The killing blow decides the fall: struck from the front (or the side), thrown back; from behind,
- * or with nobody to blame (damage over time, overtime), crumple forward.
- */
-export function planDeath(bearing: number | null, cause: DamageCause | null): DeathPlan {
-  const noBlow = bearing === null || cause === 'dot' || cause === 'chained' || cause === 'overtime';
-  const fromFront = !noBlow && Math.abs(wrap(bearing)) <= (100 * Math.PI) / 180;
-  if (fromFront) {
-    return {
-      clip: 'death',
-      timeScale: 1,
-      turn: wrap(bearing),
-      dissolveAt: DEATH_A_SEC + 0.45,
-      dissolveSec: 0.9,
-    };
-  }
-  const timeScale = 1.7;
-  return {
-    clip: 'deathForward',
-    timeScale,
-    turn: noBlow ? null : wrap(bearing + Math.PI),
-    dissolveAt: DEATH_B_SEC / timeScale + 0.35,
-    dissolveSec: 0.9,
-  };
-}
-
-/**
- * How far a fallen body has dissolved, `sinceDeath` seconds after it fell: null while it is still
- * landing, then 0 to 1 (1 = gone). Without a plan (a death replayed without effects), the defaults
- * match a `death` fall.
- */
-export function dissolveProgress(sinceDeath: number, plan: DeathPlan | null): number | null {
-  const at = plan?.dissolveAt ?? DEATH_A_SEC + 0.45;
-  if (sinceDeath < at) return null;
-  return Math.min(1, (sinceDeath - at) / (plan?.dissolveSec ?? 0.9));
+/** How far a fallen body has faded, `sinceDeath` seconds after the blow: null until it starts, then 0 to 1. */
+export function dissolveProgress(sinceDeath: number): number | null {
+  if (sinceDeath < DEATH_FADE_AT) return null;
+  return Math.min(1, (sinceDeath - DEATH_FADE_AT) / DEATH_FADE_SEC);
 }
 
 /** Sidestep away from the attacker: left or right if it stands to a side, else back or to a side. */

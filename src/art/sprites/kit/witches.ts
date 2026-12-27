@@ -27,7 +27,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -260,7 +259,6 @@ class Drawer {
   constructor(private readonly k: WitchUnit) {
     for (const p of [
       { id: 'bolt', rows: k.body === 'crow' ? CROW_SHOT : BOLT },
-      { id: 'slash', rows: SLASH },
       SIGNATURE_PARTS['sig_coven_shawl'] as SpritePart,
     ])
       this.parts.set(p.id, p);
@@ -274,14 +272,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    return [...body, ...fx.map((f) => ({ ...f, x: Math.min(f.x + IN, W - 14), y: Math.max(f.y, 2) }))];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -1003,7 +1000,6 @@ function rigOf(k: WitchUnit, d: Drawer): Rig {
     hover: k.body === 'broom',
     armBusy: k.body === 'hag' || k.body === 'broom' || k.body === 'cauldron',
     shield: false,
-    slashX: 67,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();
@@ -1067,10 +1063,7 @@ const CAT = { w: 60, h: 46, x: 24, floor: 42 } as const;
 /** The familiar itself: the same cat, on its own feet, with the same animations as everyone else. */
 export function familiarCat(unit: string): SpriteDef {
   const lazy = drawnOnce(1, { w: CAT.w, h: CAT.h }, { x: CAT.x, y: CAT.floor + 2 }, () => {
-    const parts = new Map<string, SpritePart>([
-      ['bolt', { id: 'bolt', rows: BOLT }],
-      ['slash', { id: 'slash', rows: SLASH }],
-    ]);
+    const parts = new Map<string, SpritePart>([['bolt', { id: 'bolt', rows: BOLT }]]);
     const seen = new Map<string, SpritePlacement[]>();
     const keep = (ink: Ink, id: string): SpritePlacement[] => {
       const cut = ink.toPart(id);
@@ -1079,8 +1072,7 @@ export function familiarCat(unit: string): SpriteDef {
       return [at(id, cut.x, cut.y)];
     };
     const draw = (p: Pose): SpritePlacement[] => {
-      const { fx = [], ...shape } = p;
-      const key = JSON.stringify(shape);
+      const key = JSON.stringify(p);
       let body = seen.get(key);
       if (!body) {
         const ink = new Ink(CAT.w, CAT.h, CAT.floor);
@@ -1100,14 +1092,7 @@ export function familiarCat(unit: string): SpriteDef {
         body = keep(ink, `c${seen.size}`);
         seen.set(key, body);
       }
-      return [
-        ...body,
-        ...fx.map((f) => ({
-          ...f,
-          x: Math.min(CAT.w - 9, Math.max(2, f.x - (f.part === 'slash' ? 18 : 6))),
-          y: Math.max(2, f.y - 28),
-        })),
-      ];
+      return body;
     };
     const still: Hold = { main: [0, 0], off: [0, 0], angle: 0 };
     const anims = jointAnims({
@@ -1121,7 +1106,6 @@ export function familiarCat(unit: string): SpriteDef {
       hover: false,
       armBusy: true,
       shield: false,
-      slashX: 64,
       draw,
       fall: (reel, pose) => {
         const ink = new Ink(CAT.w, CAT.h, CAT.floor);

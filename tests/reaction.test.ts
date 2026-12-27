@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   bearingOf,
+  DEATH_LANDS_SEC,
   dissolveProgress,
   dodgeClip,
   dotSchool,
   hitTier,
-  planDeath,
   planHit,
-  wrap,
   type Blow,
 } from '../src/art/reaction';
+import { SPRITE_DEFS } from '../src/art/sprites';
+import { ticksBefore, totalTicks } from '../src/art/sprites/pick';
+import { SPRITE_FPS } from '../src/art/sprites/types';
 
 const blow = (over: Partial<Blow> = {}): Blow => ({
   amount: 100,
@@ -130,50 +132,23 @@ describe('determinism', () => {
   });
 });
 
-describe('deaths', () => {
-  it('throws a unit struck from the front backwards, facing its killer', () => {
-    const d = planDeath(0.4, 'attack');
-    expect(d.clip).toBe('death');
-    expect(d.turn).toBeCloseTo(0.4);
-  });
-
-  it('crumples a unit struck from behind forwards, back to its killer', () => {
-    const d = planDeath(Math.PI - 0.2, 'ability');
-    expect(d.clip).toBe('deathForward');
-    expect(wrap((d.turn ?? 0) - (Math.PI - 0.2 + Math.PI))).toBeCloseTo(0);
-    // Sped up so the body lands before it dissolves.
-    expect(d.dissolveAt).toBeGreaterThan(2.63 / d.timeScale);
-  });
-
-  it('crumples in place with no blow to blame', () => {
-    for (const d of [planDeath(null, 'overtime'), planDeath(0, 'dot')]) {
-      expect(d.clip).toBe('deathForward');
-      expect(d.turn).toBeNull();
-    }
-  });
-});
-
 describe('dissolve', () => {
-  it('waits for the body to land, then runs from 0 to 1 and stays gone', () => {
-    const d = planDeath(0, 'attack');
-    expect(dissolveProgress(0, d)).toBeNull();
-    expect(dissolveProgress(d.dissolveAt - 0.01, d)).toBeNull();
-    expect(dissolveProgress(d.dissolveAt, d)).toBe(0);
-    expect(dissolveProgress(d.dissolveAt + d.dissolveSec / 2, d)).toBeCloseTo(0.5);
-    expect(dissolveProgress(d.dissolveAt + d.dissolveSec * 3, d)).toBe(1);
+  it('waits for the body to land, then fades it, and the board is clear within a second', () => {
+    expect(dissolveProgress(0)).toBeNull();
+    expect(dissolveProgress(DEATH_LANDS_SEC)).toBeNull();
+    expect(dissolveProgress(0.7)).toBeGreaterThan(0);
+    expect(dissolveProgress(0.7)).toBeLessThan(1);
+    expect(dissolveProgress(0.9)).toBe(1);
+    expect(dissolveProgress(10)).toBe(1);
   });
 
-  it('lets a slow forward fall land before it starts', () => {
-    const back = planDeath(0, 'attack');
-    const forward = planDeath(null, 'dot');
-    expect(forward.dissolveAt).toBeGreaterThan(back.dissolveAt);
-    expect(dissolveProgress(back.dissolveAt + 0.1, forward)).toBeNull();
-  });
-
-  it('has sensible defaults without a plan', () => {
-    expect(dissolveProgress(0.5, null)).toBeNull();
-    expect(dissolveProgress(10, null)).toBe(1);
-  });
+  it('starts only after the longest fall has been drawn to its end', () => {
+    for (const d of Object.values(SPRITE_DEFS)) {
+      const n = totalTicks(d, 'death');
+      expect(n / SPRITE_FPS, d.unit).toBeLessThanOrEqual(0.56);
+      expect(ticksBefore(d, 'death', 4) / SPRITE_FPS, d.unit).toBeCloseTo(DEATH_LANDS_SEC);
+    }
+  }, 120_000);
 });
 
 describe('dodges', () => {

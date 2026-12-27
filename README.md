@@ -313,7 +313,7 @@ eased and capped, and all motion smoothing runs on battle time, independent of f
 Attacks are played on a timeline per clip (`src/render3d/clipTiming.ts` holds each clip's measured
 cocked and contact frames): ease into the drawn-back pose, a short coil, a fast strike that lands
 on the core's hit tick, a brief freeze on impact, then a quick recovery. Hits add a white pop, a
-slash across the point of impact and a tick of the camera.
+small star at the point of impact and a tick of the camera.
 
 - **Replacing art:** item, node and trait icons are generated SVGs in `src/assets/<kind>/<id>.svg`.
   Replace a file with the same name to change the art; missing art falls back to a generated

@@ -25,7 +25,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -155,18 +154,16 @@ interface Stage {
   readonly h: number;
   readonly floor: number;
   readonly anchor: { readonly x: number; readonly y: number };
-  readonly fx: Pt;
 }
-const stage = (w: number, more: number, inset: number, fx: Pt): Stage => ({
+const stage = (w: number, more: number, inset: number): Stage => ({
   w,
   h: H + more,
   floor: FLOOR + more,
   anchor: { x: ANCHOR.x + inset, y: ANCHOR.y + more },
-  fx,
 });
-const STAND = stage(W + 14, 0, 10, [12, 0]);
-const TALL = stage(W + 26, 26, 20, [20, 20]);
-const SPREAD = stage(W + 46, 28, 34, [36, 14]);
+const STAND = stage(W + 14, 0, 10);
+const TALL = stage(W + 26, 26, 20);
+const SPREAD = stage(W + 46, 28, 34);
 const stageOf = (k: SnuffFolk): Stage =>
   k.star === 3
     ? k.body === 'soot' || k.body === 'pale'
@@ -209,8 +206,6 @@ class Drawer {
     this.stage = stageOf(k);
     for (const p of [
       { id: 'bolt', rows: BOLT.map((r) => r.replace(/a/g, 'C').replace(/b/g, 'A')) },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ['@.........AC.', '.&wwwwwwwwwCE', '@.........AC.'] },
       SIGNATURE_PARTS['sig_unlit_candle'] as SpritePart,
     ])
       this.parts.set(p.id, p);
@@ -226,22 +221,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const [ox, oy] = this.stage.fx;
-    return [
-      ...body,
-      ...fx.map((f) => ({
-        ...f,
-        x: Math.min(f.x + ox, this.stage.w - (f.part === 'arrow' ? 15 : 9)),
-        y: Math.max(f.y + oy, 2),
-      })),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -1184,7 +1170,6 @@ function rigOf(k: SnuffFolk, d: Drawer): Rig {
     hover: false,
     armBusy: true,
     shield: k.body === 'ashen' && k.star < 3,
-    slashX: 62,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

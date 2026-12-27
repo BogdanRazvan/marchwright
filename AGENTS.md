@@ -69,7 +69,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   new faction kit builds on it. No two units may share a body (`tests/spriteBodies.ts`).
 - The Oathbound's (`templars`) sprites come from `templar()` (spec 0140, `src/art/sprites/kit/templar.ts`): a `knight`, `yeoman`
   or `cleric` body, on foot or on a horse (`kit/warhorse.ts` dresses it). Their
-  siege engines come from `siege()` (spec 0141, `kit/siege.ts`); only the shots in flight are still forged.
+  siege engines come from `siege()` (spec 0141, `kit/siege.ts`).
 - The Eastern Dynasty's (`empire`) sprites come from `dynasty()` (spec 0142, `src/art/sprites/kit/dynasty.ts`): a `shinobi`,
   `samurai`, `robe`, `monk`, `wrestler` or `fox` body.
 - The Bramble Pact's (`bramble`) sprites come from `bramble()` (spec 0143, `src/art/sprites/kit/bramble.ts`): an `imp`,
@@ -116,6 +116,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Unlit's (`unlit`) sprites come from `snufffolk()` (spec 0160, `src/art/sprites/kit/snufffolk.ts`): a `soot`, `thief`, `maw`, `pale`,
   `dusk` or `ashen` body, and `star` 1 to 3. Candles are `candle()`, lanterns `lantern()`, smoke `smoke()`, mouths `gullet()` and night skies
   `farStars()` (`kit/snuffHeads.ts`). They all keep a candle at the shoulder.
+- Every ranged unit shoots a pixel drawing of its own (spec 0167, `src/art/shots/<faction>.ts`, flown by `src/render3d/shots.ts`); a new
+  one needs an entry unlike any other, and `tests/shots.test.ts` enforces it. The smear of a blow, the fall of the dead and the point a shot
+  leaves from are added to every sprite by `finish()` (`kit/swing.ts`): a kit draws poses only, no effects.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

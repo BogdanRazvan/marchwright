@@ -27,7 +27,6 @@ import {
   joint,
   jointAnims,
   plantedAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -316,17 +315,8 @@ class Drawer {
     this.borne = k.body === 'general' && k.star === 3;
     this.floor = FLOOR + (this.borne ? UP : 0);
     this.tall = H + (this.borne ? UP : 0);
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      SIGNATURE_PARTS['sig_legion_strips'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_legion_strips'] as SpritePart])
       this.parts.set(p.id, p);
-    if (k.style === 'throw')
-      this.parts.set('flight', {
-        id: 'flight',
-        rows: weaponAt(k.weapon, 90, null).part.rows.map((r) => r.slice(-24)),
-      });
   }
 
   private canvas = (): Ink => new Ink(W, this.tall, this.floor);
@@ -339,21 +329,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    return [
-      ...body,
-      ...fx.map((f) => ({
-        ...f,
-        x: Math.min(f.x + (f.part === 'flight' ? 0 : IN), W - (f.part === 'flight' ? 27 : 14)),
-        y: Math.max(f.y, 2),
-      })),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -835,7 +817,6 @@ function rigOf(k: LegionUnit, d: Drawer): Rig {
     hover: false,
     armBusy: k.body !== 'officer',
     shield: k.body === 'wall',
-    slashX: 67,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

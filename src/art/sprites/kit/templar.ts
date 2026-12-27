@@ -18,14 +18,12 @@ import { deeper, Ink, type Pt, type Tones, lerp } from './ink';
 import {
   add,
   ANCHOR,
-  ARROW,
   BOLT,
   drawnOnce,
   FLOOR,
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -295,13 +293,7 @@ class Drawer {
     this.w = ride ? RIDE.w : W;
     this.h = ride ? RIDE.h : H;
     const badge = SIGNATURE_PARTS['sig_templar_badge'] as SpritePart;
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ARROW.map((r) => r.replace(/k/g, 'w').replace(/m/g, 'W')) },
-      badge,
-      ...(k.mount ? horseIn(k.mount.tack) : []),
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, badge, ...(k.mount ? horseIn(k.mount.tack) : [])])
       this.parts.set(p.id, p);
     this.parts.set('fallen', this.fallen());
   }
@@ -352,15 +344,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    // The effects are placed for a man on foot; a rider's are up and ahead of him.
-    return [...body, ...(this.k.mount ? fx.map((f) => ({ ...f, x: f.x + 15, y: f.y + 12 })) : fx)];
+    return body;
   }
 
   /** A feather, or a ray: `angle` as the weapons (0 up), -90 straight behind. */
@@ -1025,15 +1015,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<TemplarWeapon, number>> = {
-  sword: 64,
-  mace: 66,
-  gsword: 74,
-  spear: 78,
-  lance: 84,
-};
-
 function rigOf(k: TemplarUnit, d: Drawer): Rig {
   const all = HOLDS[k.weapon];
   // In the saddle a sword is carried upright, clear of the horse's neck.
@@ -1054,7 +1035,6 @@ function rigOf(k: TemplarUnit, d: Drawer): Rig {
     armBusy:
       GRIP[k.weapon] !== undefined || k.offhand !== undefined || k.weapon === 'xbow' || k.mount !== undefined,
     shield: k.offhand !== undefined && k.offhand !== 'book',
-    slashX: REACH[k.weapon] ?? 66,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = at('fallen', k.mount ? 6 : 4, d.floor + 1 - d.fallenRows);

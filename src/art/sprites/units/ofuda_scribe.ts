@@ -6,7 +6,6 @@ export const ofudaScribe = dynasty({
   body: 'robe',
   weapon: 'brush',
   style: 'throw',
-  flight: 'charm',
   face: 'youth',
   gear: 'band',
   team: 'robe',

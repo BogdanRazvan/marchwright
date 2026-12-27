@@ -366,11 +366,13 @@ function animsOf(
     frame([...pose({ glow }), ...fx(0)]),
     frame([...pose({ shot: -0.6, glow, wave: 0.5 }), ...fx(1)]),
     frame([...pose({ shot: -1, glow, tilt: -1, wave: 1 }), ...fx(2)], 2),
-    frame([...pose({ shot: 0.45, glow, wave: 1.6 }), ...fx(3)]),
-    frame([...pose({ ...empty, shot: 1, tilt: 2, dx: 1, glow, wave: 2.4 }), ...fx(4)], 2),
-    frame(pose({ ...empty, shot: 0.86, tilt: -1.5, dx: -1, wave: 3.2 }), 2),
-    frame(pose({ ...empty, shot: 0.45, wave: 4 }), 2),
-    frame(rest, 2),
+    frame([...pose({ shot: 0.55, tilt: 1, glow, wave: 1.6 }), ...fx(3)]),
+    // The arm slams home and the whole engine kicks back and rocks to rest.
+    frame([...pose({ ...empty, shot: 1, tilt: 3, dx: 1, glow, wave: 2.4 }), ...fx(4)]),
+    frame(pose({ ...empty, shot: 0.9, tilt: -3, dx: -2, wave: 3 }), 2),
+    frame(pose({ ...empty, shot: 0.95, tilt: 1.5, dx: 0, wave: 3.6 })),
+    frame(pose({ ...empty, shot: 0.45, tilt: -0.6, wave: 4.2 }), 2),
+    frame(rest),
   ];
   const hit = { tilt: -4, dx: -2 } as const;
   const fall = e.fall ?? 1;
@@ -394,8 +396,8 @@ function animsOf(
     hit: anim(
       [
         frame(pose(hit), 1, true),
-        frame(pose(hit)),
-        frame(pose({ tilt: 2, dx: 1 }), 2),
+        frame(pose({ tilt: -5, dx: -3 })),
+        frame(pose({ tilt: 2.5, dx: 1 })),
         frame(pose({ tilt: -1.5 })),
         frame(pose({ tilt: 0.8 })),
         frame(rest),
@@ -408,12 +410,12 @@ function animsOf(
     ),
     death: anim(
       [
-        frame(pose({ ...empty, ...hit })),
+        frame(pose({ ...empty, ...hit }), 1, true),
         frame(pose({ ...empty, shot: 0.4, tilt: 7 * fall, dx: 2, sag: 2 * fall, wave: 2 })),
-        frame(pose({ ...empty, shot: 0.7, tilt: 14 * fall, dx: 3, sag: 7 * fall, wave: 3, glow: 0 }), 2),
-        frame(pose({ ...empty, shot: 0.3, tilt: 22 * fall, dx: 4, sag: 16 * fall, wave: 4, glow: 0 }), 2),
+        frame(pose({ ...empty, shot: 0.7, tilt: 14 * fall, dx: 3, sag: 7 * fall, wave: 3, glow: 0 })),
+        frame(pose({ ...empty, shot: 0.3, tilt: 22 * fall, dx: 4, sag: 16 * fall, wave: 4, glow: 0 })),
         frame(wreck.map((p) => ({ ...p, y: p.y - 1 }))),
-        frame(wreck, 6),
+        frame(wreck, 3),
       ],
       false,
     ),

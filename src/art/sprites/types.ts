@@ -35,6 +35,8 @@ export const SPRITE_ROLES: readonly SpriteRole[] = [
 export interface SpritePart {
   readonly id: string;
   readonly rows: readonly string[];
+  /** Light, not matter (a smear, a spark): no outline is traced round it, and its letters are `FX_KEYS`. */
+  readonly bare?: boolean;
 }
 
 /** A part placed in a frame: top left corner in frame pixels, optionally mirrored. */
@@ -52,6 +54,8 @@ export interface SpriteFrame {
   readonly hold?: number;
   /** The impact flash: every drawn pixel shows the `white` ramp (the hit's first frame). */
   readonly flash?: boolean;
+  /** Degrees the whole figure has toppled forward about its feet: the in-betweens of a fall. */
+  readonly tilt?: number;
 }
 
 export interface SpriteAnim {
@@ -60,6 +64,8 @@ export interface SpriteAnim {
   readonly loop: boolean;
   /** Frame index where a blow lands or a spell leaves (attack and cast). */
   readonly contact?: number;
+  /** Where a shot leaves at contact, in sprite pixels from the anchor: x ahead of it, y above it. */
+  readonly muzzle?: readonly [number, number];
 }
 
 export interface SpriteKey {
@@ -104,6 +110,13 @@ export interface SpriteKitLook {
     readonly headwear: string | null;
   };
 }
+
+/** The letters of bare parts, the same for every unit: white hot, pale, and the last of it. */
+export const FX_KEYS: Readonly<Record<string, SpriteKey>> = {
+  '#': { ramp: 'white', tone: 0 },
+  '+': { ramp: 'linen', tone: 0 },
+  '-': { ramp: 'linen', tone: 1 },
+};
 
 /** Sprite frames play at this rate. */
 export const SPRITE_FPS = 16;

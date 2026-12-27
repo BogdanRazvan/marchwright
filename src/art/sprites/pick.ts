@@ -86,9 +86,30 @@ export function oneShotFrame(
   contactFraction: number,
 ): number {
   const contact = def.anims[role].contact;
+  // With no contact to meet (a hit, a dodge, a death) it starts with the clip: nothing waits to react.
   const start =
-    contactFraction * duration - (contact === undefined ? 0 : ticksBefore(def, role, contact) / SPRITE_FPS);
+    contact === undefined ? 0 : contactFraction * duration - ticksBefore(def, role, contact) / SPRITE_FPS;
   return frameAtTicks(def, role, Math.floor((time - start) * SPRITE_FPS + 1e-6));
+}
+
+/** Where a driven swing or shot stands: a phase, and how far through it (0 to 1; seconds after `hit`). */
+export type SwingPhase =
+  | { readonly at: 'ready' | 'coil' | 'strike'; readonly k: number }
+  | { readonly at: 'hit'; readonly sec: number };
+
+/**
+ * The attack or cast frame of a driven swing. Every phase shows its own drawing: the wind-up fills the
+ * time it has, the coil holds the drawn back pose, the strike is the smear alone, and the blow lands on the
+ * contact frame, however long the unit's clip is.
+ */
+export function swingFrame(def: SpriteDef, role: SpriteRole, p: SwingPhase): number {
+  const contact = def.anims[role].contact ?? 0;
+  const smear = Math.max(0, contact - 1);
+  const coil = Math.max(0, contact - 2);
+  if (p.at === 'hit')
+    return frameAtTicks(def, role, ticksBefore(def, role, contact) + Math.floor(p.sec * SPRITE_FPS + 1e-6));
+  if (p.at === 'strike') return smear;
+  return p.at === 'coil' ? coil : Math.min(coil, Math.floor(p.k * (coil + 1)));
 }
 
 /** One of the model's playing actions, as the picker sees it. */

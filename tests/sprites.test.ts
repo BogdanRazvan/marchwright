@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../src/art/sprites';
 import { animLength, composeFrame, rampColor } from '../src/art/sprites/compose';
 import { SPRITE_RAMPS, TEAM_RAMPS } from '../src/art/sprites/ramps';
-import { SPRITE_ROLES, type SpriteDef } from '../src/art/sprites/types';
+import { FX_KEYS, SPRITE_ROLES, type SpriteDef } from '../src/art/sprites/types';
 import { contentDb } from '../src/content';
 import { TEAM_COLOR } from '../src/render3d/types';
 
@@ -52,15 +52,19 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
       expect(() => rampColor(key.ramp, key.tone), ch).not.toThrow();
     }
     const ids = new Set<string>();
+    // Collected and asserted once: an expect per pixel took minutes over every unit.
+    const unknown = new Set<string>();
     for (const p of def.parts) {
       expect(ids.has(p.id), p.id).toBe(false);
       ids.add(p.id);
       const w = p.rows[0]?.length ?? 0;
       for (const row of p.rows) {
-        expect(row.length, p.id).toBe(w);
-        for (const ch of row) if (ch !== '.') expect(def.keys[ch], `${p.id} '${ch}'`).toBeDefined();
+        if (row.length !== w) unknown.add(`${p.id}: a row of ${row.length}, not ${w}`);
+        for (const ch of row)
+          if (ch !== '.' && !((p.bare && FX_KEYS[ch]) || def.keys[ch])) unknown.add(`${p.id} '${ch}'`);
       }
     }
+    expect([...unknown]).toEqual([]);
   });
 
   it('has every animation at 6 to 10 frames (hit 6), contact inside the range', () => {
@@ -90,6 +94,7 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
   it('composes every frame inside a one pixel transparent border, outlined', () => {
     const { w, h } = def.size;
     const outline = rampColor('outline', 0);
+    const wrong: string[] = [];
     for (const role of SPRITE_ROLES) {
       def.anims[role].frames.forEach((_, i) => {
         const f = composeFrame(def, role, i);
@@ -98,16 +103,17 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
             const k = y * w + x;
             const opaque = f.rgba[k * 4 + 3] === 255;
             if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
-              expect(opaque, `${role}[${i}] border ${x},${y}`).toBe(false);
+              if (opaque) wrong.push(`${role}[${i}] border ${x},${y}`);
             }
-            // Every opaque pixel on the silhouette edge is the outline.
-            if (opaque && (f.rgba[(k - 1) * 4 + 3] === 0 || f.rgba[(k + 1) * 4 + 3] === 0)) {
-              expect(hex(f.rgba, k), `${role}[${i}] edge ${x},${y}`).toBe(outline);
+            // Every opaque pixel on the silhouette edge is the outline, but for bare light.
+            if (opaque && !f.bare[k] && (f.rgba[(k - 1) * 4 + 3] === 0 || f.rgba[(k + 1) * 4 + 3] === 0)) {
+              if (hex(f.rgba, k) !== outline) wrong.push(`${role}[${i}] edge ${x},${y}`);
             }
           }
         }
       });
     }
+    expect(wrong).toEqual([]);
   });
 
   it('stands at its size with its feet on the anchor', () => {
@@ -174,17 +180,17 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     const p = composeFrame(def, 'idle', 0, 'player');
     const e = composeFrame(def, 'idle', 0, 'enemy');
     let teamPixels = 0;
+    const wrong: string[] = [];
     for (let k = 0; k < p.w * p.h; k++) {
       const tone = p.team[k] as number;
-      expect(e.team[k]).toBe(tone);
+      if (e.team[k] !== tone) wrong.push(`${k}: team tone`);
       if (tone >= 0) {
         teamPixels++;
-        expect(hex(p.rgba, k)).toBe(TEAM_RAMPS.player[tone]);
-        expect(hex(e.rgba, k)).toBe(TEAM_RAMPS.enemy[tone]);
-      } else {
-        expect(hex(p.rgba, k)).toBe(hex(e.rgba, k));
-      }
+        if (hex(p.rgba, k) !== TEAM_RAMPS.player[tone]) wrong.push(`${k}: player`);
+        if (hex(e.rgba, k) !== TEAM_RAMPS.enemy[tone]) wrong.push(`${k}: enemy`);
+      } else if (hex(p.rgba, k) !== hex(e.rgba, k)) wrong.push(`${k}: not cloth, yet recoloured`);
     }
+    expect(wrong).toEqual([]);
     // A unit dressed without team cloth (the all black Genin) shows its side only in its ring and bar.
     const wearsTeam = Object.values(def.keys).some((k) => k.ramp === 'team');
     if (wearsTeam) expect(teamPixels).toBeGreaterThan(20);

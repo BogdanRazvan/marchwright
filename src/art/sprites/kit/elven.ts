@@ -27,7 +27,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -190,12 +189,7 @@ class Drawer {
 
   constructor(private readonly k: ElfUnit) {
     this.long = (k.body === 'hunter' ? 36 : k.body === 'ranger' ? 31 : 32) + k.wild * 2;
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      { id: 'arrow', rows: ['PQ........s.', '.wwwwwwwwsst', 'PQ........t.'] },
-      SIGNATURE_PARTS['sig_elf_leaves'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_elf_leaves'] as SpritePart])
       this.parts.set(p.id, p);
     this.parts.set('fallen', this.fallen());
   }
@@ -269,15 +263,14 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       const id = `p${this.seen.size}`;
       body = this.k.body === 'stag' ? this.stag(p, id) : this.body(p, id);
       this.seen.set(key, body);
     }
-    return [...body, ...fx];
+    return body;
   }
 
   /** What stands behind a third star. */
@@ -1075,14 +1068,6 @@ class Drawer {
   }
 }
 
-/** The arc of a blow lands just past the weapon's reach. */
-const REACH: Partial<Record<ElfWeapon, number>> = {
-  leafblade: 64,
-  songblade: 70,
-  moonsickle: 60,
-  antlers: 70,
-};
-
 function rigOf(k: ElfUnit, d: Drawer): Rig {
   const wide = { near: [-3, 0], far: [3, 0] } as const;
   const lunge = { near: [-6, 0], far: [6, 0] } as const;
@@ -1092,7 +1077,6 @@ function rigOf(k: ElfUnit, d: Drawer): Rig {
     hover: false,
     armBusy: k.body === 'dancer' || k.body === 'ranger' || k.body === 'stag',
     shield: false,
-    slashX: REACH[k.weapon] ?? 64,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = at('fallen', 4, FLOOR + 1 - d.fallenRows);

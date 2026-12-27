@@ -6081,3 +6081,10 @@ the card is not shown. `ChoiceNeeds.itemOfTier` hides a card this way, and `lose
 
 Asked for by the user on the Alchemist's red vial. A gamble with both a win and a lose box has no text under its title any more: the boxes' titles carry the odds ("If you
 win (1 in 2)"), and a won blessing says how many fights it lasts. This also covers the cave and the dealer's bet on a recruit. A gamble with nothing to lose keeps its text.
+
+## Change: crisper animations and a shot for every ranged unit (spec 0167, 2026-12-27)
+
+Asked for by the user. Every sprite animation has new poses and timing. Attacks wind up, hold, and strike in one tick with a smear that follows the weapon's real path. The hit
+flash is about half as long and no longer glows past the figure. A dead unit falls in a quarter of a second and is gone 0.88 seconds after the blow (it was 2.15). Each of
+the 200 ranged units shoots its own pixel drawing, with its own flight, trail and burst (`src/art/shots`); the shared 3D shots are gone. Battle rules and hit ticks are unchanged.
+The sprite tests now collect their findings and assert once, which took them from 9 minutes to 2 and a half.

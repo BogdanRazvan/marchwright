@@ -7,6 +7,8 @@
  * s t u, tusks in w v, hooves in n m, the eye in g h.
  */
 import { anim, at, frame, part, tones } from '../build';
+import type { Held } from '../kit/ink';
+import { Light } from '../kit/swing';
 import type { SpriteDef, SpriteFrame, SpritePart } from '../types';
 
 const PARTS: SpritePart[] = [
@@ -572,6 +574,8 @@ interface Pose {
   readonly legs?: readonly [Fore, Fore, Hind, Hind];
   readonly hold?: number;
   readonly flash?: boolean;
+  /** The tusks' hook in the air: 1 whole, 2 half, 3 nearly gone. */
+  readonly tusks?: 1 | 2 | 3;
 }
 
 /** The poses are written for a man-high boar, drawn at this share of it. */
@@ -579,6 +583,21 @@ const SCALE = 0.72;
 const px = (v: number): number => Math.round(v * SCALE);
 
 /** One frame: far legs, body, near legs, then the head over the shoulder. */
+/** The hook of the tusks through the air: up past the snout, whole, half and nearly gone. */
+const GORE = [
+  [0, false],
+  [0.4, false],
+  [0.72, true],
+].map(([from, thin], i) => {
+  const light = new Light({ w: 88, h: 62, anchor: { x: 42, y: 57 }, scale: 1 });
+  const held = (deg: number): Held => {
+    const a = (deg * Math.PI) / 180;
+    return { grip: [64, 34], tip: [64 + Math.sin(a) * 18, 34 - Math.cos(a) * 18] };
+  };
+  light.arc([held(150), held(85), held(25)], from as number, thin as boolean);
+  return light.part(`boar_gore${i}`)!;
+});
+
 function pose(p: Pose): SpriteFrame {
   const x = 20 + px(p.x ?? 0);
   const up = px(p.lift ?? 0);
@@ -593,6 +612,7 @@ function pose(p: Pose): SpriteFrame {
       at('boar_body', x, y),
       at(`boar_nf_${nf}`, x + px(22), ly),
       at(`boar_head${p.head ?? ''}`, x + px(33 + (p.hx ?? 0)), y + px(2 + (p.hy ?? 0))),
+      ...(p.tusks ? [GORE[p.tusks - 1]!.at] : []),
     ],
     p.hold,
     p.flash,
@@ -615,7 +635,7 @@ export const wildBoar: SpriteDef = {
     g: { ramp: 'ember', tone: 1 },
     h: { ramp: 'ember', tone: 0 },
   },
-  parts: PARTS,
+  parts: [...PARTS, ...GORE.map((g) => g.part)],
   size: { w: 88, h: 62 },
   anchor: { x: 42, y: 57 },
   anims: {
@@ -645,12 +665,13 @@ export const wildBoar: SpriteDef = {
     ),
     attack: anim(
       [
-        pose({ x: -3, head: '_low', drop: 1 }),
-        pose({ x: -5, head: '_low', drop: 2, hy: 1, hold: 2 }),
-        pose({ x: 3, head: '_low', hx: 1, legs: ['fwd', 'fwd', 'back', 'back'], lift: 1 }),
-        pose({ x: 6, hx: 1, legs: ['fwd', 'fwd', 'back', 'back'] }),
-        pose({ x: 7, head: '_up', hy: -2, legs: ['fwd', 'up', 'back', 'back'], hold: 2 }),
-        pose({ x: 5, head: '_up', hy: -2 }),
+        pose({ x: -2, head: '_low', drop: 1 }),
+        pose({ x: -5, head: '_low', drop: 2, hy: 1 }),
+        pose({ x: -6, head: '_low', drop: 3, hy: 1, legs: ['fwd', 'fwd', 'stand', 'stand'], hold: 2 }),
+        pose({ x: 5, head: '_low', hx: 1, legs: ['fwd', 'fwd', 'back', 'back'], lift: 1, tusks: 1 }),
+        pose({ x: 7, head: '_up', hy: -2, legs: ['fwd', 'up', 'back', 'back'], hold: 2, tusks: 2 }),
+        pose({ x: 6, head: '_up', hy: -3, legs: ['fwd', 'up', 'back', 'back'], hold: 2, tusks: 3 }),
+        pose({ x: 4, head: '_up', hy: -1 }),
         pose({ x: 2 }),
         pose({}),
       ],
@@ -694,13 +715,12 @@ export const wildBoar: SpriteDef = {
     ),
     death: anim(
       [
-        pose({ x: -2, head: '_up' }),
-        pose({ x: -2, head: '_up', hy: 1, hold: 2 }),
+        pose({ x: -2, head: '_up', flash: true }),
+        pose({ x: -2, head: '_up', hy: 1 }),
         pose({ x: -1, drop: 4, legs: ['fwd', 'tuck', 'stand', 'stand'], head: '_low', hy: -2 }),
         pose({ drop: 7, legs: ['fwd', 'fwd', 'back', 'fwd'], head: '_dead', hy: 1 }),
-        pose({ drop: 9, legs: ['fwd', 'fwd', 'back', 'fwd'], head: '_dead', hy: -1, hold: 2 }),
         pose({ drop: 8, legs: ['fwd', 'fwd', 'back', 'fwd'], head: '_dead' }),
-        pose({ drop: 9, legs: ['fwd', 'fwd', 'back', 'fwd'], head: '_dead', hy: -1, hold: 4 }),
+        pose({ drop: 9, legs: ['fwd', 'fwd', 'back', 'fwd'], head: '_dead', hy: -1, hold: 3 }),
       ],
       false,
     ),

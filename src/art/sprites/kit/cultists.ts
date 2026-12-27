@@ -29,7 +29,6 @@ import {
   H,
   joint,
   jointAnims,
-  SLASH,
   W,
   weaponAt,
   type Beat,
@@ -168,18 +167,16 @@ interface Stage {
   readonly h: number;
   readonly floor: number;
   readonly anchor: { readonly x: number; readonly y: number };
-  readonly fx: Pt;
 }
-const stage = (w: number, more: number, inset: number, fx: Pt): Stage => ({
+const stage = (w: number, more: number, inset: number): Stage => ({
   w,
   h: H + more,
   floor: FLOOR + more,
   anchor: { x: ANCHOR.x + inset, y: ANCHOR.y + more },
-  fx,
 });
-const STAND = stage(W + 14, 0, 10, [12, 0]);
-const TALL = stage(W + 22, 26, 16, [22, 12]);
-const MOUNTED = stage(W + 54, 28, 30, [46, 2]);
+const STAND = stage(W + 14, 0, 10);
+const TALL = stage(W + 22, 26, 16);
+const MOUNTED = stage(W + 54, 28, 30);
 const stageOf = (k: Cultist): Stage =>
   k.body === 'rider' ? MOUNTED : k.star === 3 || k.body === 'votary' || k.body === 'cart' ? TALL : STAND;
 const holdsOf = (k: Cultist): Record<Beat, Hold> => {
@@ -237,11 +234,7 @@ class Drawer {
 
   constructor(private readonly k: Cultist) {
     this.stage = stageOf(k);
-    for (const p of [
-      { id: 'bolt', rows: BOLT },
-      { id: 'slash', rows: SLASH },
-      SIGNATURE_PARTS['sig_cult_wings'] as SpritePart,
-    ])
+    for (const p of [{ id: 'bolt', rows: BOLT }, SIGNATURE_PARTS['sig_cult_wings'] as SpritePart])
       this.parts.set(p.id, p);
   }
 
@@ -255,18 +248,13 @@ class Drawer {
   }
 
   draw(p: Pose): SpritePlacement[] {
-    const { fx = [], ...shape } = p;
-    const key = JSON.stringify(shape);
+    const key = JSON.stringify(p);
     let body = this.seen.get(key);
     if (!body) {
       body = this.body(p, `p${this.seen.size}`);
       this.seen.set(key, body);
     }
-    const [ox, oy] = this.stage.fx;
-    return [
-      ...body,
-      ...fx.map((f) => ({ ...f, x: Math.min(f.x + ox, this.stage.w - 9), y: Math.max(f.y + oy, 2) })),
-    ];
+    return body;
   }
 
   private body(p: Pose, id: string): SpritePlacement[] {
@@ -1262,7 +1250,6 @@ function rigOf(k: Cultist, d: Drawer): Rig {
     hover: false,
     armBusy: k.shield !== undefined || k.body === 'rider',
     shield: k.shield !== undefined,
-    slashX: 62,
     draw: (p) => d.draw(p),
     fall: (reel, pose) => {
       const down = d.fallen();

@@ -55,6 +55,7 @@ import { buildArena, type Arena } from './arena';
 import type { ArenaLife } from './arenaLife';
 import { arenaTheme, groundTop } from './arenaThemes';
 import { ATMOSPHERE } from './atmosphere';
+import type { SwingPhase } from '../art/sprites/pick';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
 import { WOLF_FORMS } from '../art/sprites/units/moonbound';
@@ -84,23 +85,23 @@ const RAGE_COLOR = '#e0402a';
 import { buildChasm, type ChasmLook } from './chasm';
 import { buildSandWall, type SandWallLook } from './sandWall';
 import { Fx3D } from './fx3d';
+import { shotOfUnit, type Shot } from './shots';
 import { SpellFx } from './spellFx';
 import { playCast } from './castFx';
 import { spellLook, type School } from '../art/spellLook';
 import {
   bearingOf,
+  DEATH_LANDS_SEC,
   dissolveProgress,
   dodgeClip,
   dotSchool,
   GUARD_COLOR,
   PLAIN_COLOR,
   SOUL_CHAIN_COLOR,
-  planDeath,
   planHit,
   schoolGlow,
   vary,
   type DamageCause,
-  type DeathPlan,
 } from '../art/reaction';
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
 import { createWorldLook, inkArena } from './ink';
@@ -285,9 +286,14 @@ interface Drive {
   readonly contactT: number;
   readonly dur: number;
   readonly melee: boolean;
+  /** World units the body steps in with the blow. */
+  readonly reach: number;
   /** Dust kicked up at the moment of contact (once). */
   puffed: boolean;
 }
+
+/** How long a blow is in the air, in battle seconds: long enough to see its smear once (spec 0167). */
+const STRIKE_SEC = 0.075;
 
 const easeOut = (u: number): number => 1 - (1 - u) ** 3;
 const easeIn = (u: number): number => u ** 2.2;
@@ -367,6 +373,8 @@ interface Unit {
   readonly team: 'player' | 'enemy';
   readonly def: UnitDef;
   readonly look: Look3D;
+  /** What it shoots (spec 0167); null for one that fights hand to hand. */
+  readonly shot: Shot | null;
   readonly model: UnitModel;
   readonly group: Group;
   /** Star aura (in the effects scene), null at 1 star. */
@@ -456,11 +464,6 @@ interface Unit {
   readonly hitFrom: Vector3;
   /** Shake of the struck body along the blow (world units, decays fast). */
   shakeAmt: number;
-  /** The last blow that landed: its cause and its source (decides how the unit falls). */
-  lastCause: DamageCause | null;
-  lastFrom: number | null;
-  /** How the unit falls, once dead. */
-  death: DeathPlan | null;
   /** Fallen body: shadow already dropped for the dissolve. */
   dissolving: boolean;
   /** Whether the model is currently drawn see-through for stealth. */
@@ -475,10 +478,8 @@ interface Unit {
   /** Fx-clock second the unit drops onto the board (staggered intro). */
   spawnAt: number;
   /** Melee lunge, in battle seconds. */
-  lungeAt: number;
-  lungeDur: number;
-  /** How far the lunge leans in, in cells. */
-  lungeLen: number;
+  /** World units the body stands towards its target right now. */
+  lunge: number;
   readonly lungeDir: Vector3;
   /** Hit knockback, on the fx clock: start, length and peak offset along `knockDir`. */
   knockAt: number;
@@ -755,7 +756,6 @@ export class BattleView3D {
     tint: new Color(1, 1, 1),
     add: new Color(),
     rim: new Color(),
-    edge: new Color(),
     dissolve: 0,
     stealth: false,
   };
@@ -1898,6 +1898,7 @@ export class BattleView3D {
           u.alive && this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3,
           this.fxSec,
           u.alive && u.statuses.has('stun'),
+          u.drive ? { action: u.drive.action, phase: this.swingOf(u.drive) } : null,
         ),
         anchor,
         u.group.position,
@@ -1922,7 +1923,6 @@ export class BattleView3D {
       if (this.isLit(u))
         out.rim.copy(this.rimGold).multiplyScalar(calmMotion() ? 1 : 0.8 + 0.2 * Math.sin(this.fxSec * 5));
       else out.rim.setRGB(0, 0, 0);
-      out.edge.copy(sh.edgeColor.value);
       out.dissolve = sh.dissolve.value;
       out.stealth = u.ghosted;
       card.shade(out);
@@ -2263,35 +2263,7 @@ export class BattleView3D {
         this.fx.trailPoint(u.uid, tip, base, u.look.stars >= 3 ? u.look.color : '#fff2d8', this.fxSec);
       }
     }
-    this.fx.update(
-      this.fxSec,
-      this.cursor,
-      (at, kind, color) => {
-        // Clean impact: one quick flash, a few sparks; orbs add a small soft burst.
-        // A talisman bursts in flakes of paper and ink.
-        const c = kind === 'orb' ? color : kind === 'ofuda' ? '#e8d9b0' : '#fff1cf';
-        this.fx.particlesAt(at, c, this.fxSec, {
-          count: 1,
-          spread: 0,
-          speed: 0,
-          rise: 0,
-          life: 0.14,
-          size: 0.36,
-        });
-        this.fx.particlesAt(at, c, this.fxSec, {
-          count: kind === 'orb' ? 7 : 5,
-          speed: 1.1,
-          spread: 0.03,
-          life: 0.28,
-          size: 0.06,
-          rise: 0.25,
-          gravity:
-            kind === 'bolt' || kind === 'quarrel' || kind === 'harpoon' ? 2.5 : kind === 'ofuda' ? 0.6 : 0,
-        });
-        if (kind === 'orb') this.fx.bubble(at, 0.05, 0.3, `#${color.getHexString()}`, this.fxSec, 0.22, 0.4);
-      },
-      this.camera,
-    );
+    this.fx.update(this.fxSec, this.cursor, this.camera);
     this.sfx.update(this.fxSec);
     if (this.fxSec - this.dustAt > 0.12) {
       // Dust motes drifting through the torchlight.
@@ -2682,6 +2654,17 @@ export class BattleView3D {
     return out.set(u.group.position.x, u.group.position.y + this.heightOf(u) * 0.55, u.group.position.z);
   }
 
+  /** Where a unit's shots leave it: its sprite's bow, staff tip or hand, wherever it stands and faces. */
+  private muzzle(u: Unit): Vector3 {
+    const at = u.sprite?.def.anims.attack.muzzle;
+    if (!u.sprite || !at) return this.chest(u);
+    const px = PIXEL.worldPerSpritePixel;
+    return u.group.position
+      .clone()
+      .addScaledVector(this.camRight, at[0] * px * u.sprite.facing)
+      .addScaledVector(this.camUp, at[1] * px);
+  }
+
   /** A unit as it stands now, for the inspector (null if there is no such unit). */
   inspect(uid: number): UnitInspect | null {
     const u = this.units.get(uid);
@@ -2923,12 +2906,11 @@ export class BattleView3D {
       mat.emissiveIntensity = glow;
     }
     if (u.alive || u.deadAt < 0) return;
-    // The fallen dissolve into embers of their faction's colour once the body has landed.
-    const k = dissolveProgress(this.fxSec - u.deadAt, u.death);
+    // The fallen fade once the body has landed.
+    const k = dissolveProgress(this.fxSec - u.deadAt);
     if (k === null) return;
     if (!u.dissolving) {
       u.dissolving = true;
-      sh.edgeColor.value.set(u.look.feel.impact);
       u.model.root.traverse((o) => {
         if (o instanceof Mesh) o.castShadow = false;
       });
@@ -2937,19 +2919,6 @@ export class BattleView3D {
     if (k >= 1) {
       u.group.visible = false;
       return;
-    }
-    if (this.fxSec - u.statusFxAt > 0.07 && u.group.visible) {
-      u.statusFxAt = this.fxSec;
-      this.atGround(this.v.set(u.group.position.x, 0, u.group.position.z), 0.15);
-      this.fx.particlesAt(this.v, u.look.feel.impact, this.fxSec, {
-        count: 2,
-        spread: 0.28,
-        speed: 0.08,
-        rise: 0.9,
-        life: 0.8,
-        size: 0.07,
-        star: true,
-      });
     }
   }
 
@@ -3184,10 +3153,10 @@ export class BattleView3D {
         const from = Math.min(contactT, c.offset);
         const cockT = Math.max(from, Math.min(contactT, cockedOf(u.look, c.clip) * dur));
         const hold = c.melee ? 0.06 : 0.03;
-        // Ready, coil, strike: the strike is a fast snap (a fraction of its natural length),
-        // the ready eases into the drawn-back pose and a short coil holds it.
+        // Ready, coil, strike: the ready eases into the drawn-back pose, a short coil holds it, and the
+        // strike is one snap, the length of the sprite's smear.
         const windup = lead;
-        const strikeSec = Math.min(windup * 0.4, Math.max(0.06, ((contactT - cockT) / c.timeScale) * 0.55));
+        const strikeSec = Math.min(windup * 0.4, STRIKE_SEC);
         const readySec = (windup - strikeSec) * 0.8;
         const t0 = c.at / this.tps;
         // Recover a little quicker than the clip's own follow-through: snappy, then settle.
@@ -3206,15 +3175,12 @@ export class BattleView3D {
           contactT,
           dur,
           melee: c.melee,
+          // A spear two cells off steps in most of the gap; one cell off, a hard step into the blow.
+          reach: c.melee && t ? 0.2 + 0.33 * Math.max(0, c.cells - 1) : 0,
           puffed: false,
         };
       }
-      if (c.melee && t) {
-        // Lean in so the lunge peaks as the blade connects.
-        u.lungeAt = c.at / this.tps;
-        u.lungeDur = lead / 0.45;
-        // A spear two cells off steps in most of the gap; one cell off, the usual lean.
-        u.lungeLen = 0.13 + 0.4 * Math.max(0, c.cells - 1);
+      if (c.attack && t) {
         u.lungeDir
           .set(t.group.position.x - u.group.position.x, 0, t.group.position.z - u.group.position.z)
           .normalize();
@@ -3331,6 +3297,26 @@ export class BattleView3D {
     d.action.time = Math.min(d.dur - 0.001, t);
   }
 
+  /** How far a swing carries the body towards its target (behind it below 0), in world units. */
+  private lungeOf(d: Drive, sec: number): number {
+    const k = (a: number, b: number): number => Math.min(1, Math.max(0, (sec - a) / Math.max(0.001, b - a)));
+    if (!d.melee) return sec < d.contact ? 0 : -0.07 * (1 - k(d.contact, d.contact + 0.22)) ** 2;
+    const back = -0.06;
+    if (sec < d.strike) return back * easeOut(k(d.start, d.cocked));
+    if (sec < d.contact) return back + (d.reach - back) * easeIn(k(d.strike, d.contact));
+    const held = d.contact + 0.1;
+    return sec < held ? d.reach : d.reach * (1 - easeOut(k(held, held + 0.24)));
+  }
+
+  /** Where a driven swing stands, for the sprite's frame (`swingFrame`). */
+  private swingOf(d: Drive): SwingPhase {
+    const sec = this.cursor / this.tps;
+    if (sec >= d.contact) return { at: 'hit', sec: sec - d.contact };
+    if (sec >= d.strike) return { at: 'strike', k: 0 };
+    if (sec >= d.cocked) return { at: 'coil', k: 0 };
+    return { at: 'ready', k: (sec - d.start) / Math.max(0.001, d.cocked - d.start) };
+  }
+
   /** Lean (forward +) contributed by the current action: wind back, drive through, recover. */
   private actionLean(u: Unit): number {
     const d = u.drive;
@@ -3383,10 +3369,11 @@ export class BattleView3D {
       u.model.root.scale.setScalar(u.baseScale);
       return;
     }
-    // Melee lunge toward the target, peaking as the blow lands.
-    const tl = (sec - u.lungeAt) / u.lungeDur;
-    if (tl > 0 && tl < 1)
-      off.addScaledVector(u.lungeDir, u.lungeLen * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
+    // Melee: a small step back, a snap into the blow, a beat held there, and an easy step home. A shot kicks
+    // its shooter back a little. A swing cut short (a hit) lets the body slide home instead of jumping.
+    if (u.drive) u.lunge = this.lungeOf(u.drive, sec);
+    else u.lunge *= Math.exp(-this.stepDt * 18);
+    if (Math.abs(u.lunge) > 0.002) off.addScaledVector(u.lungeDir, u.lunge);
     // Knockback: a fast shove along the blow that eases back, with a squash. The body shakes
     // along the blow while the impact holds (heavy blows).
     const tk = (this.fxSec - u.knockAt) / u.knockSec;
@@ -3773,6 +3760,7 @@ export class BattleView3D {
       team: e.team,
       def,
       look,
+      shot: shotOfUnit(e.def, look.projectile),
       model,
       group,
       base: null,
@@ -3831,12 +3819,10 @@ export class BattleView3D {
       hitColor: new Color('#ffffff'),
       hitFrom: new Vector3(0, 0, 1),
       shakeAmt: 0,
-      lastCause: null,
-      lastFrom: null,
-      death: null,
       dissolving: false,
       stealthed: false,
-      weapon: look.projectile ? null : findWeapon(model.root),
+      // A sprite draws its own smears (spec 0167): the hidden model's weapon would streak beside them.
+      weapon: look.projectile || spriteDef ? null : findWeapon(model.root),
       aura,
       trailUntil: -1,
       trailFrom: -1,
@@ -3845,9 +3831,7 @@ export class BattleView3D {
       // the view: they are simply there); mid-battle summons appear at once.
       spawnAt:
         e.tick > 0 ? this.fxSec : this.fromLineup ? this.fxSec - 1 : this.fxSec + this.units.size * 0.07,
-      lungeAt: -10,
-      lungeDur: 0.3,
-      lungeLen: 0.13,
+      lunge: 0,
       lungeDir: new Vector3(),
       knockAt: -10,
       knockSec: 0.22,
@@ -4236,6 +4220,7 @@ export class BattleView3D {
         tick,
         tps: this.tps,
         chest: (c) => this.chest(c as Unit),
+        muzzle: (c) => this.muzzle(c as Unit),
         groundY: (z) => this.groundY(z),
         shake: (k) => {
           this.kick(k);
@@ -4336,34 +4321,29 @@ export class BattleView3D {
         if (fx && e.ranged && a.look.projectile && e.shape && e.cells) {
           // A shaped shot (spec 0045) flies at cells fixed when it left: a bolt on to the board's edge
           // (a flash along its line as it passes), a stone onto the cell the target stood on.
-          const from = this.chest(a);
-          from.y += 0.08;
           const end = e.shape === 'line' ? e.cells[e.cells.length - 1] : { x: t.toX, y: t.toY };
           const to = end ? this.atGround(this.cellToWorld(end.x, end.y, new Vector3()), 0.3) : this.chest(t);
           const release = e.tick + releaseTicks;
-          this.fx.shoot(
-            a.look.projectile,
-            from,
+          this.fx.shots.shoot(
+            a.shot ?? 'bolt',
+            () => this.muzzle(a),
             () => to,
             e.tick,
             e.hitTick,
             a.look.color,
             release,
-            a.look.machine,
           );
-          if (e.shape === 'line') this.fx.beam(from, to, '#fff1cf', now + releaseTicks / this.tps, 0.3, 0.04);
+          if (e.shape === 'line')
+            this.fx.beam(this.muzzle(a), to, '#fff1cf', now + releaseTicks / this.tps, 0.3, 0.04);
         } else if (fx && e.ranged && a.look.projectile) {
-          const from = this.chest(a);
-          from.y += 0.08;
-          this.fx.shoot(
-            a.look.projectile,
-            from,
+          this.fx.shots.shoot(
+            a.shot ?? 'bolt',
+            () => this.muzzle(a),
             () => (t.group.visible ? this.chest(t) : null),
             e.tick,
             e.hitTick,
             a.look.color,
             e.tick + releaseTicks,
-            a.look.machine,
           );
         }
         return;
@@ -4392,8 +4372,6 @@ export class BattleView3D {
         u.shield = Math.max(0, u.shield - e.absorbed);
         this.updateBars(u);
         const src = e.source !== null ? this.units.get(e.source) : undefined;
-        u.lastCause = e.cause;
-        u.lastFrom = src && src !== u ? src.uid : null;
         if (!fx) return;
         const amount = Math.round(e.amount);
         const minor = e.cause === 'dot' || e.cause === 'chained' || e.cause === 'overtime';
@@ -4447,7 +4425,7 @@ export class BattleView3D {
           this.kick(plan.tier === 'kill' ? 0.14 : 0.1, u.knockDir);
           // A shockwave on the ground and a white flash on the struck body (spec 0070 G).
           const feet = this.atGround(this.v.copy(u.group.position), 0.09);
-          this.fx.ring(feet.clone(), 0.2, plan.tier === 'kill' ? 1.1 : 0.8, '#fff6e6', now, 0.32, 0.75);
+          this.fx.ring(feet.clone(), 0.2, plan.tier === 'kill' ? 0.7 : 0.55, '#fff6e6', now, 0.2, 0.55);
           u.hitPop = true;
           u.hitPeak = Math.max(u.hitPeak, 1.4);
         }
@@ -4496,8 +4474,8 @@ export class BattleView3D {
         }
         if (e.cause === 'attack' && src && !src.look.projectile) {
           const feel = src.look.feel;
-          // A crisp slash across the point of impact, sized by the blow's weight, in the
-          // attacker's faction colour.
+          // A hard star where the blow lands, in the attacker's faction colour: the swing's own smear is
+          // drawn with the attacker (spec 0167).
           const dir = this.v.set(
             u.group.position.x - src.group.position.x,
             0,
@@ -4505,11 +4483,7 @@ export class BattleView3D {
           );
           const at = this.chest(u).addScaledVector(dir.normalize(), -0.22);
           const tint = src.look.stars >= 3 ? src.look.color : feel.impact;
-          this.fx.slash(at, dir, tint, now, 0.3 * feel.weight * (plan.tier === 'graze' ? 0.8 : 1));
-          if (feel.weight < 0.85) {
-            // Quick fighters cut twice: a second, crossing stroke right behind the first.
-            this.fx.slash(at, this.trailTip.set(-dir.z, 0, dir.x), '#fff4dc', now + 0.05, 0.26);
-          }
+          if (plan.tier !== 'guard') this.fx.shots.pop(at, '#ffffff', tint, now);
           if (feel.weight >= 1.25) {
             // Heavy blows stall the fight a beat and thump the ground under the target.
             this.stall(0.04 * feel.weight);
@@ -4787,48 +4761,23 @@ export class BattleView3D {
             });
           return;
         }
-        // The killing blow decides the fall: thrown back from the front, crumpling forward from
-        // behind or with nobody to blame. The body turns so it falls straight away from its killer.
-        const killer = this.units.get(e.killer ?? u.lastFrom ?? -1);
-        const bearing =
-          killer && killer !== u
-            ? bearingOf(
-                killer.group.position.x - u.group.position.x,
-                killer.group.position.z - u.group.position.z,
-                u.yaw,
-              )
-            : null;
-        const plan = planDeath(bearing, u.lastCause);
-        u.death = plan;
-        // A machine falls where it stands: no turn away from the killer (spec 0047).
-        if (plan.turn !== null && !u.model.rigid) {
-          u.turn = null;
-          u.targetYaw = u.yaw + plan.turn;
-        }
-        this.oneShot(u, u.look.clips[plan.clip], null, true, { timeScale: plan.timeScale, blend: 0.06 });
+        // It falls the way it faces, at once: turning a sprite as it fell would flip it over mid-air.
+        u.turn = null;
+        this.oneShot(u, u.look.clips.death, null, true, { blend: 0.04 });
         if (u.base) u.base.fadeOut(0.1);
         u.model.mount?.die();
         if (fx) {
           u.deadAt = now;
-          // The fallen leave in their faction's colour, over a ring in their team's.
-          this.fx.ring(u.group.position.clone(), 0.2, 0.9, TEAM_COLOR[u.team], now, 0.6, 0.6);
-          this.fx.particlesAt(this.chest(u), u.look.feel.impact, now, {
-            count: 6,
-            spread: 0.12,
-            speed: 0.05,
-            rise: 1.1,
-            life: 1.5,
-            size: 0.12,
-            star: true,
-          });
-          this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.15), '#b5a890', now, {
-            count: 14,
-            spread: 0.3,
-            speed: 0.4,
-            rise: 0.3,
-            gravity: 0.5,
-            life: 0.9,
-            size: 0.14,
+          // A little dust where the body lands, and nothing else over it.
+          const lands = now + DEATH_LANDS_SEC / Math.sqrt(this.speed);
+          this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.08), '#b5a890', lands, {
+            count: 7,
+            spread: 0.34,
+            speed: 0.5,
+            rise: 0.12,
+            gravity: 0.4,
+            life: 0.4,
+            size: 0.11,
           });
         } else u.group.visible = false;
         return;
@@ -4839,7 +4788,6 @@ export class BattleView3D {
         u.alive = true;
         u.hp = e.hp;
         u.deadAt = -1;
-        u.death = null;
         u.group.visible = true;
         if (u.dissolving) {
           u.dissolving = false;
@@ -5022,17 +4970,14 @@ export class BattleView3D {
         if (fx && u && this.lastShotTick.get(u.uid) !== e.tick && u.look.projectile) {
           const mid = e.cells[Math.floor(e.cells.length / 2)];
           if (mid) {
-            const from = this.chest(u);
             const to = this.atGround(this.cellToWorld(mid.x, mid.y, new Vector3()), 0.3);
-            this.fx.shoot(
-              u.look.projectile,
-              from,
+            this.fx.shots.shoot(
+              u.shot ?? 'boulder',
+              () => this.muzzle(u),
               () => to,
               e.tick,
               e.landTick,
               u.look.color,
-              e.tick,
-              u.look.machine,
             );
           }
         }
@@ -5249,15 +5194,14 @@ export class BattleView3D {
         const to = cell
           ? () => this.atGround(this.cellToWorld(cell.x, cell.y, new Vector3()), 0.3)
           : () => (t?.group.visible ? this.chest(t) : null);
-        this.fx.shoot(
-          e.spot === 'catapult' ? 'boulder' : look.projectile,
+        this.fx.shots.shoot(
+          e.spot === 'catapult' ? 'boulder' : 'bolt',
           from,
           to,
           e.tick,
           e.impactTick,
           look.color,
           e.tick + release,
-          look.machine,
         );
         return;
       }
