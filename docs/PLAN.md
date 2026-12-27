@@ -6146,3 +6146,20 @@ Asked for by the user: balance the factions, the units against each other and th
 - **Still open**: three match-ups stay lopsided, Dynasty over Mirror Order (94 to 98% at 2 and 3 stars), Frostborn over Moonbound (about 90 to 96%) and Bramble over Dynasty (94 to 97% at 2 and 3 stars).
   Whole bot runs barely changed: Frostborn and Orcs still get furthest, the Legion and the Dreamwalkers least far. The bot rarely completes a faction, so part of that is its play.
 - `npm run factions` (1 star, act 1 fights only) reads some tiers outside their band, as before; the faction fights above were the guide.
+
+## Change: five weak 3 star units buffed (2026-12-27)
+
+Asked for by the user after a fresh reading of the whole roster (`npm run roster -- --only units`): no unit stood out as too strong, five at 3 stars were a little weak.
+
+- Yokozuna and Daimyo: 12% more health and attack damage. Golden Fleece, The Sandman and Mountainhide: 11% more.
+
+| 3 stars, power over its star and rarity | Before (20,000 matches) | After (30,000 matches) |
+|---|---|---|
+| Yokozuna | -0.29 | -0.17 |
+| Daimyo | -0.28 | -0.02 |
+| Golden Fleece | -0.26 | 0.00 |
+| The Sandman | -0.26 | 0.00 |
+| Mountainhide | -0.25 | -0.11 |
+
+- **Still low**: Errata (-0.28) and the Galdr Elder (-0.26), just past the 0.25 limit.
+- **Reading witches**: any witch switches on the Coven's first bonus, which the fit rates at about -0.4 at 3 stars, so a witch's own score reads too high (Wise Woman +0.36, Raven Mother +0.29). Do not nerf one from that score alone.
