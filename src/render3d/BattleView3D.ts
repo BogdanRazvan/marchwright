@@ -218,7 +218,7 @@ let lineupHome: { orbit: Orbit; x: number; z: number } | null = null;
  * Where the player left that lineup's camera (its turn and pixel zoom) when the lineup closed. Fight
  * carries it over, the player's call (2026-11-30): pressing Fight never resets the view.
  */
-let lineupLeft: { orbit: Orbit; k: number; room: number; inset: number } | null = null;
+let lineupLeft: { orbit: Orbit; k: number; ratio: number; room: number; inset: number } | null = null;
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
@@ -904,6 +904,9 @@ export class BattleView3D {
   /** The pixel look's zoom (spec 0026): the scale k (0 = the default), and the default itself. */
   private pixelK = 0;
   private pixelDefaultK = 1;
+  /** The drawing pixels per screen pixel `pixelK` was picked at, and whether it is still the opening zoom. */
+  private pixelRatio = 0;
+  private atOpeningZoom = false;
   /**
    * The lineup's opening view, as a share of its zoom level: 1, or just less, so the whole board stands clear
    * of the panels over it (a zoom level is often half the size). A fight eases back to 1; a wheel step ends it.
@@ -1636,7 +1639,10 @@ export class BattleView3D {
     this.lookTarget.set(lineupHome.x, 0, lineupHome.z);
     // The player's own turn and zoom from the lineup, else its home view.
     const start = lineupLeft?.orbit ?? this.homeOrbit;
-    if (lineupLeft) this.pixelK = lineupLeft.k;
+    if (lineupLeft) {
+      this.pixelK = lineupLeft.k;
+      this.pixelRatio = lineupLeft.ratio;
+    }
     this.room = lineupLeft?.room ?? 1;
     // The board starts exactly where the lineup showed it (framed between its panels) and eases to the
     // battle's centre once the panels are gone (spec 0070 E).
@@ -1717,7 +1723,13 @@ export class BattleView3D {
     if (this.destroyed) return;
     this.destroyed = true;
     if (this.lineup && this.opts.focus !== 'player' && this.pixelK > 0)
-      lineupLeft = { orbit: { ...this.camGoal }, k: this.pixelK, room: this.room, inset: this.insetShare() };
+      lineupLeft = {
+        orbit: { ...this.camGoal },
+        k: this.pixelK,
+        ratio: this.pixelRatio,
+        room: this.room,
+        inset: this.insetShare(),
+      };
     this.onEnd = null;
     this.onBossSkill = null;
     this.onCue = null;
@@ -2147,9 +2159,15 @@ export class BattleView3D {
     // The lineup fit is for the uncovered part of the view: its buffer height picks the scale.
     const fitH = Math.round((bh * this.visibleHeight()) / this.opts.height);
     this.pixelDefaultK = defaultPixelScale(fitH, 2 * framing * orthoHalfHeight(home, this.camera.fov));
+    // The automatic quality changes how fine the canvas is drawn: the same level would then be another size.
+    const ratio = r.getPixelRatio();
+    if (this.pixelK > 0 && ratio !== this.pixelRatio)
+      this.pixelK = this.atOpeningZoom ? 0 : Math.max(1, Math.round((this.pixelK * ratio) / this.pixelRatio));
+    this.pixelRatio = ratio;
     if (this.pixelK > 0) this.pixelK = clampLevel(this.pixelLevels(), this.pixelK);
     else {
       this.pixelK = this.startK();
+      this.atOpeningZoom = true;
       if (this.lineup) this.makeRoom(this.pixelK, bh);
     }
     const k = this.pixelK;
@@ -3301,6 +3319,7 @@ export class BattleView3D {
       const out = this.room < 1 && n < 0 ? n + 1 : n;
       this.room = 1;
       this.pixelK = stepLevel(this.pixelLevels(), this.pixelK || this.pixelDefaultK, out);
+      this.atOpeningZoom = false;
       this.fitPixel();
     };
     const reset = (): void => {

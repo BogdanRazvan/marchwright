@@ -6344,3 +6344,5 @@ Asked for by the user (spec 0169). The 17 support lines of the Mystics are Heral
 ## Change: the recruit cards no longer cover the enemy's back row (2026-12-27)
 
 Asked for by the user. The board opens one zoom level closer than fits, and a level is half the size, so nothing in between was possible. The lineup now takes a share of its level (`room` in `BattleView3D`): the largest view, up to that level, in which the board, the heads on its far row, the bench and the barrel stand clear of the top band. At 1600×900 that is about 0.85 of the old size. The fight eases back to its full size, and one wheel step in does the same before it. The boss warning moved from under the cards to under the items.
+
+**Fixed later the same day**: on a sharp screen the view jumped closer after a few seconds and hid the back row again. The automatic quality had lowered the canvas resolution, and the zoom level kept its number, which then meant a larger size. The level now follows the resolution, in the lineup and in a fight.
