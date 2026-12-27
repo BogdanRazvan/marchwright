@@ -6388,3 +6388,8 @@ Checked with all nine bosses, their six arenas and the siege wall. Item icons co
 Asked for by the user: remove the scout option for good. The Dice Den loses "Watch the tables" and the Siege Camp "Read the orders"; the Oracle Bones keep the Mystic's
 reading, which now only heals 6 health. The `scoutBoss` outcome, `RunState.scouted`, the eye on the map and the "Seen" line are gone with them. Scouts inside an excursion
 site stay: they lift the fog, and never showed the boss. Older saves still load.
+
+## Change: walk away from the Dice Den, and how long a gain lasts inside "You get" (2026-12-27)
+
+Asked for by the user. Every card at the Dice Den is a bet, so its Walk away button is always there (`canLeave` on the event). On event cards the tag "For the next 5
+fights" under the boxes is gone: the "You get" line says it, as a gamble's prize line already did.

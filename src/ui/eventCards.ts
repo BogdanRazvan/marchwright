@@ -81,7 +81,7 @@ export interface LedgerNames {
   readonly unit: (id: string) => string;
   /** A quest's rewards, one phrase each (2026-12-14). */
   readonly quest?: (id: string) => readonly string[];
-  /** Fights a blessing lasts, said in a gamble's prize line. */
+  /** Fights a blessing lasts, said in the line of what it gives. */
   readonly fights?: number;
 }
 
@@ -326,7 +326,7 @@ export function choiceLedger(
   const loses: LedgerLine[] = [];
   if (c.pay) pays.push({ text: `${c.pay} gold`, icon: 'coin' });
   const risked = c.risk !== undefined;
-  sortOutcomes(c.outcomes, names, pays, gets, risked);
+  sortOutcomes(c.outcomes, names, pays, gets, risked, names.fights);
   const lostHealth = (): void => {
     if (!fightLoss) return;
     const { min, max } = fightLoss;
@@ -344,7 +344,7 @@ export function choiceLedger(
         odds = { win: oddsText(o.chance), lose: oddsText(1 - o.chance) };
       else nestedSaid = false;
     } else if (o.kind === 'challenge') {
-      sortOutcomes(o.win, names, loses, wins);
+      sortOutcomes(o.win, names, loses, wins, false, names.fights);
       if (!o.win.every((w) => SAID.has(w.kind))) nestedSaid = false;
       if (o.foe === undefined) lostHealth();
       else loses.push({ text: 'Your unit is wounded and fights its next battle with less health' });

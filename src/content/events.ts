@@ -263,6 +263,8 @@ export const events: Record<string, EventDef> = {
     id: 'dice_den',
     title: 'The Dice Den',
     text: 'Lanterns, smoke and the rattle of bone dice. A one-eyed dealer waves you to the table and shows you his odds.',
+    // Every card is a bet, so nobody is made to play.
+    canLeave: true,
     choices: [
       {
         label: 'Bet 6 gold (6 gold): roll 4 or more on a die and win 12 gold',

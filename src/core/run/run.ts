@@ -649,8 +649,14 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         return;
       }
       if (ph.kind === 'event') {
-        // Walking away is allowed only when no choice can be taken (no gold, last of your health...).
-        if (ph.chosen === null && eventChoices(ctx, s, ph).some((c) => choiceBlocked(ctx, s, c) === null))
+        // Walking away is allowed only when no choice can be taken (no gold, last of your health...),
+        // or at an event that always lets you go.
+        const free = ctx.content.db.events[ph.event]?.canLeave === true;
+        if (
+          ph.chosen === null &&
+          !free &&
+          eventChoices(ctx, s, ph).some((c) => choiceBlocked(ctx, s, c) === null)
+        )
           fail('Make a choice first');
         s.phase = { kind: 'map' };
         return;

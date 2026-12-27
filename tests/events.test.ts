@@ -111,6 +111,13 @@ describe('event outcomes (spec 0109)', () => {
     expect(seen).toEqual(new Set(['won', 'lost']));
   });
 
+  it('lets you walk away from the Dice Den with every bet open', () => {
+    const s = at('dice_den');
+    const left = ok(s, { type: 'leaveNode' });
+    expect(left.phase.kind).toBe('map');
+    expect([left.gold, left.health, left.units.length]).toEqual([s.gold, s.health, s.units.length]);
+  });
+
   it('leaves omens: a curse after each fight, a shop tax, a skipped battle', () => {
     let s = at('cursed_hoard');
     s = ok(s, { type: 'eventChoose', index: card(s, 'Fill your pockets') });

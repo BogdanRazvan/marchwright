@@ -98,6 +98,7 @@ export function EventScreen() {
             blocked={(c) => eventChoiceBlocked(ctx, run, c)}
             hidden={(c) => choiceHidden(ctx, run, c)}
             onPlay={(i) => (choices[i]?.pick ? setPicking(i) : dispatch({ type: 'eventChoose', index: i }))}
+            canLeave={ev.canLeave === true}
             onWalkAway={() => dispatch({ type: 'leaveNode' })}
           />
         )}

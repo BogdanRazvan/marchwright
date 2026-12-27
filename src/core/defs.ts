@@ -634,6 +634,8 @@ export interface EventDef {
   /** Shown instead of `text` at a hoard emptied by a lost fight on its detour (spec 0107). */
   readonly lostText?: string;
   readonly choices: readonly EventChoice[];
+  /** You may always walk away, not only when no choice can be taken. */
+  readonly canLeave?: boolean;
   /** The place this event belongs to (spec 0059): only ever met there, never in an act's `eventPool`. */
   readonly place?: NodeType;
   /** What to roll on arrival; stored in the event phase so a reload shows the same offer. */

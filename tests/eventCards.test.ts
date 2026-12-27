@@ -112,11 +112,11 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
         { kind: 'bless', stats: { pct: { attackSpeed: 15 } }, trait: 'blade' },
         { kind: 'omen', omen: { kind: 'bossHp', pct: 15 } },
       ]),
-      { ...names, trait: () => 'Blade' },
+      { ...names, trait: () => 'Blade', fights: 5 },
     );
     expect(l.pays).toEqual([{ text: '4 gold', icon: 'coin' }]);
     expect(l.gets.map((g) => g.text)).toEqual([
-      'Your Blades: +15% attack speed',
+      'Your Blades: +15% attack speed for the next 5 fights',
       "The act's boss fights with 15% less health",
     ]);
     expect(l.said).toBe(true);

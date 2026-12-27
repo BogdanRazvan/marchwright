@@ -47,6 +47,7 @@ export function ChoiceHand({
   blocked,
   hidden,
   onPlay,
+  canLeave = false,
   onWalkAway,
 }: {
   choices: readonly EventChoice[];
@@ -54,6 +55,8 @@ export function ChoiceHand({
   /** A choice whose card is not dealt; the others keep their index. It must be blocked too. */
   hidden?: (c: EventChoice) => boolean;
   onPlay: (index: number) => void;
+  /** Offer Walk away even while a card can be played. */
+  canLeave?: boolean;
   onWalkAway: () => void;
 }) {
   const { ctx, run } = useGame();
@@ -198,17 +201,6 @@ export function ChoiceHand({
                     </span>
                   )}
                   <span className="hand-tags">
-                    {/* A gamble's prize line says how long it lasts itself. */}
-                    {c.outcomes.some((o) => o.kind === 'boardStats' || (o.kind === 'bless' && !o.fights)) && (
-                      <span className="hand-tag">For the next {ctx.config.run.blessingFights} fights</span>
-                    )}
-                    {c.outcomes.map((o, k) =>
-                      o.kind === 'bless' && o.fights ? (
-                        <span key={`f${k}`} className="hand-tag">
-                          For the next {o.fights} fights
-                        </span>
-                      ) : null,
-                    )}
                     {card.note && !(need && /on your board/.test(card.note)) && !paid(card.note) && (
                       <span className="hand-tag">
                         {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
@@ -234,7 +226,7 @@ export function ChoiceHand({
           );
         })}
       </div>
-      {why.every((w) => w !== null) && (
+      {(canLeave || why.every((w) => w !== null)) && (
         <button type="button" className="btn hand-away" onClick={onWalkAway}>
           Walk away
         </button>
