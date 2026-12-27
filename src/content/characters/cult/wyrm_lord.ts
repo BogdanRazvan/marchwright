@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'sky_dive_wyrm_lord',
       name: 'Sky Dive',
       description:
-        'Dives on the enemy with the most mana for [dmg:{0.1}], [stun:stuns it for {0.3}s] and gives up to {0.2.amount} of its mana to the egg or hatched dragon.',
+        'Dives on the enemy with most mana for [dmg:{0.1}] and feeds up to {0.2.amount} of it to the egg or dragon. Each mana deals [magic:{0.2.burstEach} damage] to enemies by it.',
       steps: [
         {
           target: {
@@ -128,10 +128,7 @@ export default defineCharacter({
               type: 'drainMana',
               amount: 100,
               feed: true,
-            },
-            {
-              type: 'stun',
-              durationSec: 0.75,
+              burstEach: 5,
             },
           ],
         },

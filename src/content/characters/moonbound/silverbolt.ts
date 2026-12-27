@@ -170,7 +170,7 @@ export default defineCharacter({
       name: 'Last Quarry',
       role: 'Shoots silver, then hunts down his mark.',
       description:
-        'Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], attacks [buff:{wolf.stats.pct.attackSpeed}% faster] and leaps at his target for [dmg:{0.0.1}] and a [stun:{0.0.2}s stun].',
+        'Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], attacks [buff:{wolf.stats.pct.attackSpeed}% faster] and leaps at his target for [dmg:{0.0.1}]. It and enemies by it are silvered for [time:{0.1.0.buff.durationSec}s].',
       wolf: {
         atPct: 50,
         healPct: 15,
@@ -203,9 +203,25 @@ export default defineCharacter({
                     },
                   },
                 },
+              ],
+            },
+            {
+              target: {
+                kind: 'area',
+                center: 'currentTarget',
+                radius: 1,
+                team: 'enemies',
+                includeCenter: true,
+              },
+              effects: [
                 {
-                  type: 'stun',
-                  durationSec: 1,
+                  type: 'buff',
+                  buff: {
+                    id: 'silvered',
+                    durationSec: 4,
+                    stacking: 'refresh',
+                    stats: { pct: { damageTakenMult: 15 } },
+                  },
                 },
               ],
             },

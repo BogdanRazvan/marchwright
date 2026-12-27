@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1800,
+    maxHp: 1930,
     armor: 46,
     magicResist: 40,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 180,
+    attackDamage: 192,
     attackSpeed: 0.75,
     range: 1,
     maxMana: 80,
@@ -102,11 +102,13 @@ export default defineCharacter({
       id: 'pendulum_second_hand',
       name: 'Pendulum',
       description:
-        'For [time:{0.0.durationSec}s], damage to him and allies by him waits, and enemies by him [stun:must attack him]. Then he takes {0.0.selfPct}% and they {0.0.aroundPct}%; whoever dealt it is [stun:stunned {0.0.stunSec}s].',
+        'For [time:{0.0.durationSec}s], damage to him and allies by him waits, and enemies by him [stun:must attack him]. Then {0.0.selfPct}% lands on him and {0.0.aroundPct}% on [dmg:whoever dealt it], however far.',
       steps: [
         {
           target: { kind: 'self' },
-          effects: [{ type: 'hold', durationSec: 2.5, selfPct: 50, aroundPct: 50, stunSec: 1, allies: true }],
+          effects: [
+            { type: 'hold', durationSec: 2.5, selfPct: 50, aroundPct: 100, toDealers: true, allies: true },
+          ],
         },
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },

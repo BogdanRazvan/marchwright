@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'horde_charge_warlord',
       name: 'Horde Charge',
       description:
-        'Leaps at the enemy with the most stars for [dmg:{0.1}] and a [stun:{0.2}s stun]. For [time:{1.0.buff.durationSec}s], orcs move [buff:{1.0.buff.stats.pct.moveSpeed}% faster] and their next attack [stun:knocks back {1.0.buff.triggers.0.steps.0.effects.0} cell].',
+        'Leaps at the enemy with most stars for [dmg:{0.1}]. For [time:{0.2.durationSec}s] they [stun:can only attack each other]; orcs run [buff:{1.0.buff.stats.pct.moveSpeed}% faster] and their next hit [stun:pushes].',
       steps: [
         {
           target: {
@@ -125,10 +125,7 @@ export default defineCharacter({
                 },
               },
             },
-            {
-              type: 'stun',
-              durationSec: 1,
-            },
+            { type: 'duel', durationSec: 3 },
           ],
         },
         {

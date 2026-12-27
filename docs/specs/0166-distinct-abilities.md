@@ -210,6 +210,44 @@ New names, since two things shared one: Briar Stalker (was Thorn Stalker), Mass 
 The faction bonuses changed too: the Dwarf cannon and the Cult's dragon are now as strong as their unit with the most stars, a Library page has a
 share of the skill's strength, and at 6 the Library casts pages harder instead of silencing. Numbers in `docs/PLAN.md`.
 
+## Part 5: more of the same, and stuns (2026-12-27)
+
+The user saw that some upgrades still only added numbers, and asked for every unit to be read again. All 246 upgrades were read by hand. The
+27 below only added a target, a summon, a bigger area or a plain stun, which the test let through. **Assumed** (builder's call): each new
+ability, and that roots and stuns which are the point of the unit stay (Pack Stalker, Briar Imp, Tower, Black Knight, Trebuchet).
+
+| Upgrade | What it does now |
+| --- | --- |
+| Bone Collector (2 star) | A skeleton of his that dies blocks the next attack on the most hurt ally. |
+| Plague Lord (3 star) | A poisoned enemy that dies leaves a cloud that poisons. |
+| Siegewright (2 star), Doomcannon (3 star) | Some shells lie unexploded until stepped on; at 3 stars one sets off the rest. |
+| Steam Lord (2 star) | His machine blows up when destroyed, and throws back the enemies next to it. |
+| Blastminer (2 star) | A kill makes him dig to the farthest enemy again. |
+| Grand Artificer (3 star) | Each cast makes all his turrets shoot at once. |
+| Anvil Thane (3 star) | Enemies bleed from his broken shields. |
+| Sun Lens (3 star) | Enemies hit by two beams catch a burn that jumps on when they die. |
+| Pendulum Knight (2 star) | The damage held back lands on whoever dealt it, however far. |
+| Sandstorm Lord (3 star) | The falling wall sweeps enemies back. |
+| Master of Djinn (3 star) | When a djinn dies he hides in its lamp, out of reach, and gains mana. |
+| Lancer Primus (3 star) | Takes the shields of the enemies his pilum hits. |
+| Eagle Bearer (3 star) | Raises her fallen standard again, once. |
+| Warlord (2 star) | Duels the enemy leader: the two can only attack each other. |
+| Ravager (2 star) | The second spin heals the allies next to him too. |
+| Flying Star (3 star) | Each landing makes her dodge more, which sets off Misdirection. |
+| Master of Ceremonies (3 star) | Every ally in reach attacks the enemy he swaps in. |
+| Silverbolt (2 star) | His leap as a wolf silvers the target and enemies next to it. |
+| Ironhide (2 star) | The ground shakes a second time, wider. |
+| Moon Colossus (3 star) | As a wolf, skills no longer stop his healing. |
+| Wyrm Guard (2 star) | Whoever strikes the egg must fight him. |
+| Sky Lancer (2 star) | The mana he drains bursts on the enemies next to the target. |
+| Valkyrie (2 star) | Her wings throw back the enemies around the ally she saves. |
+| Ulfhednar (3 star) | Enraged, the next killing hit leaves him at 1 health. |
+| Mother of Cats (3 star) | The enemy her cats pounce on must attack a cat, whose death curses the killer. |
+| Cunning Woman (2 star) | The withering of an enemy that dies moves to the nearest one. |
+
+The star test in `tests/distinctAbilities.test.ts` no longer counts more targets, more summons, a bigger area, a repeated step or a plain stun as a
+change. `tests/newUpgrades.test.ts` plays the new ones against the star before.
+
 ## How it gets built
 
 - One batch per faction, each its own commit: first The Unlit, then Bramble, Chess, Dream, Hourglass, Library,

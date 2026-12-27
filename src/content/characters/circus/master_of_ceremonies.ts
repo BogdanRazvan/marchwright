@@ -84,7 +84,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 5308,
+    maxHp: 5700,
     armor: 42,
     magicResist: 50,
     moveSpeed: 2.0,
@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'change_of_act_master_of_ceremonies',
       name: 'Change of Act',
       description:
-        'Swaps the farthest enemy with your front ally: [magic:{0.1}], [stun:{0.2}s stun]. Enemies next to it: [stun:{1.0}s stun]. Allies: [time:{2.0.durationSec}s] [shield:shield, {2.0.amount.pct.value}% of his max HP].',
+        'Swaps the farthest enemy with your front ally: [magic:{0.1}], [stun:{0.2}s stun]; all in reach attack it. Allies by it: a [time:{1.0.durationSec}s] [shield:shield], {1.0.amount.pct.value}% of his max HP.',
       steps: [
         {
           target: {
@@ -121,25 +121,8 @@ export default defineCharacter({
                 },
               },
             },
-            {
-              type: 'stun',
-              durationSec: 1.75,
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'area',
-            center: 'previous',
-            radius: 1,
-            team: 'enemies',
-            max: 9,
-          },
-          effects: [
-            {
-              type: 'stun',
-              durationSec: 1,
-            },
+            { type: 'stun', durationSec: 1.75 },
+            { type: 'rally', radius: 12 },
           ],
         },
         {

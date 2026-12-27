@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { simulate, teamTraits } from '../src/core';
 import type { BattleResult, BattleUnitSetup } from '../src/core';
-import { ctx, eventsOf, setup, uidOf } from './helpers';
+import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
 /** The Legion (spec 0116): the Shield Wall and each line's skill, passive and star twists, in battle. */
 const still = { bonus: { flat: { moveSpeed: -100 } } };
@@ -146,10 +146,18 @@ describe('the Signifer line', () => {
     expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'rallied')).toBe(true);
   });
 
-  it('the Eagle Bearer stuns enemies near her as the standard lands', () => {
-    const r = fight([setup('eagle_bearer', 3, 5, still)], [setup('t_dummy', 3, 4, still)]);
-    const cast = casts(r, 'eagle_bearer')[0]!;
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.tick === cast.tick)).toBe(true);
+  it('the Eagle Bearer raises her fallen standard again at once, the first time only', () => {
+    const r = battle(
+      [setup('eagle_bearer', 0, 7, { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } })],
+      [
+        setup('t_striker', 0, 4, { bonus: { flat: { attackDamage: 90000 } } }),
+        setup('t_striker', 1, 4, { bonus: { flat: { attackDamage: 90000 } } }),
+      ],
+    );
+    const raised = eventsOf(r, 'unitSpawned').filter((e) => e.def === 'eagle_standard');
+    const fell = eventsOf(r, 'unitDied').filter((e) => e.uid === raised[0]?.uid);
+    expect(fell).toHaveLength(1);
+    expect(raised[1]?.tick).toBe(fell[0]!.tick);
   });
 });
 

@@ -3374,13 +3374,11 @@ class Battle {
     this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'held_time' });
     if (!u.alive) return;
     this.releasing = true;
-    const foes = this.enemiesOf(u).filter((o) => !this.lifted(o) && cheb(o.cell, u.cell) <= 1);
+    const foes = h.spec.toDealers
+      ? [...h.dealers].filter((o) => o.alive && o.team !== u.team && !this.lifted(o))
+      : this.enemiesOf(u).filter((o) => !this.lifted(o) && cheb(o.cell, u.cell) <= 1);
     const each = (h.amount * (h.spec.aroundPct ?? 0)) / 100 / Math.max(1, foes.length);
     for (const o of foes) if (o.alive) this.damage(u, o, each, 'true', 'ability', MAX_DEPTH);
-    if (h.spec.stunSec !== undefined)
-      for (const o of h.dealers)
-        if (o.alive && o.team !== u.team)
-          this.apply(u, o, { type: 'stun', durationSec: h.spec.stunSec }, { cause: 'ability', depth: 1 }, 0);
     const by = h.by.team === u.team ? null : h.by;
     this.damage(by, u, (h.amount * h.spec.selfPct) / 100, 'true', 'dot', MAX_DEPTH);
     this.releasing = false;
@@ -4773,6 +4771,20 @@ class Battle {
             pc,
             0,
           );
+        if (e.burstEach !== undefined)
+          for (const o of this.enemiesOf(owner))
+            if (o !== target && o.alive && !this.lifted(o) && cheb(o.cell, target.cell) <= 1)
+              this.apply(
+                owner,
+                o,
+                {
+                  type: 'damage',
+                  damageType: 'magic',
+                  amount: { flat: took * atLevel(e.burstEach, owner.level) },
+                },
+                pc,
+                0,
+              );
         const takers = this.alliesOf(owner).filter((a) => a.stats.maxMana > 0 && !this.isEgg(a));
         if (e.gives === 'faction') {
           const kin = takers.filter((a) => a.def.faction === owner.def.faction);
@@ -4875,7 +4887,12 @@ class Battle {
         return 0;
       case 'volleyAlong':
         for (const s of this.units)
-          if (s.alive && s.riser === owner && s.target?.alive && this.canHit(s, s.target))
+          if (
+            s.alive &&
+            (e.summons ? s.maker : s.riser) === owner &&
+            s.target?.alive &&
+            this.canHit(s, s.target)
+          )
             this.pending.push({ at: t + 1, attacker: s, target: s.target, extra: true });
         return 0;
       case 'emptyStore':
@@ -4887,7 +4904,13 @@ class Battle {
         this.tie(owner, target, e, pc.depth);
         return 0;
       case 'zone':
-        this.openZone(owner, target.cell, e, pc.depth, e.follows ? target : null);
+        this.openZone(
+          owner,
+          e.whereFell && pc.eventTarget ? pc.eventTarget.cell : target.cell,
+          e,
+          pc.depth,
+          e.follows ? target : null,
+        );
         return 0;
       case 'blaze':
         this.setAblaze(owner, target, e, pc.depth);
@@ -5953,9 +5976,9 @@ class Battle {
       beams.set(to, (beams.get(to) ?? 0) + 1);
       dealt += this.apply(owner, to, { type: 'damage', damageType: 'magic', amount: e.amount }, pc, 0);
     }
-    if (e.stunSec !== undefined)
+    if (e.twice)
       for (const [u, n] of beams)
-        if (n >= 2 && u.alive) this.apply(owner, u, { type: 'stun', durationSec: e.stunSec }, pc, 0);
+        if (n >= 2) for (const f of e.twice) if (u.alive) this.apply(owner, u, f, pc, 0);
     return dealt;
   }
 
@@ -6731,8 +6754,10 @@ class Battle {
     if (u.sleepWakes) this.sleepEnded(u);
     if (this.ties.length > 0) this.tiedDied(u);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
-    if (u.maker?.alive)
-      this.fire(u.maker, 'onSummonDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
+    // A skeleton knows who raised it, not who made it.
+    const caller = u.maker ?? u.riser;
+    if (caller?.alive)
+      this.fire(caller, 'onSummonDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
     for (const o of this.enemiesOf(u))
       this.fire(o, 'onEnemyDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
     // Wail (spec 0052): its living allies hear it.

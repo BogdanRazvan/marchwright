@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'moon_slam_ironhide',
       name: 'Moon Slam',
       description:
-        'Slams the ground. Enemies next to him take [dmg:{0.0}], are [stun:stunned for {0.1}s] and are knocked back {0.2} cell.',
+        'Slams enemies next to him for [dmg:{0.0}] and [stun:knocks them back {0.1} cell]. [time:{1.0.delaySec}s] later the ground shakes again: [dmg:{1.0.steps.0.effects.0.amount.pct.value}%] to enemies within {1.0.steps.0.target.radius} cells.',
       steps: [
         {
           target: {
@@ -119,13 +119,27 @@ export default defineCharacter({
                 },
               },
             },
+            { type: 'knockback', cells: 1 },
+          ],
+        },
+        {
+          target: { kind: 'self' },
+          effects: [
             {
-              type: 'stun',
-              durationSec: 1,
-            },
-            {
-              type: 'knockback',
-              cells: 1,
+              type: 'later',
+              delaySec: 1,
+              steps: [
+                {
+                  target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
+                  effects: [
+                    {
+                      type: 'damage',
+                      damageType: 'physical',
+                      amount: { pct: { of: 'selfAttackDamage', value: 80 } },
+                    },
+                  ],
+                },
+              ],
             },
           ],
         },

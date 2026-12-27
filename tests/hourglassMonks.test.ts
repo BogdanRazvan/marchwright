@@ -211,12 +211,17 @@ describe('what each star adds (spec 0166)', () => {
     expect(statuses(r, enemies(r)[0]!, 'stun')).toHaveLength(0);
   });
 
-  it('Pendulum Knight: the strike stuns whoever hurt him since, and nobody else', () => {
-    const r = fight([setup('pendulum_knight', 3, 3, once)], [setup('t_striker', 3, 2, hitter), dummy(4, 2)]);
-    const [striker, idle] = enemies(r);
-    const at = statuses(r, uidOf(r, 'pendulum_knight'), 'held_time')[0]!.untilTick!;
-    expect(statuses(r, striker!, 'stun').map((s) => s.tick)).toContain(at);
-    expect(statuses(r, idle!, 'stun')).toHaveLength(0);
+  it('Pendulum Knight: half of what was held lands on whoever dealt it, however far, and on nobody else', () => {
+    const r = fight([setup('pendulum_knight', 3, 3, once)], [setup('t_archer', 3, 0, hitter), dummy(4, 2)]);
+    const [archer, idle] = enemies(r);
+    const me = uidOf(r, 'pendulum_knight');
+    const at = statuses(r, me, 'held_time')[0]!.untilTick!;
+    const back = (uid: number) =>
+      eventsOf(r, 'damage').some(
+        (d) => d.source === me && d.target === uid && d.tick === at && d.cause === 'ability',
+      );
+    expect(back(archer!)).toBe(true);
+    expect(back(idle!)).toBe(false);
   });
 
   it('Second Hand: damage to an ally next to him waits too, and lands on him', () => {

@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'black_cat_mother',
       name: 'Black Cat',
       description:
-        'Calls black cats until she has {0.0.max}. They leap at the most hexed enemy in reach and [stun:stun it for {1.0.effects.0.durationSec}s], and she curses that enemy for [magic:{1.1}].',
+        'Calls black cats until she has {0.0.max}. They leap at the most hexed enemy, which [stun:must attack a cat for {1.0.effects.0.durationSec}s], and she curses it for [magic:{1.1}].',
       steps: [
         {
           target: { kind: 'self' },
@@ -88,7 +88,7 @@ export default defineCharacter({
         {
           target: { kind: 'mostHexed' },
           effects: [
-            { type: 'pounce', unit: 'black_cat', effects: [{ type: 'stun', durationSec: 1 }] },
+            { type: 'pounce', unit: 'black_cat', effects: [{ type: 'taunt', durationSec: 2 }] },
             { type: 'damage', damageType: 'magic', amount: { pct: { of: 'selfAttackDamage', value: 200 } } },
           ],
         },

@@ -155,7 +155,7 @@ export default defineCharacter({
       name: 'Sworn to the Egg',
       role: 'Never lets the egg be touched.',
       description:
-        'When an enemy attacks the egg, he leaps at that enemy and hits it for [dmg:{0.0.1}] and [stun:stuns it for {0.0.2}s]. This happens at most once every [time:{0.cooldownSec}s].',
+        'When an enemy attacks the egg, he leaps at it for [dmg:{0.0.1}] and [stun:makes it attack him for {0.0.2}s]. This happens at most once every [time:{0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onAllyAttacked',
@@ -180,10 +180,7 @@ export default defineCharacter({
                     },
                   },
                 },
-                {
-                  type: 'stun',
-                  durationSec: 1,
-                },
+                { type: 'taunt', durationSec: 3 },
               ],
             },
           ],

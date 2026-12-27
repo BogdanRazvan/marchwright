@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'raise_standard_eagle_bearer',
       name: 'Raise the Standard',
       description:
-        'Plants a standard that [buff:speeds up] and [heal:heals] allies near it. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}%] instead. [stun:Stuns enemies within {1.target.radius} cells of her for {1.0}s].',
+        'Plants a standard that [buff:speeds up] and [heal:heals] allies near it. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}%] instead.',
       steps: [
         {
           target: {
@@ -122,20 +122,6 @@ export default defineCharacter({
             },
           ],
         },
-        {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'enemies',
-          },
-          effects: [
-            {
-              type: 'stun',
-              durationSec: 1,
-            },
-          ],
-        },
       ],
     },
     passive: {
@@ -143,7 +129,7 @@ export default defineCharacter({
       name: 'Rally',
       role: 'Keeps the men around her in step.',
       description:
-        'Every [time:{triggers.0.intervalSec}s], she and allies next to her gain [buff:{0.0.0} mana].',
+        'Every [time:{triggers.0.intervalSec}s], she and allies next to her gain [buff:{0.0.0} mana]. The first time her standard falls, she raises another at once.',
       triggers: [
         {
           trigger: 'onInterval',
@@ -164,6 +150,16 @@ export default defineCharacter({
                   },
                 },
               ],
+            },
+          ],
+        },
+        {
+          trigger: 'onSummonDeath',
+          oncePerBattle: true,
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [{ type: 'summon', unit: 'eagle_standard', count: 1, max: 1 }],
             },
           ],
         },

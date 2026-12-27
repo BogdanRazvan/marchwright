@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'cleaving_frenzy_bloodaxe',
       name: 'Cleaving Frenzy',
       description:
-        'Spins, hitting every enemy next to him for [dmg:{0.0}], and [heal:heals himself for {1.0.amount.pct.value}%] of the damage dealt. Then he spins again.',
+        'Hits every enemy next to him for [dmg:{0.0}] and [heal:heals {1.0.amount.pct.value}%] of the damage dealt. Then he does it again: he and allies by him [heal:heal {3.0.amount.pct.value}%] of it.',
       steps: [
         {
           target: {
@@ -163,20 +163,8 @@ export default defineCharacter({
           ],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'previousStepDamage',
-                  value: 40,
-                },
-              },
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
+          effects: [{ type: 'heal', amount: { pct: { of: 'previousStepDamage', value: 30 } } }],
         },
       ],
     },

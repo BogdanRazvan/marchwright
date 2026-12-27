@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'somersault_flying_star',
       name: 'Somersault',
       description:
-        'Flips to the farthest enemy for [dmg:{0.1}] and [shield:cannot be hurt] for [time:{1.0}s]. Flips to {2.0.count} more enemies for [dmg:{2.0.steps.0.effects.0}] and a [stun:{2.0.steps.0.effects.1}s stun].',
+        'Flips to the farthest enemy for [dmg:{0.1}], [shield:safe from harm] for [time:{1.0}s], then to {2.0.count} more for [dmg:{2.0.steps.0.effects.0.amount.pct.value}%]. Those landings give [buff:+{2.0.steps.1.effects.0.buff.stats.flat.dodgeChance%} dodge] for [time:{2.0.steps.1.effects.0.buff.durationSec}s].',
       steps: [
         {
           target: {
@@ -156,9 +156,19 @@ export default defineCharacter({
                         },
                       },
                     },
+                  ],
+                },
+                {
+                  target: { kind: 'self' },
+                  effects: [
                     {
-                      type: 'stun',
-                      durationSec: 0.75,
+                      type: 'buff',
+                      buff: {
+                        id: 'spotlight',
+                        durationSec: 2,
+                        stats: { flat: { dodgeChance: 0.5 } },
+                        stacking: 'refresh',
+                      },
                     },
                   ],
                 },

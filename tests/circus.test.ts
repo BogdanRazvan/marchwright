@@ -186,18 +186,15 @@ describe('the Acrobat line', () => {
     expect(eventsOf(r, 'damage').some((e) => e.source === me && e.tick === dodge.tick)).toBe(true);
   });
 
-  it('Flying Star: flips on to two more enemies and stuns each', () => {
+  it('Flying Star: flips on to two more enemies, and dodges more with each landing', () => {
     const r = fight(
       [setup('flying_star', 3, 6, ready)],
       [dummy(3, 5), dummy(0, 0), dummy(1, 2), dummy(6, 1)],
     );
     const me = uidOf(r, 'flying_star');
-    const stunned = new Set(
-      eventsOf(r, 'statusApplied')
-        .filter((e) => e.status === 'stun' && e.source === me)
-        .map((e) => e.uid),
-    );
-    expect(stunned.size).toBe(2);
+    const lit = eventsOf(r, 'statusApplied').filter((e) => e.status === 'spotlight' && e.uid === me);
+    const cast = casts(r, 'flying_star')[0]!.tick;
+    expect(lit.filter((e) => e.tick <= cast + 2 * ctx.config.battle.ticksPerSecond)).toHaveLength(2);
   });
 });
 
@@ -284,18 +281,20 @@ describe('the Ringmaster line', () => {
     expect(eventsOf(r, 'shield').some((e) => e.target === j)).toBe(true);
   });
 
-  it('Master of Ceremonies: the enemies around the newcomer are stunned too', () => {
+  it('Master of Ceremonies: every ally in reach attacks the newcomer', () => {
     const r = fight(
-      [setup('master_of_ceremonies', 3, 7, ready), setup('strongman', 3, 4, quiet)],
-      [setup('t_striker', 3, 3, still), setup('t_archer', 6, 0, still)],
+      [
+        setup('master_of_ceremonies', 3, 7, ready),
+        setup('strongman', 3, 4, quiet),
+        setup('t_archer', 3, 6, still),
+      ],
+      [setup('t_striker', 3, 3, still), setup('t_dummy', 6, 0, still)],
     );
-    const striker = uidOf(r, 't_striker', 'enemy');
+    const far = uidOf(r, 't_dummy', 'enemy');
+    const archer = uidOf(r, 't_archer');
     const cast = casts(r, 'master_of_ceremonies')[0]!;
-    expect(
-      eventsOf(r, 'statusApplied').some(
-        (e) => e.uid === striker && e.status === 'stun' && e.tick === cast.tick,
-      ),
-    ).toBe(true);
+    const next = eventsOf(r, 'damage').find((e) => e.source === archer && e.tick > cast.tick + 2)!;
+    expect(next.target).toBe(far);
   });
 });
 

@@ -109,7 +109,7 @@ export default defineCharacter({
       id: 'horde_charge_bloodking',
       name: 'Horde Charge',
       description:
-        'Leaps at the enemy with the most stars for [dmg:{0.1}], [stun:stuns it {0.2}s], [stun:pushes] foes beside him. Orcs run [buff:{1.0.buff.stats.pct.moveSpeed}% faster] for [time:{1.0.buff.durationSec}s]; next hit [stun:pushes].',
+        'Leaps at the enemy with most stars for [dmg:{0.1}] and [stun:duels it for {0.2.durationSec}s], pushing others away. Orcs run [buff:{1.0.buff.stats.pct.moveSpeed}% faster]; next hit [stun:pushes].',
       steps: [
         {
           target: {
@@ -130,10 +130,7 @@ export default defineCharacter({
                 },
               },
             },
-            {
-              type: 'stun',
-              durationSec: 1,
-            },
+            { type: 'duel', durationSec: 3 },
           ],
         },
         {

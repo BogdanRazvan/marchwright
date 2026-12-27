@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'focus_beam_sun_lens',
       name: 'Focus Beam',
       description:
-        'Hits his target and up to {1.target.beyond} cells behind it for [magic:{0.0}]. Each ally with a mirror bounces it on: [magic:{2.0.amount.pct.value}%]. Enemies hit twice are [stun:stunned {2.0.stunSec}s].',
+        'Hits his target and {1.target.beyond} cells behind for [magic:{0.0}]. Mirrored allies bounce it: [magic:{2.0.amount.pct.value}%]. Those hit twice get [burn:{2.0.twice.0.perSec}] for [time:{2.0.twice.0.durationSec}s], passed on dying.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -125,7 +125,15 @@ export default defineCharacter({
               amount: { pct: { of: 'selfAttackDamage', value: 55 } },
               beyond: 4,
               all: true,
-              stunSec: 1,
+              twice: [
+                {
+                  type: 'ailment',
+                  element: 'fire',
+                  dps: { pct: { of: 'selfAttackDamage', value: 25 } },
+                  stacks: 2,
+                  spreads: true,
+                },
+              ],
             },
           ],
         },

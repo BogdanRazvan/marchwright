@@ -62,7 +62,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 5540, // health
+    maxHp: 5900, // health
     armor: 95, // reduces physical damage (basic attacks, bleed)
     magicResist: 70, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'winged_descent_queen',
       name: 'Winged Descent',
       description:
-        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Enemies next to that ally get [frost:{1.1.perSec}] for [time:{1.1.durationSec}s] and are [stun:stunned for {1.0}s].',
+        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Enemies next to it are [stun:thrown back {1.0} cell] and get [frost:{1.1.perSec}] for [time:{1.1.durationSec}s].',
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).
@@ -95,7 +95,7 @@ export default defineCharacter({
         {
           target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },
           effects: [
-            { type: 'stun', durationSec: 1.5 },
+            { type: 'knockback', cells: 1 },
             { type: 'ailment', element: 'frost', dps: { flat: 30 } },
           ],
         },

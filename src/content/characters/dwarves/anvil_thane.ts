@@ -90,13 +90,13 @@ export default defineCharacter({
       name: 'Shrapnel',
       role: 'His shields bite back when they break.',
       description:
-        'When damage breaks a shield he made, it bursts for [dmg:{onShieldBreak.0.effects.0} damage] to enemies next to the unit that wore it and [stun:stuns them for {onShieldBreak.0.effects.1}s].',
+        'When damage breaks a shield he made, it bursts for [dmg:{onShieldBreak.0.effects.0} damage] and [bleed:{onShieldBreak.0.effects.1.perSec}] for [time:{onShieldBreak.0.effects.1.durationSec}s] to enemies next to the unit that wore it.',
       onShieldBreak: [
         {
           target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 240 } },
-            { type: 'stun', durationSec: 0.5 },
+            { type: 'ailment', element: 'bleed', dps: { flat: 12 }, stacks: 2 },
           ],
         },
       ],

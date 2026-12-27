@@ -82,8 +82,19 @@ export default defineCharacter({
       name: 'Grave Robber',
       role: 'Every death near him is another body for the Host.',
       description:
-        'When a friend or foe (not a summoned one) dies within {graveRobber.radius} cells, a skeleton minion rises to fight for him. He can have {graveRobber.maxMinions} alive at once, Dig included.',
+        'Friends or foes (not summoned) that die within {graveRobber.radius} cells rise as his skeletons, {graveRobber.maxMinions} at most. A dead one [shield:blocks the next attack] on the most hurt ally.',
       graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 2 },
+      triggers: [
+        {
+          trigger: 'onSummonDeath',
+          steps: [
+            {
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
+              effects: [{ type: 'block', attacks: 1 }],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: ['ossuary_keeper'],

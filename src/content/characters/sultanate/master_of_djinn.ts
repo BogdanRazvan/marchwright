@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'bind_djinn_master_of_djinn',
       name: 'Bind',
       description:
-        'Binds a djinn to fight for him. With {0.0.max} djinn alive, he cannot bind more and [heal:heals them to full] instead.',
+        'Binds a djinn, or [heal:heals his djinn to full] if {0.0.max} are alive. When one dies, he hides in its lamp for [time:2s]: nothing can hurt him, and he gains [buff:30 mana].',
       steps: [
         {
           target: { kind: 'self' },
@@ -164,6 +164,18 @@ export default defineCharacter({
                   type: 'buff',
                   buff: { id: 'lamp', stats: { pct: { attackDamage: 12, maxHp: 8 } }, stacking: 'stack' },
                 },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onSummonDeath',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [
+                { type: 'untouchable', durationSec: 2 },
+                { type: 'gainMana', amount: { flat: 30 } },
               ],
             },
           ],

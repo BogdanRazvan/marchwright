@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'moon_slam_moon_colossus',
       name: 'Moon Slam',
       description:
-        'Slams the ground. Enemies next to him take [dmg:{0.0}], are [stun:stunned for {0.1}s] and are knocked back {0.2} cell.',
+        'Slams enemies next to him for [dmg:{0.0}] and [stun:knocks them back {0.1} cell]. [time:{1.0.delaySec}s] later the ground shakes again: [dmg:{1.0.steps.0.effects.0.amount.pct.value}%] to enemies within {1.0.steps.0.target.radius} cells.',
       steps: [
         {
           target: {
@@ -123,13 +123,27 @@ export default defineCharacter({
                 },
               },
             },
+            { type: 'knockback', cells: 1 },
+          ],
+        },
+        {
+          target: { kind: 'self' },
+          effects: [
             {
-              type: 'stun',
-              durationSec: 1,
-            },
-            {
-              type: 'knockback',
-              cells: 1,
+              type: 'later',
+              delaySec: 1,
+              steps: [
+                {
+                  target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
+                  effects: [
+                    {
+                      type: 'damage',
+                      damageType: 'physical',
+                      amount: { pct: { of: 'selfAttackDamage', value: 80 } },
+                    },
+                  ],
+                },
+              ],
             },
           ],
         },
@@ -141,7 +155,7 @@ export default defineCharacter({
       name: 'Unnatural Vigor',
       role: 'Shrugs off blows, not spells.',
       description:
-        'Heals [heal:{0.0.0}]/s (double as a wolf), but not for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], hits [buff:{wolf.stats.pct.attackDamage}% harder and faster].',
+        'Heals [heal:{0.0.0}]/s, but not for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% HP: wolf, [heal:heals {wolf.healPct}%], hits [buff:{wolf.stats.pct.attackDamage}% harder and faster], and skills never stop it.',
       wolf: {
         atPct: 50,
         healPct: 15,
@@ -178,6 +192,7 @@ export default defineCharacter({
         },
         {
           trigger: 'onDamaged',
+          form: 'human',
           damageFrom: 'ability',
           steps: [
             {
@@ -198,28 +213,8 @@ export default defineCharacter({
           ],
         },
         {
-          trigger: 'onInterval',
-          intervalSec: 1,
-          selfLacks: 'scorched',
-          form: 'wolf',
-          steps: [
-            {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'selfMaxHp',
-                      value: 1.5,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
+          trigger: 'onTransform',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'endBuff', id: 'scorched' }] }],
         },
       ],
     },

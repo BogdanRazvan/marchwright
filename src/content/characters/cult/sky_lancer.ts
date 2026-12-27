@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'sky_dive_sky_lancer',
       name: 'Sky Dive',
       description:
-        'Dives on the enemy with the most mana for [dmg:{0.1}], drains up to {0.2.amount} of its mana and [stun:stuns it for {0.3}s].',
+        'Dives on the enemy with the most mana for [dmg:{0.1}] and drains up to {0.2.amount}. Each mana drained deals [magic:{0.2.burstEach} magic damage] to enemies next to it.',
       steps: [
         {
           target: {
@@ -126,10 +126,7 @@ export default defineCharacter({
             {
               type: 'drainMana',
               amount: 100,
-            },
-            {
-              type: 'stun',
-              durationSec: 0.75,
+              burstEach: 3,
             },
           ],
         },

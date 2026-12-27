@@ -451,7 +451,7 @@ describe('Steam Knight', () => {
     expect(r.stats.filter((s) => s.setup === 0 && s.team === 'player')).toHaveLength(1);
   });
 
-  it('from two stars the landing stuns; at three he rebuilds the machine, once', () => {
+  it('from two stars the machine blows up under him; at three he rebuilds the machine, once', () => {
     const r = battle(
       [setup('iron_juggernaut', 3, 5), setup('t_dummy', 0, 7)],
       [
@@ -463,7 +463,11 @@ describe('Steam Knight', () => {
     const pilots = eventsOf(r, 'unitSpawned').filter((e) => e.def === 'steam_pilot_iron');
     expect(pilots.length).toBeGreaterThan(0);
     const me = pilots[0]!;
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.tick === me.tick)).toBe(true);
+    const striker = uidOf(r, 't_striker', 'enemy');
+    expect(
+      eventsOf(r, 'damage').some((e) => e.target === striker && e.tick === me.tick && e.cause !== 'attack'),
+    ).toBe(true);
+    expect(eventsOf(r, 'unitMoved').some((e) => e.uid === striker && e.tick === me.tick)).toBe(true);
     const tough = battle(
       [setup('iron_juggernaut', 3, 5, { bonus: { pct: { maxHp: -99 } } }), setup('t_dummy', 0, 7)],
       [setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: 1 }, pct: { maxHp: 900 } } })],
@@ -614,13 +618,19 @@ describe('Master Bombardier', () => {
     expect(hurt.length).toBeGreaterThanOrEqual(thrown.length);
   });
 
-  it('from two stars those who cannot be thrown are stunned instead', () => {
-    const stuns = (id: string) => {
+  it('from two stars some shells do not go off at once: they lie there for 4 seconds, then burst', () => {
+    const duds = (id: string) => {
       const r = battle([setup(id, 3, 7, ready)], [foe(3, 3, false), foe(2, 3, false)]);
-      const at = eventsOf(r, 'strikeLanded')[0]!.tick;
-      return eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === at).length;
+      const cast = eventsOf(r, 'abilityCast')[0]!.tick;
+      const laid = eventsOf(r, 'runePlaced').filter((e) => e.tick === cast);
+      const late = eventsOf(r, 'damage').some(
+        (e) => e.source === uidOf(r, id) && e.tick === cast + 4 * ctx.config.battle.ticksPerSecond,
+      );
+      return [laid.length, late];
     };
-    expect([stuns('master_bombardier'), stuns('siegewright')]).toEqual([0, 2]);
+    expect(duds('master_bombardier')).toEqual([0, false]);
+    expect(duds('siegewright')).toEqual([2, true]);
+    expect(duds('doomcannon')).toEqual([3, true]);
   });
 
   it('Big Bertha: a shell each time the cannon fires; alone, every 6 seconds; two at three stars', () => {

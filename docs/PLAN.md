@@ -6092,3 +6092,25 @@ The sprite tests now collect their findings and assert once, which took them fro
 ## Change: fights play another 15% slower (2026-12-27)
 
 Asked for by the user. Fight playback runs at 0.765 of real time (`PLAYBACK_PACE`, was 0.9) at every speed setting, effects included. The battle itself is unchanged.
+
+## Change: upgrades that only added more of the same (spec 0166 Part 5, 2026-12-27)
+
+Asked for by the user: some upgrades were still "number go up", and too many just added a stun.
+
+- **27 upgrades** play differently now (the table is in the spec). A stricter star test fails on an upgrade that only adds targets, summons, area or a stun.
+- **Engine**: held damage can go back to its dealers (`toDealers`), a double beam hit runs any effects (`twice`), drained mana can burst (`burstEach`), all of a
+  unit's summons can shoot at once (`volleyAlong` with `summons`), and a zone can open where a unit fell (`whereFell`). The two `stunSec` fields they replace are gone.
+- **Fixed**: a raised skeleton's death now reaches whoever raised it (`onSummonDeath`).
+
+| Check | Before | After |
+|---|---|---|
+| Bot wins, 500 runs | 5.0% | 5.2% |
+| Faction bonuses outside their band | 10 | the same 10 |
+| Brynhild over Valkyrie | +99% | +104% |
+| Second Hand over Pendulum Knight | +99% | +112% |
+| Master of Ceremonies over Grand Ringmaster | +99% | +107% |
+| Pendulum Knight, power among its peers | -0.53 | -0.41 |
+| Second Hand, power among its peers | -0.50 | -0.33 |
+| Ossuary Keeper, power among its peers | -0.63 | -0.36 |
+
+Brynhild, Master of Ceremonies, Second Hand, Pendulum Knight, Cunning Woman and Wise Woman also got a little more health or attack damage.

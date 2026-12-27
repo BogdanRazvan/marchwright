@@ -108,7 +108,7 @@ export default defineCharacter({
       name: 'Blood Rage',
       role: 'Trades his guard for speed when wounded.',
       description:
-        'His attacks deal [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health. Once under {0.hpThreshold%} health, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] but loses [dmg:{-0.0.0.buff.stats.pct.armor}% of armor and magic resist].',
+        'Deals [dmg:up to {stats.flat.damageWhenHurt}% more] as he loses health. Once under {0.hpThreshold%}: [buff:{0.0.0.buff.stats.pct.attackSpeed}% attack speed], [dmg:-{-0.0.0.buff.stats.pct.armor}% defences], and the next killing hit [heal:leaves him at 1 health].',
       stats: { flat: { damageWhenHurt: 90 } },
       triggers: [
         {
@@ -127,6 +127,7 @@ export default defineCharacter({
                     stacking: 'ignore',
                   },
                 },
+                { type: 'deathWard' },
               ],
             },
           ],

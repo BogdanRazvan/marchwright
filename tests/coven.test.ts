@@ -200,12 +200,12 @@ describe('the Hearth Witch line', () => {
     expect(cats(r).filter((e) => e.tick === first.tick).length).toBe(2);
   });
 
-  it('the Mother of Cats: a pounce stuns its target for 1s', () => {
+  it('the Mother of Cats: what they pounce on must attack a cat for 2s', () => {
     const r = fight([setup('mother_of_cats', 3, 5, still)], [dummy(3, 1)]);
     const catIds = new Set(cats(r).map((e) => e.uid));
-    const stun = eventsOf(r, 'statusApplied').find((e) => e.status === 'stun' && catIds.has(e.source));
-    expect(stun).toBeDefined();
-    expect(stun!.untilTick! - stun!.tick).toBe(ctx.config.battle.ticksPerSecond);
+    const taunt = eventsOf(r, 'statusApplied').find((e) => e.status === 'taunt' && catIds.has(e.source));
+    expect(taunt).toBeDefined();
+    expect(taunt!.untilTick! - taunt!.tick).toBe(2 * ctx.config.battle.ticksPerSecond);
   });
 });
 

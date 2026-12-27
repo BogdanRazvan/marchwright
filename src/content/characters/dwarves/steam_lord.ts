@@ -93,13 +93,16 @@ export default defineCharacter({
       name: 'Eject',
       role: 'Has to be beaten twice.',
       description:
-        'When his machine is destroyed, he leaps out, [stun:stuns enemies next to him for {eject.steps.0.effects.0}s] and fights on with a wrench, much weaker.',
+        'When his machine is destroyed, it blows up: enemies next to it take [dmg:{eject.steps.0.effects.0} damage] and are thrown back {eject.steps.0.effects.1} cells. He fights on with a wrench, much weaker.',
       eject: {
         unit: 'steam_pilot_lord',
         steps: [
           {
             target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-            effects: [{ type: 'stun', durationSec: 1 }],
+            effects: [
+              { type: 'damage', damageType: 'physical', amount: { flat: 150 } },
+              { type: 'knockback', cells: 2 },
+            ],
           },
         ],
       },

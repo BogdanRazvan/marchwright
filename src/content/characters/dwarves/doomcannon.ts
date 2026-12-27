@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'overload_doom',
       name: 'Overload',
       description:
-        'Shells the biggest crowd: after [time:{0.0.delaySec}s], enemies in a 5×5 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells out. Any that cannot move are [stun:stunned for {0.0.effects.1.stunIfBlocked}s].',
+        'Shells the biggest crowd: after [time:{0.0.delaySec}s], a 5×5 takes [dmg:{0.0.effects.0}] and flies {0.0.effects.1} cells out. {1.0} duds stay [time:{1.0.durationSec}s]; a step on one sets off all: [dmg:{1.0.step.0.amount.pct.value}%] each.',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },
@@ -93,7 +93,32 @@ export default defineCharacter({
                   damageType: 'physical',
                   amount: { pct: { of: 'selfAttackDamage', value: 240 } },
                 },
-                { type: 'knockback', cells: 2, outward: true, stunIfBlocked: 1.5 },
+                { type: 'knockback', cells: 2, outward: true },
+              ],
+            },
+          ],
+        },
+        {
+          target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },
+          effects: [
+            {
+              type: 'rune',
+              count: 3,
+              durationSec: 4,
+              chain: true,
+              step: [
+                {
+                  type: 'damage',
+                  damageType: 'physical',
+                  amount: { pct: { of: 'selfAttackDamage', value: 90 } },
+                },
+              ],
+              burst: [
+                {
+                  type: 'damage',
+                  damageType: 'physical',
+                  amount: { pct: { of: 'selfAttackDamage', value: 90 } },
+                },
               ],
             },
           ],

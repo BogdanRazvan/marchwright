@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'pilum_volley_lancer_primus',
       name: 'Pilum Volley',
       description:
-        'Throws a pilum in a line for [dmg:{0.0}] and a [stun:{0.2}s stun], then one at the enemy nearest the target for [dmg:{1.0.amount.pct.value}%]. All hit lose [weak:{-0.1.buff.stats.flat.armor} armor] for [time:{0.1.buff.durationSec}s].',
+        'A pilum in a line deals [dmg:{0.1}] and takes [shield:shields] for him ([time:{0.0}s]); one at the enemy nearest the target, [dmg:{1.0.amount.pct.value}%]. All lose [weak:{-0.2.buff.stats.flat.armor} armor] for [time:{0.2.buff.durationSec}s].',
       steps: [
         {
           target: {
@@ -108,15 +108,11 @@ export default defineCharacter({
             team: 'enemies',
           },
           effects: [
+            { type: 'takeShield', durationSec: 4 },
             {
               type: 'damage',
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 160 } },
             },
             {
               type: 'buff',
@@ -130,10 +126,6 @@ export default defineCharacter({
                 },
                 stacking: 'refresh',
               },
-            },
-            {
-              type: 'stun',
-              durationSec: 0.75,
             },
           ],
         },

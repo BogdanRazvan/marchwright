@@ -98,7 +98,7 @@ describe('Winged Descent', () => {
     expect(eventsOf(r, 'statusApplied').some((e) => e.source === maiden && e.status === 'stun')).toBe(false);
   });
 
-  it('leaps beside the most hurt ally, shields it and stuns the enemies next to it', () => {
+  it('leaps beside the most hurt ally, shields it and throws back the enemies next to it', () => {
     const r = battle(
       [setup('valkyrie', 0, 7, mana), setup('t_dummy', 4, 4)],
       [setup('t_striker', 4, 3, tough), setup('t_striker', 5, 3, tough)],
@@ -112,8 +112,11 @@ describe('Winged Descent', () => {
       eventsOf(r, 'unitMoved').some((e) => e.uid === valk && e.leap === true && e.tick === cast.tick),
     ).toBe(true);
     expect(eventsOf(r, 'shield').some((e) => e.target === ally && e.tick === cast.tick)).toBe(true);
-    const stunned = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === cast.tick);
-    expect(stunned.length).toBeGreaterThan(0);
+    const foes = eventsOf(r, 'unitSpawned')
+      .filter((e) => e.team === 'enemy')
+      .map((e) => e.uid);
+    const thrown = eventsOf(r, 'unitMoved').filter((e) => foes.includes(e.uid) && e.tick === cast.tick);
+    expect(thrown.length).toBeGreaterThan(0);
   });
 
   it('with no ally hurt the shield is hers, and she does not leap', () => {

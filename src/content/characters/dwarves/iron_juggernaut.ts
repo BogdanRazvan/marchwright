@@ -100,13 +100,16 @@ export default defineCharacter({
       name: 'Eject',
       role: 'Has to be beaten twice.',
       description:
-        'When his machine is destroyed, he leaps out, [stun:stuns enemies next to him for {eject.steps.0.effects.0}s] and fights on. If he lives [time:{eject.rebuild.sec}s], he rebuilds it once at [heal:{eject.rebuild.hpPct}% health].',
+        'When his machine is destroyed, it blows up: [dmg:{eject.steps.0.effects.0} damage] and a {eject.steps.0.effects.1} cell throw to enemies next to it. If he lives [time:{eject.rebuild.sec}s], he rebuilds it once at [heal:{eject.rebuild.hpPct}% health].',
       eject: {
         unit: 'steam_pilot_iron',
         steps: [
           {
             target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-            effects: [{ type: 'stun', durationSec: 1 }],
+            effects: [
+              { type: 'damage', damageType: 'physical', amount: { flat: 320 } },
+              { type: 'knockback', cells: 2 },
+            ],
           },
         ],
         rebuild: { sec: 6, hpPct: 30 },

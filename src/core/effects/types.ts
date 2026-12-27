@@ -254,6 +254,8 @@ export type Effect =
       readonly everySec: number;
       readonly effects: readonly Effect[];
       readonly follows?: true;
+      /** On the cell where the event target fell (the Plague Lord). */
+      readonly whereFell?: true;
       /** `diagonals` (the Cardinal of Squares): the two diagonals through the cell, the whole board long. */
       readonly shape?: 'diagonals';
       /** Each enemy takes `effects` once: when it lands, or when it first stands in it (The Sandman's cloud). */
@@ -275,14 +277,14 @@ export type Effect =
   /**
    * Time held back (spec 0166, the Clock Knight): for `durationSec` what the target takes waits, and hurts nothing.
    * Then `selfPct`% of it lands on the target at once, and `aroundPct`% is split among the enemies next to it, as
-   * pure damage. `stunSec`: whoever dealt it is stunned then. `allies`: what the allies next to it take waits too.
+   * pure damage. `toDealers`: split among whoever dealt it instead, however far. `allies`: what the allies next to it take waits too.
    */
   | {
       readonly type: 'hold';
       readonly durationSec: Scalar;
       readonly selfPct: number;
       readonly aroundPct?: number;
-      readonly stunSec?: Scalar;
+      readonly toDealers?: true;
       readonly allies?: true;
     }
   /** The target gets back the health it had `sec` seconds ago, if that was more (spec 0166, the Abbot of Hours). */
@@ -459,7 +461,8 @@ export type Effect =
   /** The owner's bone pile is ready again (spec 0166, the Ghoul). */
   | { readonly type: 'mend' }
   /** Every skeleton its Grave Mark raised shoots its own target at once (spec 0166, the Wraith Archer). */
-  | { readonly type: 'volleyAlong' }
+  /** `summons`: every unit the owner summoned does instead (the Grand Artificer's turrets). */
+  | { readonly type: 'volleyAlong'; readonly summons?: true }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */
@@ -593,14 +596,14 @@ export type Effect =
   | { readonly type: 'scatter'; readonly buff: BuffSpec; readonly amount: Amount }
   /**
    * The owner's beam bounces off its nearest ally holding a mirror (`all`: off each of them) to the enemy nearest that
-   * ally (spec 0166, the Lens Grinder). `stunSec`: enemies hit twice by one cast, its line `beyond` included.
+   * ally (spec 0166, the Lens Grinder). `twice`: on enemies hit twice by one cast, its line `beyond` included.
    */
   | {
       readonly type: 'bounce';
       readonly amount: Amount;
       readonly all?: true;
       readonly beyond: number;
-      readonly stunSec?: Scalar;
+      readonly twice?: readonly Effect[];
     }
   /** The target and a random other ally are linked: `pct`% of each heal on one heals the other too (spec 0166). */
   /** `mirrors`: a mirror given to either while the link holds goes to both. */
@@ -657,6 +660,8 @@ export type Effect =
       readonly gives?: 'faction' | 'next';
       /** With `feed`: the egg or dragon also gets a shield of this much for each mana (spec 0166, the Gold Warden). */
       readonly shieldEach?: Scalar;
+      /** The mana lost bursts: this much magic damage for each, to every enemy next to the target (the Sky Lancer). */
+      readonly burstEach?: Scalar;
       /** How long that shield lasts; 5 when left out. */
       readonly shieldSec?: Scalar;
     }

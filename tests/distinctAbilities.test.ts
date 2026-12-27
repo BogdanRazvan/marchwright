@@ -83,11 +83,45 @@ describe('distinct abilities', () => {
         expect(units[id]!.passive?.piece?.kind, `${u.id} > ${id}`).toBe(u.passive?.piece?.kind);
   });
 
-  it('each star changes how the unit plays', () => {
+  /**
+   * What is left once more of the same is taken out: how many, how far and how long, a step done twice, and a plain
+   * stun. An upgrade that adds only these plays like the star before (spec 0166 Part 5).
+   */
+  const MORE = new Set([
+    'max',
+    'maxMinions',
+    'maxRisen',
+    'stacks',
+    'count',
+    'radius',
+    'stunSec',
+    'stunIfBlocked',
+  ]);
+  function kind(v: unknown): unknown {
+    if (Array.isArray(v)) {
+      const left = v.filter((x: { type?: string } | null) => x?.type !== 'stun').map(kind);
+      const seen = new Set<string>();
+      return left.filter((x) => {
+        const s = JSON.stringify(x);
+        return s !== '{}' && !seen.has(s) && seen.add(s);
+      });
+    }
+    if (v && typeof v === 'object')
+      return Object.fromEntries(
+        Object.entries(v)
+          .filter(([k]) => !MORE.has(k))
+          .map(([k, x]) => [k, kind(x)]),
+      );
+    return v;
+  }
+  const plays = (u: UnitDef) =>
+    JSON.stringify([skill(u), passive(u)].map((s) => (s ? kind(JSON.parse(s)) : null)));
+
+  it('each star changes how the unit plays, not only how much, how many or how long it stuns', () => {
     const same = player.flatMap((u) =>
       (u.evolvesInto ?? [])
         .map((id) => units[id]!)
-        .filter((next) => skill(next) === skill(u) && passive(next) === passive(u))
+        .filter((next) => plays(next) === plays(u))
         .map((next) => `${u.id} > ${next.id}`),
     );
     expect(same).toEqual([]);

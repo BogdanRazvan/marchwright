@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1150,
+    maxHp: 1230,
     armor: 40,
     magicResist: 32,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 83,
+    attackDamage: 92,
     attackSpeed: 0.72,
     range: 1,
     maxMana: 80,
@@ -102,11 +102,11 @@ export default defineCharacter({
       id: 'pendulum_pendulum_knight',
       name: 'Pendulum',
       description:
-        'Holds back damage for [time:{0.0.durationSec}s]; enemies next to him must attack him. Then half lands on him, half on enemies by him. Whoever dealt it is [stun:stunned {0.0.stunSec}s].',
+        'Holds back the damage he takes for [time:{0.0.durationSec}s]; enemies next to him [stun:must attack him]. Then {0.0.selfPct}% lands on him and {0.0.aroundPct}% on [dmg:whoever dealt it], however far.',
       steps: [
         {
           target: { kind: 'self' },
-          effects: [{ type: 'hold', durationSec: 2.5, selfPct: 50, aroundPct: 50, stunSec: 1 }],
+          effects: [{ type: 'hold', durationSec: 2.5, selfPct: 50, aroundPct: 100, toDealers: true }],
         },
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },

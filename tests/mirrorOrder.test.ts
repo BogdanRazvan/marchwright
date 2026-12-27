@@ -300,7 +300,7 @@ describe('what each star adds (spec 0166)', () => {
     expect(run('lantern_lens', pair(6))).toEqual([2, 0]);
   });
 
-  it('Sun Lens: an enemy hit by two beams of one cast is stunned', () => {
+  it('Sun Lens: an enemy hit by two beams of one cast catches fire', () => {
     const run = (id: string) => {
       const r = fight(
         [
@@ -309,7 +309,10 @@ describe('what each star adds (spec 0166)', () => {
         ],
         [setup('t_dummy', 3, 3, tough)],
       );
-      return statuses(r, enemies(r)[0]!, 'stun').length > 0;
+      const cast = eventsOf(r, 'abilityCast')
+        .filter((e) => e.uid === uidOf(r, id))
+        .map((e) => e.tick);
+      return statuses(r, enemies(r)[0]!, 'fire').some((s) => cast.includes(s.tick));
     };
     expect(run('sun_lens')).toBe(true);
     expect(run('lantern_lens')).toBe(false);

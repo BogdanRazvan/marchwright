@@ -62,7 +62,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 899, // health
+    maxHp: 980, // health
     armor: 14, // reduces physical damage (basic attacks, bleed)
     magicResist: 28, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'wither_cunning_woman',
       name: 'Wither',
       description:
-        'The most hexed enemy in reach and one next to it take [magic:{0.0}] and attack [weak:{-0.1.buff.stats.pct.attackDamage}% weaker] for [time:{0.1.buff.durationSec}s]. Then every hexed enemy takes [magic:{2.0.amount.pct.value}%].',
+        'The most hexed enemy and one by it take [magic:{0.0}] and hit [weak:{-0.1.buff.stats.pct.attackDamage}% weaker] for [time:{0.1.buff.durationSec}s]; at death this moves to the nearest enemy. All hexed take [magic:{2.0.amount.pct.value}%].',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -91,6 +91,7 @@ export default defineCharacter({
                 durationSec: 3,
                 stats: { pct: { attackDamage: -25 } },
                 stacking: 'refresh',
+                passes: true,
               },
             },
           ],
@@ -113,6 +114,7 @@ export default defineCharacter({
                 durationSec: 3,
                 stats: { pct: { attackDamage: -25 } },
                 stacking: 'refresh',
+                passes: true,
               },
             },
           ],

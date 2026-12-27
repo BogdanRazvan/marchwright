@@ -97,11 +97,36 @@ export default defineCharacter({
       name: 'Tunnel',
       role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
-        'When combat begins, he digs to the farthest enemy, [stun:stuns] it and one next to it for his dig time plus [stun:{0.0.0.steps.0.effects.0}s], and deals [magic:{0.0.0.steps.1.effects.0} damage] around him.',
+        'At the start and after a kill (every [time:{1.cooldownSec}s] at most), digs to the farthest enemy: [magic:{0.0.0.steps.1.effects.0}] around him; it and one more are [stun:stunned] for the dig plus [stun:{0.0.0.steps.0.effects.0}s].',
       triggers: [
         {
           trigger: 'onBattleStart',
           oncePerBattle: true,
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [
+                {
+                  type: 'tunnel',
+                  cellsPerSec: 3,
+                  steps: [
+                    {
+                      target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies', max: 2 },
+                      effects: [{ type: 'stun', durationSec: 0.5, plusUnderground: true }],
+                    },
+                    {
+                      target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+                      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 200 } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onKill',
+          cooldownSec: 5,
           steps: [
             {
               target: { kind: 'self' },

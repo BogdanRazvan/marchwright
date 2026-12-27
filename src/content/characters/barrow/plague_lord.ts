@@ -111,7 +111,7 @@ export default defineCharacter({
       name: 'Corpse Burst',
       role: 'Every corpse he poisons poisons the next.',
       description:
-        'His attacks add [poison:{0.0.0.perSec}] ({0.0.0.stacks} stacks, up to {0.0.0.cap}) for [time:{0.0.0.durationSec}s]. An enemy he poisoned passes its stacks to enemies next to it when it casts or dies.',
+        'His attacks add [poison:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s], up to {0.0.0.cap} stacks. A cast or death passes it on, and the dead leave a [time:{1.0.0}s] cloud: [poison:{1.0.0.effects.0.perSec}].',
       triggers: [
         {
           trigger: 'onAttackHit',
@@ -122,6 +122,25 @@ export default defineCharacter({
               },
               effects: [
                 { type: 'ailment', element: 'poison', dps: { flat: 32 }, stacks: 2, burst: 1, coughs: true },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onEnemyDeath',
+          targetHas: 'poison',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [
+                {
+                  type: 'zone',
+                  whereFell: true,
+                  radius: 1,
+                  pulses: 3,
+                  everySec: 1,
+                  effects: [{ type: 'ailment', element: 'poison', dps: { flat: 32 } }],
+                },
               ],
             },
           ],

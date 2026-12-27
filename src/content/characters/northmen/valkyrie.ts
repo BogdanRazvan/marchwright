@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'winged_descent',
       name: 'Winged Descent',
       description:
-        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Enemies next to that ally are [stun:stunned for {1.0}s].',
+        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Her wings [stun:throw enemies next to that ally back {1.0} cell].',
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).
@@ -94,7 +94,7 @@ export default defineCharacter({
         },
         {
           target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },
-          effects: [{ type: 'stun', durationSec: 1 }],
+          effects: [{ type: 'knockback', cells: 1 }],
         },
       ],
     },

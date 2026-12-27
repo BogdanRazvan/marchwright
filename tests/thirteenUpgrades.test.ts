@@ -94,15 +94,16 @@ describe('the 13 upgrades', () => {
     expect(run('thunderer')).toBeLessThan(3);
   });
 
-  it('Sandstorm Lord: the falling wall stuns enemies by it, not those farther off', () => {
+  it('Sandstorm Lord: the falling wall sweeps back enemies by it, not those farther off', () => {
     const r = battle(
       [at('sandstorm_lord', 3, 6, ready)],
-      [at('t_dummy', 3, 4, still), at('t_dummy', 3, 1, still)],
+      [at('t_dummy', 3, 4, { moveSpeed: -1.45 }), at('t_dummy', 3, 1, { moveSpeed: -1.45 })],
     );
     const [near, far] = all(r, 't_dummy', 'enemy');
     const fell = eventsOf(r, 'wallFell')[0]!.tick;
-    expect(on(r, 'stun', near).some((e) => e.tick === fell)).toBe(true);
-    expect(on(r, 'stun', far)).toEqual([]);
+    const swept = (uid?: number) => eventsOf(r, 'unitMoved').some((e) => e.uid === uid && e.tick === fell);
+    expect(swept(near)).toBe(true);
+    expect(swept(far)).toBe(false);
   });
 
   it('Vizier of Night: whoever kills the turned enemy is turned too, for 4 seconds', () => {
@@ -213,19 +214,23 @@ describe('the 13 upgrades', () => {
     const run = (id: string) => {
       const r = battle(
         [at(id, 6, 4, mute), at('acolyte', 0, 4, { ...still, startingMana: 1000, manaRegen: 200 })],
-        [at('t_striker', 2, 7, { ...still, maxHp: 90000 })],
+        // One he calls away from the egg; the other is still there when it hatches.
+        [
+          at('t_striker', 2, 7, { ...still, maxHp: 90000 }),
+          at('t_striker', 4, 7, { ...still, maxHp: 90000 }),
+        ],
       );
       const dragon = uidOf(r, 'dragon_whelp');
       const hatched = eventsOf(r, 'unitSpawned').find((e) => e.uid === dragon)!.tick;
       const me = uidOf(r, id);
-      const foe = uidOf(r, 't_striker', 'enemy');
+      const foes = all(r, 't_striker', 'enemy');
       const hits = eventsOf(r, 'damage').filter(
-        (e) => e.target === dragon && e.source === foe && e.tick > hatched,
+        (e) => e.target === dragon && foes.includes(e.source!) && e.tick > hatched,
       );
       expect(hits.length).toBeGreaterThan(0);
       const leapt = (tick: number) =>
         eventsOf(r, 'damage').some(
-          (e) => e.tick === tick && e.source === me && e.target === foe && e.cause !== 'attack',
+          (e) => e.tick === tick && e.source === me && foes.includes(e.target) && e.cause !== 'attack',
         );
       return hits.some((h) => leapt(h.tick));
     };
