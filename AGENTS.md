@@ -22,7 +22,7 @@ npm install
 npm run dev                      # http://localhost:5173
 npm run check                    # typecheck + lint + all tests: the gate
 npm test                         # Vitest only
-npm run sim -- --runs 500        # bot runs: it wins almost none since the game got harder, compare floors reached
+npm run sim -- --runs 500        # runs by the player bot (`playerBot.ts`, the user's own rules); `--bot plain` for the old one
 npm run evolutions               # the two evolution paths of each line, mirror matches
 npm run factions                 # each faction tier as team power, against its budget band
 npm run stars                    # each evolution's step over its base, and same star spread
@@ -33,7 +33,7 @@ npm run items -- --seeds 4 --matches 5000  # each item by holder role: within ±
 npm run battle -- --seed 3       # one headless battle
 npm run gauntlet                 # difficulty: the user's own warbands against each act's enemies (docs/playtest/warbands.json)
 npm run bosses                   # act bosses per skill, for the bot's warbands: to compare bosses of one act, not to set how hard they are
-npm run warlords                 # bot runs won led by nobody and by each warlord (too few wins to judge by on today's difficulty)
+npm run warlords                 # player bot runs won led by nobody and by each warlord
 npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
 ```
 

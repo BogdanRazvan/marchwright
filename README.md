@@ -29,7 +29,7 @@ npm run dev          # http://localhost:5173
 | `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                                  |
 | `npm run format`                        | Prettier                                                                                  |
 | `npm run check`                         | typecheck + lint + tests                                                                  |
-| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--trial N`, `--warlord id`, `--json out.json`) |
+| `npm run sim -- --runs 500`             | Headless balance report from the player bot (`--seed N`, `--trial N`, `--warlord id`, `--bot plain`, `--json out.json`) |
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                                  |
 | `npm run gauntlet`                      | Difficulty: real players' warbands against each act's enemies and bosses (`--fights N`, `--stats 1.2`) |
 | `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act                     |
@@ -249,12 +249,13 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 
 ## Balance
 
-`npm run sim -- --runs 500` plays full runs with a deliberately naive bot. It takes duplicates, then
-the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
-treasure, inns, battles and smithies, then event and pit nodes (rest when hurt), over elites. The report shows win
-rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. This bot
-clears act 1 in about one run in ten and wins almost none, so judge difficulty with `npm run gauntlet` (see
-`docs/PLAN.md` for the latest numbers).
+`npm run sim -- --runs 500` plays full runs with the player bot (`src/tools/playerBot.ts`), which follows the
+user's own way of playing: board slots first, then copies and synergies, the recruit row locked for what it can't pay
+for yet, ranged units placed with an enemy in reach, items only with more than 15 gold and given to the
+class they suit, and the road that pays most. The report shows win rate, where runs ended, health lost per
+floor, and pick and win rates per unit and item. It clears act 1 in just under half its runs and wins about 8%, still
+well below the user, so judge difficulty with `npm run gauntlet` (see `docs/PLAN.md` for the latest numbers).
+`--bot plain` plays the old naive bot, which reports before 2026-12-27 used; `bosses` and `roster` still do.
 
 ## 3D battlefield (prototype)
 

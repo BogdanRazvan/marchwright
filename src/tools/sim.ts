@@ -1,11 +1,16 @@
 /**
- * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--trial 3] [--warlord widow] [--json report.json]
- * Plays full act-1 runs with the naive bot and prints win rate, floor reached, health lost per
- * floor, and per-unit / per-item pick and win rates.
+ * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--trial 3] [--warlord widow] [--bot plain]
+ *   [--workers 10] [--json report.json]
+ * Plays full runs with the player bot (`playerBot.ts`; `--bot plain` for the old one, as in reports before
+ * 2026-12-27) and prints win rate, floor reached, health lost per floor, and per-unit / per-item pick and win
+ * rates. Each run is played in a worker process, on half the cores.
  */
-import { earned, newRun } from '../core';
+import { fork } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { earned, newRun, type RunState } from '../core';
 import { createGameCtx } from '../content';
-import { playRun } from './bot';
+import { botNamed, playRun, type BotLog } from './bots';
 
 const args = process.argv.slice(2);
 const arg = (name: string, fallback: number): number => {
@@ -18,6 +23,9 @@ const seed0 = arg('seed', 1);
 const trial = arg('trial', 0);
 const ledIdx = args.indexOf('--warlord');
 const warlord = ledIdx >= 0 ? args[ledIdx + 1] : undefined;
+const botIdx = args.indexOf('--bot');
+const bot = botIdx >= 0 ? (args[botIdx + 1] ?? '') : 'player';
+const step = botNamed(bot);
 const jsonIdx = args.indexOf('--json');
 const jsonPath = jsonIdx >= 0 ? args[jsonIdx + 1] : undefined;
 
@@ -49,16 +57,60 @@ let threeStarWins = 0;
 const achieved = new Map<string, number>();
 const t0 = performance.now();
 
-for (let r = 0; r < runs; r++) {
-  const got = new Set<string>();
-  const { final, log } = playRun(
-    ctx,
-    newRun(ctx, seed0 + r, 0, trial, warlord),
-    undefined,
-    (before, after) => {
-      for (const id of earned(ctx, before, after, {})) got.add(id);
-    },
-  );
+interface Played {
+  readonly seed: number;
+  readonly final: RunState;
+  readonly log: BotLog;
+  readonly got: readonly string[];
+}
+if (process.send) {
+  process.on('message', (seed: number) => {
+    const got = new Set<string>();
+    const { final, log } = playRun(
+      ctx,
+      newRun(ctx, seed, 0, trial, warlord),
+      undefined,
+      (before, after) => {
+        for (const id of earned(ctx, before, after, {})) got.add(id);
+      },
+      step,
+    );
+    process.send?.({ seed, final, log, got: [...got] } satisfies Played);
+  });
+  // Nothing below is the worker's: it plays what it is sent until it is disconnected.
+  await new Promise(() => undefined);
+}
+
+const played: Played[] = [];
+let nextSeed = seed0;
+await Promise.all(
+  Array.from(
+    { length: Math.min(runs, arg('workers', Math.max(1, Math.floor(availableParallelism() / 2)))) },
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const w = fork(fileURLToPath(import.meta.url), args, { execArgv: ['--import', 'tsx'] });
+        const give = (): void => {
+          if (nextSeed < seed0 + runs) w.send(nextSeed++);
+          else {
+            w.removeAllListeners();
+            w.kill();
+            resolve();
+          }
+        };
+        w.on('error', reject);
+        w.on('exit', (code) => reject(new Error(`a worker stopped (${code})`)));
+        w.on('message', (d: Played) => {
+          played.push(d);
+          give();
+        });
+        give();
+      }),
+  ),
+);
+// In seed order, whichever worker was faster: the same options give the same report.
+played.sort((a, b) => a.seed - b.seed);
+
+for (const { final, log, got } of played) {
   for (const id of got) achieved.set(id, (achieved.get(id) ?? 0) + 1);
   const won = final.phase.kind === 'ended' && final.phase.outcome === 'victory';
   if (won) wins++;
@@ -70,6 +122,7 @@ for (let r = 0; r < runs; r++) {
   minigames += log.minigames ?? 0;
   (log.siegeFights ?? []).forEach((e, w) => {
     const t = (siegeFights[w] ??= { tries: 0, wins: 0 });
+    // A fight never reached is a hole in the list, and null once it came from a worker.
     t.tries += e?.tries ?? 0;
     t.wins += e?.wins ?? 0;
   });
@@ -108,7 +161,7 @@ const rpad = (s: string, n: number): string => s.padStart(n);
 const ms = performance.now() - t0;
 
 console.log(
-  `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1}${trial ? `, trial ${trial}` : ''}${warlord ? `, led by ${warlord}` : ''} (${(ms / 1000).toFixed(1)}s)\n`,
+  `\nMarchwright balance report: ${runs} ${bot} bot runs, seeds ${seed0}..${seed0 + runs - 1}${trial ? `, trial ${trial}` : ''}${warlord ? `, led by ${warlord}` : ''} (${(ms / 1000).toFixed(1)}s)\n`,
 );
 console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})`);
 acts.forEach((act, i) => {

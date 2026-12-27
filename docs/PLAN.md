@@ -6241,3 +6241,27 @@ Asked for by the user: fix anything the balance reports flag. Measured after the
 - **Witches read high** (Rook Witch, Cunning Woman, Raven Mother, Wise Woman, Fen Mother) while Coven teams lose; see the note on reading witches above. Do not nerf them on that score.
 - **Not fixed**: lopsided match-ups. They come from how two factions meet (Frostborn over Moonbound, Bramble over Empire, Empire over Mirror), not from their strength.
 - The match model and the bank of even matches were rebuilt: 187 proven matches.
+
+## Change: a bot that plays like the user (2026-12-27)
+
+Asked for by the user, with their own eight rules. `src/tools/playerBot.ts` plays through the same actions as the screen and uses only what a player sees.
+
+- **Slots**: buys a board slot whenever it can pay, except on floor 1, and one at each inn.
+- **Units**: each offer is judged by what it adds to the best board it could field: strength, bonuses switched on, and progress towards an evolution. It sells what it misses least (selling pays the full price back), locks the row for a
+  unit it wants and can't pay for, and spends the rest on rerolls.
+- **Hard to find**: a 2★ common or rare whose next star would take over 25 recruit rows counts for less, so unique and legendary units take its place.
+- **Placement**: ranged units stand as far back as still leaves an enemy in reach at the start (about 99% of them do), Vanguards in the middle of the front row.
+- **Items**: bought only with more than 15 gold. Mana goes to Mystics, defence to Vanguards, damage to Marksmen and Blades. It eats at an inn only at 30 health or less with 20 gold or more.
+- **Road**: the path worth most in gold, items and recruit rows; elites and sieges only when its warband measures up.
+- `sim` and `warlords` now play it, in several processes; `--bot plain` brings the old bot back. `bosses`, `roster` and `swing` still use the old one.
+
+| 500 runs, seeds 5001 to 5500 | Old bot | Player bot |
+|---|---|---|
+| Clears act 1, act 2, wins | 10.2, 0.6, 0.0% | 46.2, 14.6, 8.0% |
+| Floor reached on average | 14.5 | 21.9 |
+| 3★ units on the last board | 0.01 | 1.15 |
+
+- **What helped most**: valuing units by measured strength instead of price. A unique 1★ costs three commons and fights like one and a half, so buying singles for a bonus lost to building 2★ copies. Saving gold for the next slot instead of
+  rerolling did not help, and it buys as many slots without.
+- **Where it dies**: 32% of runs at the act 1 boss, 13% at each of the other two. In a 300 run sample it won only 5 to 25% of its battles on floors 9 to 13, and 72% or more on most floors of act 3: the second half of act 1 is its hardest stretch.
+- **Warlords** (100 runs each, ±3): Drillmaster 18%, Quartermaster and Champion 14%, nobody, Widow and Surgeon 11%, Relic Bearer and Herald 7%, Moneylender 2%. The bot never saves gold for the Moneylender's interest, so that one is not fair to him.

@@ -1,9 +1,10 @@
 /**
- * Warlord balance (spec 0163): npm run warlords [-- --runs 1000] [--seed 1] [--trial 0] [--workers 12]
+ * Warlord balance (spec 0163): npm run warlords [-- --runs 1000] [--seed 1] [--trial 0] [--workers 12] [--bot plain]
  * Plays the same bot runs led by nobody and by each warlord, and prints how many are won and clear each act. The
  * win rates should stay close together: which warlord you pick changes how you play, not how often you win.
  *
  *   --ease 15             enemies this many % weaker: the bot then wins as often as a better player would
+ *   --bot plain           the old bot, as in reports before 2026-12-27; the player bot otherwise
  *   --only widow,herald   these alone (`nobody` is a run without one)
  *   --try drafts.json     drafts instead: [{ "warlord": "champion", "name": "20%", "patch": {…}, "traits": {…} }],
  *                         each laid over the warlord's own entry, `patch` and `traits` replaced whole
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { newRun, type GameCtx } from '../core';
 import type { WarlordDef } from '../core/config/types';
 import { createGameCtx } from '../content';
-import { playRun } from './bot';
+import { botNamed, playRun } from './bots';
 
 const args = process.argv.slice(2);
 const text = (name: string): string | undefined => {
@@ -31,6 +32,7 @@ const seed0 = num('seed', 1);
 const trial = num('trial', 0);
 const ease = num('ease', 0);
 const only = text('only')?.split(',');
+const step = botNamed(text('bot') ?? 'player');
 const draftPath = text('try');
 const BATCH = 5;
 
@@ -90,7 +92,7 @@ if (process.send) {
     const o = options[option];
     if (!o) throw new Error(`no option ${option}`);
     const cleared = seeds.map((seed) => {
-      const { final } = playRun(o.ctx, newRun(o.ctx, seed, 0, trial, o.warlord));
+      const { final } = playRun(o.ctx, newRun(o.ctx, seed, 0, trial, o.warlord), undefined, undefined, step);
       return final.phase.kind === 'ended' && final.phase.outcome === 'victory' ? acts : final.act;
     });
     process.send?.({ option, cleared } satisfies Done);
