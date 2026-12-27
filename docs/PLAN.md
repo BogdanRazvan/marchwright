@@ -6376,3 +6376,7 @@ Win rate of random teams with the unit, 1, 2 and 3 stars (400 fights before, 700
 
 - **The Hourglass bonus is slightly over its band, as before**: 4 and 6 members give 5.6 and 5.9% a unit, were 6.0 and 5.6% (60 seeds; target 3 to 5.5%).
 - **Left alone**: lines that heal only themselves, small shared heals (Paladin, Ravager, Errata, the Lord of the Hunt), lines that repair what they summoned, the Orc and Moonbound bonuses, and items.
+
+## Change: faction and class marks painted on the board (2026-12-27)
+
+Picked by the user out of 12 designs (spec 0171, on trial). The white pill with two icons under each unit is gone; the same marks lie flat on the square in front of the unit, and turn to face the viewer when the board is turned.

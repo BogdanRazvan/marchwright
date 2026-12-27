@@ -74,6 +74,7 @@ import {
 } from './types';
 import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
+import { createFloorMarks, disposeFloorMarks, FLOOR_MARKS, floorMarksTurn } from './floorMarks';
 import { createHexRing, HEX_COLOR, type HexRing } from './hexRing';
 
 /** Shield wall pips (spec 0116): one mark per neighbour the wall can count, in Legion gold. */
@@ -377,6 +378,8 @@ interface Unit {
   readonly shot: Shot | null;
   readonly model: UnitModel;
   readonly group: Group;
+  /** Its faction and class painted on the board in front of it (spec 0171), on a lineup board. */
+  floorMarks?: Group;
   /** Star aura (in the effects scene), null at 1 star. */
   readonly aura: Aura | null;
   base: AnimationAction | null;
@@ -839,6 +842,8 @@ export class BattleView3D {
   private benchEnd: HTMLElement | null = null;
   private readonly benchEndAt = new Vector3();
   private readonly marks = new Map<number, Mesh>();
+  /** Quarter turns that keep the painted faction and class marks facing the camera (spec 0171). */
+  private marksTurn = 0;
   /** Runes carved on the ground (spec 0040), by rune id. */
   private readonly runeMarks = new Map<number, Mesh>();
   /** Ground marks of strikes in the air (spec 0045), by strike id. */
@@ -1301,6 +1306,8 @@ export class BattleView3D {
       if (!s) continue;
       // No health or mana bars outside battle.
       s.el.style.display = 'none';
+      s.floorMarks = createFloorMarks(def.faction, def.class);
+      this.fxScene.add(s.floorMarks);
       // The opening lineup drops in staggered; later placements land at once.
       if (this.lineupShown) s.spawnAt = this.fxSec;
     }
@@ -1679,6 +1686,15 @@ export class BattleView3D {
       el.style.width = `${Math.max(36, h * 0.62)}px`;
       // Nearer units sit on top, as they do in the scene.
       el.style.zIndex = String(Math.round(feet.y));
+    }
+    this.marksTurn = floorMarksTurn(this.camOrbit.azimuthDeg, this.marksTurn);
+    for (const u of this.units.values()) {
+      if (!u.floorMarks) continue;
+      u.floorMarks.visible = u.group.visible;
+      u.floorMarks.position.copy(u.group.position);
+      u.floorMarks.rotation.y = (this.marksTurn * Math.PI) / 2;
+      const onBench = Math.abs(u.group.position.z - BENCH_Z) <= 0.5;
+      u.floorMarks.scale.setScalar(onBench ? FLOOR_MARKS.benchScale : 1);
     }
     this.layoutRail();
     this.layoutBenchEnd();
@@ -3951,6 +3967,7 @@ export class BattleView3D {
     u.model.mixer.stopAllAction();
     u.aura?.dispose();
     u.stunStars?.dispose();
+    if (u.floorMarks) disposeFloorMarks(u.floorMarks);
     this.scene.remove(u.group);
     u.group.traverse((o) => {
       if (o instanceof Mesh && o.parent === u.group) {
