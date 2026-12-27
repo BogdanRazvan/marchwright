@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'dragon_priest',
   name: 'Dragon Priest',
   faction: 'cult',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 12,

@@ -6,7 +6,7 @@ export default defineCharacter({
   id: 'voice_of_the_moon',
   name: 'Voice of the Moon',
   faction: 'moonbound',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'dps'],
   pool: 'player',
   cost: 16,

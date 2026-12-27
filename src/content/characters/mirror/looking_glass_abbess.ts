@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'looking_glass_abbess',
   name: 'Looking-Glass Abbess',
   faction: 'mirror',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 16,

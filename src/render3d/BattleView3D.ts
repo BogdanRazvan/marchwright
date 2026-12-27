@@ -548,6 +548,8 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.mw3-label,.mw3-banner,.mw3-count{animation-duration:.01s}}
 `;
 
+/** The Heralds' call (spec 0169): horn brass. */
+const CALL_COLOR = '#e8c33a';
 const STATUS_COLOR: Record<string, string> = {
   mirror: '#cfe4f5',
   mimic: '#9fb8d8',
@@ -573,6 +575,8 @@ const STATUS_COLOR: Record<string, string> = {
   taunt: '#d65a4a',
   stealth: '#9a8fb0',
   prey: '#62a548',
+  /** Called to arms by a Herald's bonus (spec 0169). */
+  called: CALL_COLOR,
   /** The Widow's warband (spec 0163), after a fall. */
   vengeance: '#7d7396',
   /** Turned to the other side (spec 0114, the Grand Vizier). */
@@ -4607,6 +4611,9 @@ export class BattleView3D {
           const at = this.atGround(u.group.position.clone(), 0.06);
           this.fx.ring(at, 0.15, 0.85, RAGE_COLOR, now, 0.45, 0.9);
         }
+        // Called to arms (spec 0169): a brass ring closes on the unit the call went to.
+        if (e.status === 'called' && fresh && fx)
+          this.fx.ring(this.atGround(u.group.position.clone(), 0.06), 0.9, 0.3, CALL_COLOR, now, 0.4, 0.9);
         this.updateBars(u);
         // Aftershock (spec 0112): the whole ground jolts once, earth jumps under each enemy.
         if (e.status === 'aftershock' && fx) {

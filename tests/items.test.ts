@@ -289,7 +289,7 @@ describe('faction bonuses', () => {
       'templars',
       'unlit',
     ]);
-    expect(of('class')).toEqual(['blade', 'marksman', 'mystic', 'vanguard']);
+    expect(of('class')).toEqual(['blade', 'herald', 'marksman', 'mystic', 'vanguard']);
   });
 
   it('every player unit counts toward its faction and its class', () => {

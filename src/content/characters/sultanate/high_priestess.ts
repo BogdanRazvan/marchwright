@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'high_priestess',
   name: 'High Priestess',
   faction: 'sultanate',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'shadow_vizier',
   name: 'Shadow Vizier',
   faction: 'sultanate',
-  class: 'mystic',
+  class: 'herald',
   styles: ['disabler', 'support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

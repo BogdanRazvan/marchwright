@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'storyteller',
   name: 'Storyteller',
   faction: 'library',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 8,

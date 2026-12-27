@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'thorn_matriarch',
   name: 'Thorn Matriarch',
   faction: 'bramble',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'disabler'],
   pool: 'player',
   cost: 6,

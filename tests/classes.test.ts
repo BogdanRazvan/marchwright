@@ -104,7 +104,7 @@ describe('Mystic', () => {
     const four = db.traits.mystic!.thresholds[1]!;
     expect(two.appliesTo).toBe('allAllies');
     expect(four.memberStats?.flat?.startingMana).toBeGreaterThan(0);
-    const team = ['monk', 'priest', 'dao_initiate', 'daoist', 'squire'];
+    const team = ['monk', 'priest', 'ofuda_scribe', 'squire'];
     const traits = teamTraits(ctx.content, team);
     const squire = traitEffectsFor(ctx.content, db.units.squire!, traits).find((e) => e.trait === 'mystic');
     const monk = traitEffectsFor(ctx.content, db.units.monk!, traits).find((e) => e.trait === 'mystic');

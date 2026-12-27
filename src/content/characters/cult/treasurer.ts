@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'treasurer',
   name: 'Treasurer',
   faction: 'cult',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 16,

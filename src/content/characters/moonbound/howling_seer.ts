@@ -6,7 +6,7 @@ export default defineCharacter({
   id: 'howling_seer',
   name: 'Howling Seer',
   faction: 'moonbound',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 6,

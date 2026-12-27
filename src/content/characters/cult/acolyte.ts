@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'acolyte',
   name: 'Acolyte',
   faction: 'cult',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 1,

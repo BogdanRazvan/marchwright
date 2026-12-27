@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'skull_seer',
   name: 'Skull Seer',
   faction: 'orcs',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'summoner'],
   pool: 'player',
   cost: 6,

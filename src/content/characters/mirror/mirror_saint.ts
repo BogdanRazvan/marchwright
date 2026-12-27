@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'mirror_saint',
   name: 'Mirror Saint',
   faction: 'mirror',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 6,

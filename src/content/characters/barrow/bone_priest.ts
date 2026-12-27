@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'bone_priest',
   name: 'Bone Priest',
   faction: 'barrow',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

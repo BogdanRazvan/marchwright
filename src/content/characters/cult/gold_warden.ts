@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'gold_warden',
   name: 'Gold Warden',
   faction: 'cult',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 6,

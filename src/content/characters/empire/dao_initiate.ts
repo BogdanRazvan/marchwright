@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'dao_initiate',
   name: 'Dao Initiate',
   faction: 'empire',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'disabler'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

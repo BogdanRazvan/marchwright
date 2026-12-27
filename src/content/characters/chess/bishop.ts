@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'bishop',
   name: 'Bishop',
   faction: 'chess',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 2,

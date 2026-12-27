@@ -6,7 +6,7 @@ export default defineCharacter({
   id: 'daoist',
   name: 'Daoist',
   faction: 'empire',
-  class: 'mystic',
+  class: 'herald',
   styles: ['dps', 'disabler'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

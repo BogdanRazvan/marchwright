@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'charnel_pontiff',
   name: 'Charnel Pontiff',
   faction: 'barrow',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

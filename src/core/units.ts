@@ -18,6 +18,10 @@ export function baseStats(config: GameConfig, def: UnitDef): Stats {
   return { ...config.battle.defaultStats, ...def.stats };
 }
 
+/** The two classes whose units live by their skills (spec 0169): magic attacks, and mana from items. */
+export const isCaster = (def: { readonly class?: TraitId }): boolean =>
+  def.class === 'mystic' || def.class === 'herald';
+
 export function isRanged(def: UnitDef): boolean {
   return def.stats.range > 1;
 }

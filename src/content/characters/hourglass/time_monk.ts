@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'time_monk',
   name: 'Time Monk',
   faction: 'hourglass',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 6,

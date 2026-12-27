@@ -6,7 +6,7 @@ export default defineCharacter({
   id: 'moon_priestess',
   name: 'Moon Priestess',
   faction: 'moonbound',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 2,

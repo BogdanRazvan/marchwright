@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'zealot',
   name: 'Zealot',
   faction: 'cult',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 4,

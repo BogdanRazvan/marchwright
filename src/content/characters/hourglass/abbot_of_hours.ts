@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'abbot_of_hours',
   name: 'Abbot of Hours',
   faction: 'hourglass',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 16,

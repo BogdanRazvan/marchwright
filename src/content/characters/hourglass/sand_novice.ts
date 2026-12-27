@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'sand_novice',
   name: 'Sand Novice',
   faction: 'hourglass',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 2,

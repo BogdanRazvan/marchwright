@@ -62,6 +62,7 @@ export const EFFECT_TEXT: Readonly<Record<StatusId, EffectText>> = {
   encore: { name: 'Encore', good: true, does: 'The applause filled its mana.' },
   // Attacks that do more.
   steady_aim: { name: 'Steady aim', good: true, does: 'Its next attack deals extra damage.' },
+  called: { name: 'Called to arms', good: true, does: 'Its next attack that hits deals much more damage.' },
   spellblade: { name: 'Spellblade', good: true, does: 'Its next attacks deal extra magic damage.' },
   flurry: { name: 'Flurry', good: true, does: 'Repeated attacks on one target stun it.' },
   searing_faith: { name: 'Searing faith', good: true, does: 'Its attacks burn.' },

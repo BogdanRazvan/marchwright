@@ -136,6 +136,7 @@ export {
   traitEffectsFor,
   traitsOf,
   unitValue,
+  isCaster,
   isRanged,
   rarityName,
   type ActiveTrait,

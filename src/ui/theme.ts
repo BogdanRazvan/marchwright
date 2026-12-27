@@ -56,6 +56,7 @@ export const factionColors: Record<string, string> = {
   blade: '#6b6b76',
   mystic: '#0f7f6d',
   marksman: '#96551f',
+  herald: '#7f7a12',
 };
 
 export const nodeColors: Record<string, string> = {

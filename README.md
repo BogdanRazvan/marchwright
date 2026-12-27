@@ -18,31 +18,31 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-| Command                                 | What it does                                                                              |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run dev`                           | Vite dev server                                                                           |
-| `npm run desktop`                       | The dev server in the desktop window (Electron); `-- --built` shows the production build  |
-| `npm run desktop:build`                 | The packaged game for this system in `release/`; `--smoke` makes it check itself and exit |
-| `npm run build`                         | Typecheck (TypeScript 7) and production build to `dist/`                                  |
-| `npm test`                              | Vitest: core rules, content, map, battles, items, traits, saves, assets                   |
-| `npm run typecheck`                     | `tsc` from TypeScript 7 (see "TypeScript versions" below)                                 |
-| `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                                  |
-| `npm run format`                        | Prettier                                                                                  |
-| `npm run check`                         | typecheck + lint + tests                                                                  |
+| Command                                 | What it does                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                           | Vite dev server                                                                                                         |
+| `npm run desktop`                       | The dev server in the desktop window (Electron); `-- --built` shows the production build                                |
+| `npm run desktop:build`                 | The packaged game for this system in `release/`; `--smoke` makes it check itself and exit                               |
+| `npm run build`                         | Typecheck (TypeScript 7) and production build to `dist/`                                                                |
+| `npm test`                              | Vitest: core rules, content, map, battles, items, traits, saves, assets                                                 |
+| `npm run typecheck`                     | `tsc` from TypeScript 7 (see "TypeScript versions" below)                                                               |
+| `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                                                                |
+| `npm run format`                        | Prettier                                                                                                                |
+| `npm run check`                         | typecheck + lint + tests                                                                                                |
 | `npm run sim -- --runs 500`             | Headless balance report from the player bot (`--seed N`, `--trial N`, `--warlord id`, `--bot plain`, `--json out.json`) |
-| `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                                  |
-| `npm run gauntlet`                      | Difficulty: real players' warbands against each act's enemies and bosses (`--fights N`, `--stats 1.2`) |
-| `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act                     |
-| `npm run warlords`                      | Bot runs won led by nobody and by each warlord (`--runs N`, `--only a,b`, `--try drafts.json`) |
-| `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent                      |
-| `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget                   |
-| `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches                                |
-| `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread                   |
-| `npm run comps`                         | Team mix: teams by number of tanks against balanced teams and hard floors                 |
-| `npm run power [-- --stars 2 --size 3]` | Unit power: each unit in random mixed teams against its cost peers                        |
-| `npm run roster [-- --only units]`     | Whole roster: units, bonus tiers, factions, best team per unit and bot runs, on all cores |
-| `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)                       |
-| `npm run sprites`                       | Write the pixel sprite preview sheets to `docs/sprites/`                                  |
+| `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                                                                |
+| `npm run gauntlet`                      | Difficulty: real players' warbands against each act's enemies and bosses (`--fights N`, `--stats 1.2`)                  |
+| `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act                                                   |
+| `npm run warlords`                      | Bot runs won led by nobody and by each warlord (`--runs N`, `--only a,b`, `--try drafts.json`)                          |
+| `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent                                                    |
+| `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget                                                 |
+| `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches                                                              |
+| `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread                                                 |
+| `npm run comps`                         | Team mix: teams by number of tanks against balanced teams and hard floors                                               |
+| `npm run power [-- --stars 2 --size 3]` | Unit power: each unit in random mixed teams against its cost peers                                                      |
+| `npm run roster [-- --only units]`      | Whole roster: units, bonus tiers, factions, best team per unit and bot runs, on all cores                               |
+| `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)                                                     |
+| `npm run sprites`                       | Write the pixel sprite preview sheets to `docs/sprites/`                                                                |
 
 ## Controls
 
@@ -133,6 +133,7 @@ highest one met applies. Most bonuses reach the whole team; some give the trait'
 | Vanguard        | class   | 2+, 4+    | a shield at battle start for all; Vanguards get more at 4          |
 | Blade           | class   | 2+, 4+    | a chance to strike again for all; Blades roll a second chance at 4 |
 | Mystic          | class   | 2+, 4+    | skills may cast twice for all; at 4 Mystics more, and more mana    |
+| Herald          | class   | 2+, 4+    | each cast readies your strongest attacker for one big hit          |
 | Marksman        | class   | 2+        | more attack damage per cell to the target for all                  |
 
 Damage types: physical (reduced by armor), magic (reduced by magic resist), true (never reduced).

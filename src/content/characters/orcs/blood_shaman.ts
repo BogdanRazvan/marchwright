@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'blood_shaman',
   name: 'Blood Shaman',
   faction: 'orcs',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'summoner'],
   pool: 'player',
   cost: 2,

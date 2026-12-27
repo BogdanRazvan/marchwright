@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'hoard_keeper',
   name: 'Hoard Keeper',
   faction: 'cult',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 3,

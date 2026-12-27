@@ -1,5 +1,6 @@
 import { ContentError } from '../core/content';
 import type { AbilityDef, UnitDef } from '../core/defs';
+import { isCaster } from '../core/units';
 import { characters } from './characters';
 import { RARITY_NAMES, type CharacterDef } from './characters/define';
 
@@ -36,8 +37,8 @@ function toUnit(c: CharacterDef): UnitDef {
     ...(c.unaligned ? { unaligned: true as const } : {}),
     ...(c.targeting ? { targeting: c.targeting } : {}),
     ...(c.attackShape ? { attackShape: c.attackShape } : {}),
-    // Mystics attack with magic unless the file says otherwise (spec 0054).
-    attackDamageType: c.attackDamageType ?? (c.class === 'mystic' ? 'magic' : 'physical'),
+    // Mystics and Heralds attack with magic unless the file says otherwise (spec 0054).
+    attackDamageType: c.attackDamageType ?? (isCaster(c) ? 'magic' : 'physical'),
     ...(c.lineEnds ? { lineEnds: true } : {}),
   };
 }

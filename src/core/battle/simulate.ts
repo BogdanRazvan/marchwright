@@ -6161,6 +6161,13 @@ class Battle {
         this.damage(chain.by, u, (lost * chain.sharePct) / 100, 'true', 'chained', depth + 1);
   }
 
+  /** A taunt that ends before its time, and says so: the unit's list of effects would keep it otherwise. */
+  dropTaunt(u: Unit): void {
+    if (!u.taunt) return;
+    u.taunt = null;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'taunt' });
+  }
+
   /** A unit changed sides: it drops its target and charge, and its new allies stop fighting it. */
   turned(u: Unit): void {
     // Twin Light (spec 0166) holds between two on one side.
@@ -6170,10 +6177,10 @@ class Battle {
     }
     u.target = null;
     u.charge = null;
-    u.taunt = null;
+    this.dropTaunt(u);
     for (const o of this.units) {
       if (o.target === u && o.team === u.team) o.target = null;
-      if (o.taunt?.by === u && o.team === u.team) o.taunt = null;
+      if (o.taunt?.by === u && o.team === u.team) this.dropTaunt(o);
     }
   }
 
@@ -6849,7 +6856,7 @@ class Battle {
     u.shields = [];
     u.stunUntil = -1;
     u.rootUntil = -1;
-    u.taunt = null;
+    this.dropTaunt(u);
     u.charge = null;
     u.target = null;
     if (slowed) this.recompute(u);

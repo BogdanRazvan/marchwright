@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'briar_crone',
   name: 'Briar Crone',
   faction: 'bramble',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'disabler'],
   pool: 'player',
   cost: 2,

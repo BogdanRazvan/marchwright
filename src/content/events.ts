@@ -825,9 +825,9 @@ export const events: Record<string, EventDef> = {
         outcomes: [gold(-4), { kind: 'boardStats', stats: { pct: { attackDamage: 10 } } }],
       },
       {
-        label: 'Let them join: gain a random 2-cost Mystic',
+        label: 'Let them join: gain a random 2-cost unit, a Herald if one is about',
         result: 'The bard packs the lute and falls in, still humming.',
-        outcomes: [{ kind: 'randomUnit', cost: 2, trait: 'mystic' }],
+        outcomes: [{ kind: 'randomUnit', cost: 2, trait: 'herald' }],
       },
       {
         label: 'Steal the lute: gain 7 gold',

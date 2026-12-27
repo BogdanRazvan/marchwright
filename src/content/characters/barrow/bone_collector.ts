@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'bone_collector',
   name: 'Bone Collector',
   faction: 'barrow',
-  class: 'mystic',
+  class: 'herald',
   styles: ['summoner', 'support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

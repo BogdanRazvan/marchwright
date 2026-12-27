@@ -6,7 +6,7 @@ export default defineCharacter({
   id: 'spirit_caller',
   name: 'Spirit Caller',
   faction: 'orcs',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'summoner'],
   pool: 'player',
   cost: 16,

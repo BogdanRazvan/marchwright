@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'silvered_sister',
   name: 'Silvered Sister',
   faction: 'mirror',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 2,

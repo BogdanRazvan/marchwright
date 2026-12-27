@@ -153,7 +153,7 @@ const modsText = (stats: Extract<Outcome, { kind: 'bless' }>['stats']): string =
     .join(', ');
 
 /** A class reads plural ("your Blades", "your Marksmen"); a faction's name already does. */
-const CLASSES = new Set(['vanguard', 'blade', 'mystic', 'marksman']);
+const CLASSES = new Set(['vanguard', 'blade', 'mystic', 'herald', 'marksman']);
 const plural = (id: string, name: string): string =>
   !CLASSES.has(id) ? name : name.endsWith('man') ? `${name.slice(0, -3)}men` : `${name}s`;
 

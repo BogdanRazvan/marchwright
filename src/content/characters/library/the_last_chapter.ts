@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'the_last_chapter',
   name: 'The Last Chapter',
   faction: 'library',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 20,

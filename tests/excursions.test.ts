@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NodeId } from '../src/core/ids';
+import type { NodeId, UnitId } from '../src/core/ids';
 import { actNodes } from '../src/core/map/sites';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
@@ -120,9 +120,15 @@ describe('turning back (spec 0071 AC-9, AC-10)', () => {
   });
 });
 
+/** The last star of a unit's line. */
+function grown(def: UnitId): UnitId {
+  const next = ctx.content.db.units[def]!.evolvesInto[0];
+  return next ? grown(next) : def;
+}
+
 describe('a site walked by the bot (spec 0071 AC-4, AC-5, AC-7, AC-13)', () => {
   it('goes to the lord and back, the march unmoved and the lord paying an item a tier up', () => {
-    // 80 seeds (spec 0114): the bot beats few site lords, and a bigger pool reshuffles its runs.
+    // The bot beats about 1 in 50 site lords, so it meets each one here with its units fully grown.
     let walked = 0;
     let lordsWon = 0;
     for (let seed = 1; seed <= 80; seed++) {
@@ -147,6 +153,7 @@ describe('a site walked by the bot (spec 0071 AC-4, AC-5, AC-7, AC-13)', () => {
         if (lordNext && !s.omens?.some((o) => o.kind === 'harder' && o.at === site.last))
           s = {
             ...s,
+            units: s.units.map((u) => ({ ...u, def: grown(u.def) })),
             omens: [{ kind: 'harder', on: 'elite', budgetMult: 1, gold: 0, itemTier: 3, at: site.last }],
           };
         s = botStep(ctx, s, log);

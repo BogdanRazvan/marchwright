@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ossuary_keeper',
   name: 'Ossuary Keeper',
   faction: 'barrow',
-  class: 'mystic',
+  class: 'herald',
   styles: ['summoner', 'support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

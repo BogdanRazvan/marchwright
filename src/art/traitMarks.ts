@@ -209,6 +209,11 @@ export const TRAIT_MARKS: Readonly<Record<string, TraitMark>> = {
     mark: '#ffffff',
     paths: [{ d: 'M12 3.2a8.8 8.8 0 1 0 .01 0z', line: 3 }, { d: 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z' }],
   },
+  herald: {
+    coin: '#7f7a12',
+    mark: '#ffffff',
+    paths: [{ d: 'M1 3.5h2.4v1.7h12.6l6.8-3.7v10.6L16 8.4H3.4v1.7H1zM5 10h10.5v12.5l-5.25-3.8L5 22.5z' }],
+  },
 };
 
 /** The icon as a 48 by 48 SVG file. */

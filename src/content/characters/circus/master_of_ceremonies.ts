@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'master_of_ceremonies',
   name: 'Master of Ceremonies',
   faction: 'circus',
-  class: 'mystic',
+  class: 'herald',
   styles: ['disabler', 'support'],
   pool: 'player',
   cost: 20,

@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'cardinal_of_squares',
   name: 'Cardinal of Squares',
   faction: 'chess',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   cost: 16,

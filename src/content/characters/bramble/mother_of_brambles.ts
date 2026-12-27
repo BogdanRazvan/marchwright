@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'mother_of_brambles',
   name: 'Mother of Brambles',
   faction: 'bramble',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'disabler'],
   pool: 'player',
   cost: 16,

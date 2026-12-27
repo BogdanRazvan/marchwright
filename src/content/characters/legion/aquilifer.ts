@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'aquilifer',
   name: 'Aquilifer',
   faction: 'legion',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'summoner'],
   pool: 'player',
   cost: 6,

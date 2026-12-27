@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'eagle_bearer',
   name: 'Eagle Bearer',
   faction: 'legion',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support', 'summoner'],
   pool: 'player',
   cost: 16,

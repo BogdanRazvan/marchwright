@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ringmaster',
   name: 'Ringmaster',
   faction: 'circus',
-  class: 'mystic',
+  class: 'herald',
   styles: ['disabler', 'support'],
   pool: 'player',
   cost: 4,

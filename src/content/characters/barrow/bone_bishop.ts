@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'bone_bishop',
   name: 'Bone Bishop',
   faction: 'barrow',
-  class: 'mystic',
+  class: 'herald',
   styles: ['support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

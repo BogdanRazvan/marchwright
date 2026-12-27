@@ -6322,3 +6322,21 @@ Asked for by the user, who found that enemies had up to 5.5 times their printed 
 ## Change: faction icons you can tell apart (2026-12-27)
 
 Asked for by the user: some faction icons looked the same and were not clear. The user picked "Simple marks" out of 18 options (spec 0168). Every faction and class icon is now one simple shape on a solid coin, round for factions and square for classes, each with its own colour. The faction colours in chips, the library and the damage board follow the coins. No balance change.
+
+## Change: Herald, a fifth class (2026-12-27)
+
+Asked for by the user (spec 0169). The 17 support lines of the Mystics are Heralds now. Their bonus, Call to arms: when one of your units casts, your awake unit with the most attack damage deals 160% of it extra with its next hit. With 4, a Herald's cast also calls every ally within 2 cells. It never heals, shields or gives mana.
+
+| | Before | After |
+|---|---|---|
+| Mystic lines in a run, average (runs with 4 or more) | 6.2 (96%) | 3.7 (49%) |
+| Herald lines in a run | | 2.7 (26%; 2 or more in 91%) |
+| Power per unit, Herald 2 and 4 | | 3.0, 5.1% |
+| Mystic 2 and 4 | 4.4, 4.3% (40 fights) | 3.5, 3.9% (120 fights) |
+| Gauntlet act 1 battle, elite, boss | 68, 79, 84% | 70, 80, 84% |
+| act 2 | 51, 15, 51% | 51, 9, 48% |
+| act 3 | 62, 22, 50% | 55, 11, 36% |
+
+- **The act 3 drop is in the measure, not the enemies**: the recorded warbands held exactly two Mystics and one of them is a Herald now, so they lost that bonus. With those lines counted as Mystics act 3 gives 66, 22, 50%. Difficulty was not retuned.
+- **The Wandering Bard** gives a 2-cost Herald, was a Mystic.
+- **Fixed on the way**: a taunt that ended because the taunter fell or changed sides stayed in the effect list.

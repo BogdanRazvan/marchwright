@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'grand_vizier',
   name: 'Grand Vizier',
   faction: 'sultanate',
-  class: 'mystic',
+  class: 'herald',
   styles: ['disabler', 'support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

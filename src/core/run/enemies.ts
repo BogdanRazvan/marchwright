@@ -6,7 +6,7 @@ import type { Cell, ItemId, UnitId } from '../ids';
 import type { MapNode } from '../map/types';
 import type { Rng } from '../rng';
 import type { StatMods } from '../stats';
-import { unitValue } from '../units';
+import { isCaster, unitValue } from '../units';
 import type { BossPick } from './boss';
 import { unlockedFoes } from './pool';
 import { itemPool } from './offers';
@@ -59,11 +59,11 @@ function itemServes(ctx: GameCtx, id: ItemId, kind: 'tank' | 'caster' | 'damage'
   return Boolean(flat.attackDamage || pct.attackSpeed || flat.critChance || pct.attackDamage);
 }
 
-/** Vanguards hold the line, mystics cast, the rest deal damage; a unit without a class goes by its first style. */
+/** Vanguards hold the line, mystics and heralds cast, the rest deal damage; a unit without a class goes by its first style. */
 function itemKind(ctx: GameCtx, id: UnitId): 'tank' | 'caster' | 'damage' {
   const d = ctx.content.db.units[id];
   if (d?.class === 'vanguard' || (!d?.class && d?.styles[0] === 'tank')) return 'tank';
-  return d?.class === 'mystic' && d.stats.maxMana > 0 ? 'caster' : 'damage';
+  return d && isCaster(d) && d.stats.maxMana > 0 ? 'caster' : 'damage';
 }
 
 /**

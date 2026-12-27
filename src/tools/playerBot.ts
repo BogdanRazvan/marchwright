@@ -61,6 +61,7 @@ import {
   type TerrainGrid,
   type UnitDef,
   type UnitId,
+  isCaster,
 } from '../core';
 import { botStep, type BotLog } from './bot';
 
@@ -123,7 +124,7 @@ const floorOf = (s: RunState): number => {
 
 /** Rule 8: whom an item is for. */
 export function roleOf(d: UnitDef): Role {
-  if (d.class === 'mystic') return 'caster';
+  if (isCaster(d)) return 'caster';
   if (d.class === 'vanguard') return 'tank';
   if (d.class) return 'damage';
   return d.styles[0] === 'tank' ? 'tank' : d.styles[0] === 'dps' ? 'damage' : 'caster';

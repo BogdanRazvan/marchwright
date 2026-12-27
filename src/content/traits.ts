@@ -1,10 +1,10 @@
 import type { TraitDef, TraitThreshold } from '../core/defs';
-import type { Effect, TriggeredEffect } from '../core/effects/types';
+import type { Effect, TargetSelector, TriggeredEffect } from '../core/effects/types';
 import type { StatMods } from '../core/stats';
 
 /**
  * The traits (spec 0030): every unit counts toward its faction (templars, the Eastern Dynasty, the Northmen) and its
- * class (vanguard, blade, mystic, marksman), and each counts distinct lines on the board (spec 0032). Most bonuses
+ * class (vanguard, blade, mystic, herald, marksman), and each counts distinct lines on the board (spec 0032). Most bonuses
  * go to the whole team (the Northmen, spec 0033, chill with every attack); a deep trait may give its own units more (`memberStats`, `memberTriggers`).
  * Power per slot is budgeted with `npm run factions` (see .agents/skills/faction-builder).
  */
@@ -97,6 +97,50 @@ const brambleThorns = (rootSec: number, pct: number): TriggeredEffect => ({
 });
 const BRAMBLE_TEXT =
   'An enemy whose basic attack hits a member is rooted for [time:{0.0.0.durationSec}s] and takes [bleed:{0.0.1.perSec}] (of the hit) for [time:{ailment.bleed.durationSec}s].';
+
+/**
+ * Call to arms (spec 0169): the called unit's next attack that hits deals `pct`% of its attack damage on top.
+ * A dodged or missed attack keeps the call; a new call before it lands is not saved up.
+ */
+const CALL_PCT = 160;
+const callToArms = (target: TargetSelector): TriggeredEffect => ({
+  trigger: 'onCast',
+  steps: [
+    {
+      target,
+      effects: [
+        {
+          type: 'buff',
+          buff: {
+            id: 'called',
+            charges: 1,
+            stacking: 'refresh',
+            triggers: [
+              {
+                trigger: 'onAttackHit',
+                consumesCharge: true,
+                steps: [
+                  {
+                    target: { kind: 'eventTarget' },
+                    effects: [
+                      {
+                        type: 'damage',
+                        damageType: 'physical',
+                        amount: { pct: { of: 'selfAttackDamage', value: CALL_PCT } },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  ],
+});
+const CALL_TEXT =
+  'Call to arms: each time one of your units casts its skill, your unit with the most attack damage deals {0.0.0.buff.triggers.0.steps.0.effects.0} extra with its next attack that hits.';
 
 /**
  * Barrow Host skeletons: extra health and attack damage by the stars of whoever raised them (spec 0132).
@@ -798,6 +842,28 @@ export const traits: Record<string, TraitDef> = {
           'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice; Mystics {memberStats.flat.doubleCastChance%} more, and start with {memberStats.flat.startingMana} more mana.',
         stats: { flat: { doubleCastChance: 0.62 } },
         memberStats: { flat: { doubleCastChance: 0.2, startingMana: 13 } },
+      }),
+    ],
+  },
+  // Herald (spec 0169): the support casters, split off from Mystic. Casts turn into one big hit; nothing heals.
+  herald: {
+    id: 'herald',
+    kind: 'class',
+    name: 'Herald',
+    blurb: 'Horns and standards: every spell cast is a signal to strike.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'allAllies',
+        description: CALL_TEXT,
+        triggers: [callToArms({ kind: 'strongestAwake', team: 'allies' })],
+      }),
+      tier({
+        count: 4,
+        appliesTo: 'allAllies',
+        description: `${CALL_TEXT} A Herald’s cast also calls every ally within {memberTriggers.0.steps.0.target.radius} cells.`,
+        triggers: [callToArms({ kind: 'strongestAwake', team: 'allies' })],
+        memberTriggers: [callToArms({ kind: 'area', center: 'self', radius: 2, team: 'allies' })],
       }),
     ],
   },

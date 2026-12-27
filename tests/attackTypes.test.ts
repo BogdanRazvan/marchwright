@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isCaster } from '../src/core/units';
 import { units } from '../src/content/units';
 import { battle, eventsOf, setup, uidOf } from './helpers';
 
@@ -19,10 +20,10 @@ const attackTypes = (id: string): Set<string> => {
 };
 
 describe('attack damage types', () => {
-  it('every Mystic attacks with magic unless its file says otherwise; everyone else is physical by default', () => {
+  it('every Mystic and Herald attacks with magic unless its file says otherwise; everyone else is physical by default', () => {
     for (const u of Object.values(units)) {
       if (u.attackDamageType === 'true') continue;
-      expect(u.attackDamageType, u.id).toBe(u.class === 'mystic' ? 'magic' : 'physical');
+      expect(u.attackDamageType, u.id).toBe(isCaster(u) ? 'magic' : 'physical');
     }
   });
 
