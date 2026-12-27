@@ -166,6 +166,11 @@ export const act2: ActDef = {
     // last fights were harder than the boss, and a few floors without a fight left a warband hopelessly behind.
     battleBudget: [46, 51, 55, 60, 65, 70, 76, 80, 85, 85, 86, 87, 88, 90, 0],
     eliteBudgetMult: 1.2,
+    // 2026-12-28, the user's ask: without a cap the budget went straight into 3★ units, about 5 by floor 8 where the
+    // user's own warbands held none or one.
+    threeStarCap: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4],
+    // Under the same cap an elite was no stronger than a battle.
+    eliteThreeStarBonus: 1,
     extraUnits: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0],
     enemyItems: [7, 8, 8, 9, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 13],
     itemTier: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],

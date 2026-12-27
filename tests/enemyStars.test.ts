@@ -34,6 +34,27 @@ describe('enemy star caps', () => {
       }
   });
 
+  it('act 2 stays inside its 3★ cap, and its elites field more 3★ than its battles', () => {
+    const act2 = ctx.content.db.acts[1]!;
+    const bonus = act2.scaling.eliteThreeStarBonus ?? 0;
+    expect(bonus).toBeGreaterThan(0);
+    for (let local = 1; local < act2.map.floors; local++) {
+      const cap = act2.scaling.threeStarCap?.[local - 1] ?? Infinity;
+      expect(cap).toBeLessThan(Infinity);
+      const most = (type: 'battle' | 'elite'): number =>
+        Math.max(
+          ...Array.from({ length: 40 }, (_, seed) => {
+            const at = node(act2.map.floors + local, type);
+            const team = generateEnemies(ctx, act2, at, createRng(seed + 1));
+            return team.filter((u) => stars(u.def) >= 3).length;
+          }),
+        );
+      expect(most('battle')).toBeLessThanOrEqual(cap);
+      expect(most('elite')).toBeLessThanOrEqual(cap + bonus);
+      expect(most('elite')).toBeGreaterThan(most('battle'));
+    }
+  });
+
   it('the first two floors field only 1★ units', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const team = generateEnemies(ctx, act1, node(2, 'battle'), createRng(seed));

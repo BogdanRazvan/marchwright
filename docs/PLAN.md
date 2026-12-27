@@ -6503,3 +6503,20 @@ Noon Priest beams 43% (was 45) and sun 235% (250); Briar Lord storm 118% (130) a
 
 Their factions kept their level at 3, 4 and 6 units: Hourglass 49, 48, 51%, Bramble 53, 46, 49%, Chess 51, 47, 57%. The user's warbands (`npm run gauntlet`) win 85, 42 and 32% against the bosses of
 acts 1, 2 and 3 (was 85, 42, 34%). The match model and the bank of even matches were rebuilt.
+
+## Change: a cap on act 2's 3★ enemies (2026-12-28)
+
+Asked for by the user, after a second run lost in act 2: too many 3★ enemies, too soon. Act 1 capped them, act 2 did not, so its budget went straight into upgrades: 2.8 of them on floor 20 and 4.8 on
+floor 23, where the user's own warbands held 0.3 and 0.5.
+
+- **`threeStarCap` in act 2**: 1 on floors 16 to 19, 2 to floor 22, 3 to floor 26, then 4. Budget that no longer fits is not spent, so these teams are also worth less (floor 23: 78 > 64).
+- **`eliteThreeStarBonus`** (new, 1 in act 2): an elite may field one more 3★. Under the same cap elites were exactly as strong as battles.
+
+| `npm run gauntlet`, act 2, won | Before | After |
+|---|---|---|
+| Battles | 53% | 58% |
+| Elites | 5% | 33% |
+| Boss | 42% | 42% |
+
+- The lost run's warbands against new battles of their floor: floor 20 36% > 48%, floor 23 17% > 38%, floor 27 23% > 35% (120 fights each).
+- Acts 1 and 3 read the same. What a lost fight costs (up to 25 health, no gold) is unchanged, to be judged after a few runs.

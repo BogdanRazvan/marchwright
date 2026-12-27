@@ -825,6 +825,8 @@ export interface ActDef {
     readonly threeStarCap?: readonly number[];
     /** Extra 2★-or-above units an elite may field over `evolvedCap`. */
     readonly eliteEvolvedBonus?: number;
+    /** Extra 3★ units an elite may field over `threeStarCap`. */
+    readonly eliteThreeStarBonus?: number;
   };
 }
 

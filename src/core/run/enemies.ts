@@ -173,7 +173,7 @@ export function generateEnemies(
   const capAt = (table: readonly number[] | undefined): number =>
     table ? (table[floor - 1] ?? table[table.length - 1] ?? Infinity) : Infinity;
   const evolvedCap = capAt(act.scaling.evolvedCap) + (elite ? (act.scaling.eliteEvolvedBonus ?? 0) : 0);
-  const threeStarCap = capAt(act.scaling.threeStarCap);
+  const threeStarCap = capAt(act.scaling.threeStarCap) + (elite ? (act.scaling.eliteThreeStarBonus ?? 0) : 0);
   const starsOf = (id: UnitId): number => ctx.content.db.units[id]?.stars ?? 1;
   /** Would the team stay inside the star caps with `add` joining (or replacing `remove`, an evolution)? */
   const fits = (add: UnitId, remove?: UnitId): boolean => {
