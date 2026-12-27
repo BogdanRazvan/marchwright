@@ -2171,6 +2171,8 @@ h3 {
 }
 .b3-hit .chip-items {
   right: -10px;
+  /* Clear of the class mark painted by the unit's feet (spec 0171), at any zoom. */
+  bottom: 26%;
 }
 .b3-hit .fuse-badge {
   top: -6px;

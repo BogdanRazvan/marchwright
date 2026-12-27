@@ -14,6 +14,8 @@ unit, covered its feet and touched the unit in front.
   square tile on the right. Units stand in front of them, so a mark never covers a unit.
 - They move with the unit, leave with it while it is carried, and are a little smaller on the bench.
 - When the view is turned, they jump to the side of the square that faces the viewer, so they are never upside down.
+- A boss has no class, so it has one coin: larger, and on the side its escort does not stand on.
+- Item icons sit higher on the unit, clear of its class mark.
 - As before, they show before a fight only.
 
 ## How

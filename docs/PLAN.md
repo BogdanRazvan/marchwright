@@ -6381,6 +6381,8 @@ Win rate of random teams with the unit, 1, 2 and 3 stars (400 fights before, 700
 
 Picked by the user out of 12 designs (spec 0171). The white pill with two icons under each unit is gone; the same marks lie flat on the square in front of the unit, and turn to face the viewer when the board is turned.
 
+Checked with all nine bosses, their six arenas and the siege wall. Item icons covered the class mark there, so they sit higher on every unit; a boss's one coin is larger and moved clear of its escort.
+
 ## Change: no event shows the boss's escort (2026-12-27)
 
 Asked for by the user: remove the scout option for good. The Dice Den loses "Watch the tables" and the Siege Camp "Read the orders"; the Oracle Bones keep the Mystic's

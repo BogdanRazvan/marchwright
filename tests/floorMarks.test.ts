@@ -24,6 +24,11 @@ describe('faction and class marks painted on the board (spec 0171)', () => {
     expect(front + size / 2).toBeLessThanOrEqual(0.5);
     expect(side + size / 2).toBeLessThanOrEqual(0.5);
     expect(side * 2).toBeGreaterThanOrEqual(size);
+    // A boss's reach over its cell, but not onto the marks of the units beside or in front of it.
+    const { boss } = FLOOR_MARKS;
+    expect(boss.size).toBeGreaterThan(size);
+    expect(boss.side + boss.size / 2).toBeLessThanOrEqual(1 - side - size / 2);
+    expect(boss.front + boss.size / 2).toBeLessThanOrEqual(1 + front - size / 2);
     expect((side + size / 2) * benchScale).toBeLessThanOrEqual(BENCH_LOOK.seat.depth / 2);
   });
 });

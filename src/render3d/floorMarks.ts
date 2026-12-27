@@ -25,6 +25,8 @@ export const FLOOR_MARKS = {
   y: 0.08,
   /** On the bench: small enough for its seat. */
   benchScale: 0.8,
+  /** A boss's one coin (bosses have no class): larger, and to the side its escort does not stand on. */
+  boss: { size: 0.6, front: 0.4, side: 0.24 },
   brightness: 0.82,
 } as const;
 
@@ -83,12 +85,12 @@ function markTexture(id: string, square: boolean): CanvasTexture | null {
  * The marks as one group (a unit without a class has only its faction's). For the effects scene, over the glow of
  * upgraded units, which would wash them out; the view keeps it at the unit's feet.
  */
-export function createFloorMarks(faction: string, unitClass: string | undefined): Group {
-  const L = FLOOR_MARKS;
+export function createFloorMarks(faction: string, unitClass: string | undefined, boss = false): Group {
+  const L = boss ? { ...FLOOR_MARKS, ...FLOOR_MARKS.boss } : FLOOR_MARKS;
   const group = new Group();
   // Flat on the ground, read from the +x side: the mark's right is -z, its top -x.
   const lie = new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(-1, 0, 0), new Vector3(0, 1, 0));
-  const marks = [{ id: faction, square: false, z: unitClass === undefined ? 0 : L.side }];
+  const marks = [{ id: faction, square: false, z: unitClass === undefined && !boss ? 0 : L.side }];
   if (unitClass !== undefined) marks.push({ id: unitClass, square: true, z: -L.side });
   for (const { id, square, z } of marks) {
     const map = markTexture(id, square);

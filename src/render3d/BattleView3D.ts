@@ -1306,7 +1306,7 @@ export class BattleView3D {
       if (!s) continue;
       // No health or mana bars outside battle.
       s.el.style.display = 'none';
-      s.floorMarks = createFloorMarks(def.faction, def.class);
+      s.floorMarks = createFloorMarks(def.faction, def.class, s.look.boss);
       this.fxScene.add(s.floorMarks);
       // The opening lineup drops in staggered; later placements land at once.
       if (this.lineupShown) s.spawnAt = this.fxSec;
