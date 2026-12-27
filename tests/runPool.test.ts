@@ -7,7 +7,7 @@ import { rollPit } from '../src/core/minigames/pit';
 import type { Draft } from '../src/core/run/draft';
 import { rollInn, rollUnitOffer } from '../src/core/run/offers';
 import { eventChoices } from '../src/core/run/places';
-import { newRun } from '../src/core/run/run';
+import { applyAction, newRun } from '../src/core/run/run';
 import { botStep } from '../src/tools/bot';
 import { loadSave, OUTDATED, serializeSave } from '../src/core/run/save';
 import { contentDb, createGameCtx } from '../src/content';
@@ -221,6 +221,58 @@ describe('unit gains draw from the run pool (AC-4)', () => {
       eventChoices(ctx, run, ph).some((c) => c.outcomes.some((o) => o.kind === 'recruit'));
     expect(recruits(withIt)).toBe(true);
     expect(recruits(without)).toBe(false);
+  });
+
+  it('gives a unit of the faction or class a card promises, or does not deal the card', () => {
+    const promised = Object.values(ctx.content.db.events).flatMap((ev) =>
+      ev.choices.flatMap((c) =>
+        c.outcomes.flatMap((o) => (o.kind === 'randomUnit' && o.trait ? [{ ev, c, o, trait: o.trait }] : [])),
+      ),
+    );
+    expect(promised.length).toBeGreaterThan(0);
+    for (const { ev, c, o, trait } of promised) {
+      let dealt = 0;
+      let dropped = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        const base = newRun(ctx, seed);
+        const node = base.map.start[0]!;
+        const fits = (id: string): boolean => {
+          const u = ctx.content.db.units[id]!;
+          return u.cost === o.cost && (u.faction === trait || u.class === trait);
+        };
+        // Three units of the trait on the board, so what the card needs is met.
+        const own = Object.values(ctx.content.db.units).find((u) => u.faction === trait && u.stars === 1);
+        const s: RunState = {
+          ...base,
+          gold: 50,
+          units: own
+            ? [0, 1, 2].map((x) => ({
+                uid: 900 + x,
+                def: own.id,
+                items: [],
+                bonus: {},
+                slot: { kind: 'board' as const, x, y: 5 },
+              }))
+            : [],
+          phase: { kind: 'event', node, event: ev.id, chosen: null },
+        };
+        const index = eventChoices(ctx, s, { event: ev.id, node }).indexOf(c);
+        const can = s.pool.lines.some(fits);
+        expect(index >= 0, `${ev.id}, seed ${seed}`).toBe(can);
+        if (!can) {
+          dropped++;
+          continue;
+        }
+        dealt++;
+        const r = applyAction(ctx, s, { type: 'eventChoose', index });
+        if (!r.ok) throw new Error(`${ev.id}: ${r.error}`);
+        const joined = r.state.units.filter((u) => u.uid < 900);
+        expect(joined.length, ev.id).toBe(1);
+        expect(fits(joined[0]!.def), `${ev.id} gave ${joined[0]!.def}`).toBe(true);
+      }
+      expect(dealt, ev.id).toBeGreaterThan(0);
+      expect(dropped, ev.id).toBeGreaterThan(0);
+    }
   });
 });
 

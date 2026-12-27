@@ -6393,3 +6393,10 @@ site stay: they lift the fog, and never showed the boss. Older saves still load.
 
 Asked for by the user. Every card at the Dice Den is a bet, so its Walk away button is always there (`canLeave` on the event). On event cards the tag "For the next 5
 fights" under the boxes is gone: the "You get" line says it, as a gamble's prize line already did.
+
+## Fix: a card that promises a Barrow Host unit gives one (2026-12-27)
+
+Reported by the user: a card promised a random Barrow Host unit and a Ballista joined (by its cost of 3, the Ghost Regiment's). When the run's pool had no unit of the promised faction or class at
+that cost, any unit of the cost joined instead. Such a card is now not dealt, as with a fixed recruit outside the pool (spec 0032). This covers Raise the dead, Hire a risen,
+Lead them and the bard's Let them join, which now promises a Herald outright. Over 2000 seeds, 486 runs have the Barrow Host; 32 of those have no 2-cost line of it and 50 no
+3-cost one, and 281 of all runs have no 2-cost Herald.

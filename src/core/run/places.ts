@@ -323,10 +323,15 @@ export function duelPrize(
 export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event' | 'rolled' | 'node'>) {
   const def = ctx.content.db.events[ph.event];
   if (!def) return [];
-  // A choice that recruits a line outside the run pool is not offered (spec 0032).
+  // A choice that recruits a line outside the run pool is not offered (spec 0032), nor one that promises
+  // a unit of a faction or class at a cost the pool has none of.
   const outside = (c: EventChoice): boolean =>
     c.outcomes.some(
-      (o) => o.kind === 'recruit' && !s.pool.lines.includes(ctx.content.lineRoot.get(o.unit) ?? o.unit),
+      (o) =>
+        (o.kind === 'recruit' && !s.pool.lines.includes(ctx.content.lineRoot.get(o.unit) ?? o.unit)) ||
+        (o.kind === 'randomUnit' &&
+          o.trait !== undefined &&
+          playerUnitPool(ctx, { cost: o.cost, trait: o.trait, lines: s.pool.lines }).length === 0),
     );
   const ev: EventDef = def.choices.some(outside)
     ? { ...def, choices: def.choices.filter((c) => !outside(c)) }

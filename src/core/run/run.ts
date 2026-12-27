@@ -1315,10 +1315,13 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       return;
     }
     case 'randomUnit': {
-      // The run pool only (spec 0032): a trait it lacks falls back to any pool line at the cost.
-      const lines = s.pool.lines;
-      const withTrait = playerUnitPool(ctx, { cost: o.cost, lines, ...(o.trait ? { trait: o.trait } : {}) });
-      const pool = withTrait.length ? withTrait : playerUnitPool(ctx, { cost: o.cost, lines });
+      // The run pool only (spec 0032). Never another faction or class than the card says: `eventChoices`
+      // drops a choice whose trait the pool lacks at this cost.
+      const pool = playerUnitPool(ctx, {
+        cost: o.cost,
+        lines: s.pool.lines,
+        ...(o.trait ? { trait: o.trait } : {}),
+      });
       if (!pool.length) {
         s.gold += o.cost * ctx.config.units.goldPerCost;
         return;

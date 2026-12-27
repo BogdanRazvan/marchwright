@@ -32,7 +32,7 @@ gambles with stated odds, and fights. Act 1 and act 2 share one pool of 37 event
 | `scoutBoss` | Removed 2026-12-27: no event shows the boss's escort. |
 | `replaceItem {take, give}` | Takes one copy of an item you own (inventory first, then units) and gives others. Built from a roll. |
 | `peek` | Shows what one sealed card holds; the event stays open. |
-| `randomUnit {cost, trait?}` | As before, from one faction or class when `trait` is set. |
+| `randomUnit {cost, trait?}` | As before, from one faction or class when `trait` is set. The card is not dealt when the run's pool has no such unit at that cost (2026-12-27). |
 
 Omens (`Omen`):
 
