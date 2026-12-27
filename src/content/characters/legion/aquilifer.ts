@@ -79,7 +79,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1120,
+    maxHp: 1280,
     armor: 16,
     magicResist: 26,
     moveSpeed: 1.6,
@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'raise_standard_aquilifer',
       name: 'Raise the Standard',
       description:
-        'Plants a standard nearby that [buff:speeds up] and [heal:heals] allies around it. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max HP] instead.',
+        'Plants a standard nearby that [buff:speeds up] and [buff:toughens] allies around it. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
           target: {

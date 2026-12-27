@@ -104,7 +104,7 @@ export default defineCharacter({
       name: 'Blood Totem',
       role: 'Blood spilled near it feeds the horde twice.',
       description:
-        'When a unit dies within {triggers.0.within} cells, friend or foe, every orc gains [buff:another rage stack]. Every [time:{triggers.2.intervalSec}s] it [heal:heals allies within {2.0.target.radius} cells for {2.0.0}].',
+        'When a unit dies within {triggers.0.within} cells, friend or foe, every orc gains [buff:another rage stack]. Every [time:{triggers.2.intervalSec}s] it gives allies within {2.0.target.radius} cells [buff:a rage stack].',
       triggers: [
         {
           trigger: 'onAllyDeath',
@@ -136,24 +136,9 @@ export default defineCharacter({
         },
         {
           trigger: 'onInterval',
-          intervalSec: 1,
+          intervalSec: 5,
           steps: [
-            {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 2,
-                team: 'allies',
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    flat: 40,
-                  },
-                },
-              ],
-            },
+            { target: { kind: 'area', center: 'self', radius: 2, team: 'allies' }, effects: [rage(12)] },
           ],
         },
       ],

@@ -127,13 +127,19 @@ describe('the Hourglass Monks lines', () => {
     expect(eventsOf(sure, 'strikeMarked').some((s) => s.uid === uidOf(sure, 'chronicler'))).toBe(true);
   });
 
-  it('Sand Novice: quickens herself and her allies; mends the most hurt ally', () => {
+  it('Sand Novice: quickens herself and her allies; lends the time of the hardest hitting enemy', () => {
     const r = fight([setup('sand_novice', 3, 5, caster), setup('clock_knight', 3, 4, quiet)], [dummy(3, 1)]);
     expect(statuses(r, uidOf(r, 'sand_novice'), 'quicken').length).toBeGreaterThan(0);
     expect(statuses(r, uidOf(r, 'clock_knight'), 'quicken').length).toBeGreaterThan(0);
-    const hurt = fight([setup('sand_novice', 3, 3, noCast)], [setup('t_striker', 3, 2, still)]);
-    const nov = uidOf(hurt, 'sand_novice');
-    expect(eventsOf(hurt, 'heal').some((h) => h.source === nov && h.amount > 0)).toBe(true);
+    const strong = { bonus: { flat: { moveSpeed: -100, attackDamage: 200 } } };
+    const tough = { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } };
+    const lent = fight(
+      [setup('sand_novice', 3, 6, noCast), setup('t_striker', 3, 3, strong)],
+      [dummy(3, 2), setup('t_striker', 4, 2, tough)],
+    );
+    const taken = eventsOf(lent, 'statusApplied').find((e) => e.status === 'time_taken')!;
+    expect(taken.uid).toBe(uidOf(lent, 't_striker', 'enemy'));
+    expect(statuses(lent, uidOf(lent, 't_striker'), 'time_lent').length).toBeGreaterThan(0);
   });
 
   it('Moth of Hours: slows time around its target; strikes again between seconds', () => {

@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'diagonal',
       name: 'Diagonal',
       description:
-        'Beams cross on both diagonals through his target. Enemies on them take [magic:{0.0}], and allies on them heal [heal:{1.0.amount.pct.value}% of max HP].',
+        'Beams cross on both diagonals through his target. Enemies on them take [magic:{0.0}], and allies on them gain [buff:{1.0.buff.stats.pct.attackDamage}% attack damage] for [time:{1.0.buff.durationSec}s].',
       steps: [
         {
           target: {
@@ -120,12 +120,12 @@ export default defineCharacter({
           },
           effects: [
             {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 10,
-                },
+              type: 'buff',
+              buff: {
+                id: 'consecrated',
+                durationSec: 4,
+                stacking: 'refresh',
+                stats: { pct: { attackDamage: 20 } },
               },
             },
           ],

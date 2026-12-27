@@ -129,7 +129,7 @@ export default defineCharacter({
       name: 'Briar Bloom',
       role: 'Feeds on the fall of the fallen.',
       description:
-        'When an enemy dies within {0.within} cells of him, he [heal:heals {0.0.0}] and it bursts into thorns: enemies next to it take [magic:{0.1.0}].',
+        'When an enemy dies within {0.within} cells of him, he gains [buff:{0.0.0} mana] and it bursts into thorns: enemies next to it take [magic:{0.1.0}].',
       triggers: [
         {
           trigger: 'onEnemyDeath',
@@ -137,7 +137,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 12 } } }],
+              effects: [{ type: 'gainMana', amount: { flat: 20 } }],
             },
             {
               target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },

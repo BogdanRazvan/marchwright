@@ -228,22 +228,25 @@ describe('the Briar Crone line', () => {
     expect(rooted.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('Drink the Snare heals an ally that hits a rooted enemy, and only then', () => {
-    const r = fight(
-      [setup('briar_crone', 3, 5, mana), setup('t_striker', 3, 3, { hpPct: 40, ...still })],
-      [dummy(3, 2)],
-    );
+  it('Driven Thorns hurts a rooted enemy each time an ally hits it, and only then', () => {
+    const r = fight([setup('briar_crone', 3, 5, mana), setup('t_striker', 3, 3, still)], [dummy(3, 2)]);
     const ally = uidOf(r, 't_striker');
     const crone = uidOf(r, 'briar_crone');
     const foe = uidOf(r, 't_dummy', 'enemy');
-    const heals = eventsOf(r, 'heal').filter((e) => e.source === crone && e.target === ally);
-    expect(heals.length).toBeGreaterThan(0);
     const roots = eventsOf(r, 'statusApplied').filter((e) => e.uid === foe && e.status === 'root');
-    for (const h of heals) expect(roots.some((e) => h.tick >= e.tick && h.tick < e.untilTick!)).toBe(true);
-    const first = roots[0]!;
-    const early = eventsOf(r, 'damage').filter((e) => e.source === ally && e.tick < first.tick);
-    expect(heals.every((h) => h.tick >= first.tick)).toBe(true);
-    expect(early.length + heals.length).toBeGreaterThan(0);
+    const rooted = (tick: number) => roots.some((e) => tick >= e.tick && tick < e.untilTick!);
+    const blows = eventsOf(r, 'damage').filter((e) => e.source === ally && e.cause === 'attack');
+    const thorns = (tick: number) =>
+      eventsOf(r, 'damage').some(
+        (e) => e.source === crone && e.target === foe && e.cause !== 'attack' && e.tick === tick,
+      );
+    const casts = new Set(eventsOf(r, 'abilityCast').map((e) => e.tick));
+    const on = blows.filter((e) => rooted(e.tick) && !casts.has(e.tick));
+    const off = blows.filter((e) => !rooted(e.tick) && !casts.has(e.tick));
+    expect(on.length).toBeGreaterThan(0);
+    expect(off.length).toBeGreaterThan(0);
+    expect(on.every((e) => thorns(e.tick))).toBe(true);
+    expect(off.some((e) => thorns(e.tick))).toBe(false);
   });
 
   it('the roots of the Thorn Matriarch leave a trap that hurts', () => {
@@ -354,14 +357,14 @@ describe('the Thorncaller line', () => {
     expect(bled.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('Briar Bloom heals him when a nearby enemy falls', () => {
+  it('Briar Bloom gives him mana when a nearby enemy falls', () => {
     const r = fight(
-      [setup('thorncaller', 3, 3, { ...mana, hpPct: 0.5 })],
+      [setup('thorncaller', 3, 3, still)],
       [setup('t_frail', 3, 2, still), setup('t_frail', 4, 2, still)],
     );
     const me = uidOf(r, 'thorncaller');
     const dead = eventsOf(r, 'unitDied')[0]!;
-    expect(eventsOf(r, 'heal').some((e) => e.target === me && e.tick >= dead.tick)).toBe(true);
+    expect(eventsOf(r, 'mana').some((e) => e.uid === me && e.tick === dead.tick && e.mana >= 15)).toBe(true);
   });
 
   it('from 2 stars, an enemy that dies near him bursts and hurts those next to it', () => {

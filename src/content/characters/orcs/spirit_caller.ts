@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'blood_totem_spirit_caller',
       name: 'Blood Totem',
       description:
-        'Plants a totem that [heal:heals] allies near it. Each death near it gives every orc a [buff:rage stack]. If it still stands, she [heal:heals it for {0.0.full.0.amount.pct.value}%] instead.',
+        'Plants a totem that gives allies near it [buff:rage stacks]. Each death near it gives every orc one. If it still stands, she [heal:heals it for {0.0.full.0.amount.pct.value}%] instead.',
       steps: [
         {
           target: {

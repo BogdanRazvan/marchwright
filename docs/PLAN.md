@@ -6346,3 +6346,33 @@ Asked for by the user (spec 0169). The 17 support lines of the Mystics are Heral
 Asked for by the user. The board opens one zoom level closer than fits, and a level is half the size, so nothing in between was possible. The lineup now takes a share of its level (`room` in `BattleView3D`): the largest view, up to that level, in which the board, the heads on its far row, the bench and the barrel stand clear of the top band. At 1600×900 that is about 0.85 of the old size. The fight eases back to its full size, and one wheel step in does the same before it. The boss warning moved from under the cards to under the items.
 
 **Fixed later the same day**: on a sharp screen the view jumped closer after a few seconds and hid the back row again. The automatic quality had lowered the canvas resolution, and the zoom level kept its number, which then meant a larger size. The level now follows the resolution, in the lineup and in a fight.
+
+## Change: fewer heals (2026-12-27)
+
+Asked for by the user: "game needs less heals not more". Healing allies is now the main job of five lines: Monk, Acolyte, Moon Priestess, Silvered Sister and Sun Priestess (spec 0170). The Reader, Bishop, Sand Novice, Briar Crone, Thorncaller and Dream Knight, and the Skull Totem and the two later Legion standards, do something of their own instead. The Monk line heals about a third less.
+
+| | Before | After |
+|---|---|---|
+| Healing as a share of damage (4,500 random fights, 7 a side) | 8.8% | 6.1% |
+| Average fight | 23.8 s | 23.4 s |
+| Monk, Priest, Cardinal: healing a fight, % of one unit's health | 110, 99, 177 | 77, 64, 139 |
+| Gauntlet act 1 battle, elite, boss | 70, 80, 84% | 69, 80, 83% |
+| act 2 | 51, 9, 48% | 51, 8, 45% |
+| act 3 | 55, 11, 36% | 57, 11, 35% |
+
+Win rate of random teams with the unit, 1, 2 and 3 stars (400 fights before, 700 after, ±3 points):
+
+| Line | Before | After |
+|---|---|---|
+| Reader | 68, 71, 70% | 68, 70, 68% |
+| Bishop | 53, 57, 57% | 55, 55, 57% |
+| Sand Novice | 57, 61, 57% | 60, 62, 58% |
+| Briar Crone | 60, 58, 60% | 60, 58, 59% |
+| Thorncaller | 68, 65, 64% | 68, 64, 62% |
+| Dream Knight | 53, 45, 48% | 54, 47, 47% |
+| Aquilifer, Eagle Bearer | 57, 57% | 54, 59% |
+| Skull Seer, Spirit Caller | 66, 68% | 62, 69% |
+| Monk | 57, 58, 57% | 57, 58, 55% |
+
+- **The Hourglass bonus is slightly over its band, as before**: 4 and 6 members give 5.6 and 5.9% a unit, were 6.0 and 5.6% (60 seeds; target 3 to 5.5%).
+- **Left alone**: lines that heal only themselves, small shared heals (Paladin, Ravager, Errata, the Lord of the Hunt), lines that repair what they summoned, the Orc and Moonbound bonuses, and items.

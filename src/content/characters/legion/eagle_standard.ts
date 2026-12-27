@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Standard',
       role: 'A standard the line forms around.',
       description:
-        'Allies within {0.0.target.radius} cells attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and are [heal:healed for {1.0.0}] every [time:{triggers.1.intervalSec}s]. It counts as an ally for Shield Wall.',
+        'Allies within {0.0.target.radius} cells attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and have [buff:+{0.0.0.buff.stats.flat.armor} armor and magic resist]. It counts as an ally for Shield Wall.',
       triggers: [
         {
           trigger: 'onInterval',
@@ -124,32 +124,11 @@ export default defineCharacter({
                     durationSec: 1.2,
                     stats: {
                       pct: {
-                        attackSpeed: 12,
+                        attackSpeed: 18,
                       },
+                      flat: { armor: 25, magicResist: 25 },
                     },
                     stacking: 'refresh',
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        {
-          trigger: 'onInterval',
-          intervalSec: 2,
-          steps: [
-            {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 2,
-                team: 'allies',
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    flat: 75,
                   },
                 },
               ],

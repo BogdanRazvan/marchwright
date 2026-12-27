@@ -98,14 +98,14 @@ export default defineCharacter({
       id: 'rouse_waking_lord',
       name: 'Rouse',
       description:
-        "Gains a [time:{0.0.durationSec}s] [shield:shield of {0.0}]; who breaks it sleeps [time:{0.0.onBreak.0.effects.0.durationSec}s]. Allies within {1.target.radius} cells [heal:heal {1.1.amount.pct.value}%], wake, and can't be stunned, rooted or lulled for [time:{1.2.buff.durationSec}s].",
+        "Gains a [time:{0.0.durationSec}s] [shield:shield of {0.0}]; who breaks it sleeps [time:{0.0.onBreak.0.effects.0.durationSec}s]. Allies within {1.target.radius} cells wake and can't be stunned, rooted or lulled for [time:{1.1.buff.durationSec}s].",
       steps: [
         {
           target: { kind: 'self' },
           effects: [
             {
               type: 'shield',
-              amount: { pct: { of: 'selfMaxHp', value: 17 } },
+              amount: { pct: { of: 'selfMaxHp', value: 40 } },
               durationSec: 4,
               onBreak: [{ target: { kind: 'eventSource' }, effects: [{ type: 'sleep', durationSec: 2.5 }] }],
             },
@@ -115,7 +115,6 @@ export default defineCharacter({
           target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
           effects: [
             { type: 'rouse', passMinSec: 1 },
-            { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 9 } } },
             { type: 'buff', buff: { id: 'wide_awake', durationSec: 3, stacking: 'refresh', steady: true } },
           ],
         },

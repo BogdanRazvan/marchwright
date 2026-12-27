@@ -102,20 +102,16 @@ export default defineCharacter({
       id: 'the_end_storyteller',
       name: 'The End',
       description:
-        "Heals allies [heal:{0.0.amount.pct.value}% of max HP]. Enemies take [magic:{1.0}]; under {1.0.executeBelowPct}% health they die (bosses don't). Once, the first fallen ally returns at {2.0}%.",
+        'Every enemy takes [magic:{0.0}], and any already under {0.0.executeBelowPct}% health (not a boss) dies. Once, the first fallen ally returns at {1.0}% health.',
       steps: [
-        {
-          target: { kind: 'all', team: 'allies' },
-          effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 8 } } }],
-        },
         {
           target: { kind: 'all', team: 'enemies' },
           effects: [
             {
               type: 'damage',
-              amount: { pct: { of: 'selfAttackDamage', value: 58 } },
+              amount: { pct: { of: 'selfAttackDamage', value: 112 } },
               damageType: 'magic',
-              executeBelowPct: 11,
+              executeBelowPct: 16,
             },
           ],
         },

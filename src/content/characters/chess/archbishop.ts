@@ -98,17 +98,28 @@ export default defineCharacter({
       id: 'diagonal_archbishop',
       name: 'Diagonal',
       description:
-        'Beams cross on both diagonals through his target: [magic:{0.0}] to enemies. Allies [heal:heal {1.0.amount.pct.value}% of max HP] and lose their ailments.',
+        'Beams cross on both diagonals through his target: [magic:{0.0}] to enemies. Allies lose their ailments and gain [buff:{1.0.buff.stats.pct.attackDamage}% attack damage] for [time:{1.0.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'diagonals', team: 'enemies' },
           effects: [
-            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 145 } }, damageType: 'magic' },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 165 } }, damageType: 'magic' },
           ],
         },
         {
           target: { kind: 'diagonals', team: 'allies' },
-          effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 11 } } }, { type: 'cleanse' }],
+          effects: [
+            {
+              type: 'buff',
+              buff: {
+                id: 'consecrated',
+                durationSec: 4,
+                stacking: 'refresh',
+                stats: { pct: { attackDamage: 35 } },
+              },
+            },
+            { type: 'cleanse' },
+          ],
         },
       ],
     },

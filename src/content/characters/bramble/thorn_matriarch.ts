@@ -131,18 +131,24 @@ export default defineCharacter({
     },
     passive: {
       id: 'briar_ward',
-      name: 'Drink the Snare',
-      role: 'Whoever strikes the snared drinks from them.',
+      name: 'Driven Thorns',
+      role: 'Every blow on the snared drives the thorns in.',
       description:
-        "When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of the Thorn Matriarch's attack damage].",
+        'When an ally hits a rooted enemy with a basic attack, the thorns bite deeper: that enemy takes [magic:{0.0.0}].',
       triggers: [
         {
           trigger: 'onAllyHit',
           targetHas: 'root',
           steps: [
             {
-              target: { kind: 'eventSource' },
-              effects: [{ type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 60 } } }],
+              target: { kind: 'eventTarget' },
+              effects: [
+                {
+                  type: 'damage',
+                  damageType: 'magic',
+                  amount: { pct: { of: 'selfAttackDamage', value: 45 } },
+                },
+              ],
             },
           ],
         },

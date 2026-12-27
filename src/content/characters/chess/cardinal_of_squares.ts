@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'diagonal_cardinal_of_squares',
       name: 'Diagonal',
       description:
-        "Beams cross on his target's diagonals and pulse {0.0.pulses} times: [magic:{0.0.effects.0}] to enemies. Allies [heal:heal {0.0.allies.0.amount.pct.value}% of max HP] and lose ailments.",
+        "Beams cross on his target's diagonals and pulse {0.0.pulses} times: [magic:{0.0.effects.0}] to enemies. Allies lose ailments and gain [buff:{0.0.allies.0.buff.stats.pct.attackDamage}% attack damage] for [time:{0.0.allies.0.buff.durationSec}s].",
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -117,12 +117,20 @@ export default defineCharacter({
               effects: [
                 {
                   type: 'damage',
-                  amount: { pct: { of: 'selfAttackDamage', value: 72 } },
+                  amount: { pct: { of: 'selfAttackDamage', value: 80 } },
                   damageType: 'magic',
                 },
               ],
               allies: [
-                { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 5 } } },
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'consecrated',
+                    durationSec: 3,
+                    stacking: 'refresh',
+                    stats: { pct: { attackDamage: 35 } },
+                  },
+                },
                 { type: 'cleanse' },
               ],
             },

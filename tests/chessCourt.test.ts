@@ -149,7 +149,7 @@ describe('the Chess Court lines', () => {
     expect(new Set(hits(r, k).map((h) => h.target)).size).toBeGreaterThanOrEqual(2);
   });
 
-  it('Diagonal: hurts enemies and heals allies on the diagonals through the target, nobody else', () => {
+  it('Diagonal: hurts enemies and strengthens allies on the diagonals through the target, nobody else', () => {
     const hurt = { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } }, hpPct: 50 };
     const r = fight(
       [setup('bishop', 1, 5, caster), setup('t_dummy', 5, 5, hurt), setup('t_dummy', 3, 5, hurt)],
@@ -165,8 +165,10 @@ describe('the Chess Court lines', () => {
       expect(Math.abs(c.x - t.x)).toBe(Math.abs(c.y - t.y));
     }
     expect(atCast.length).toBeGreaterThan(0);
-    const heals = eventsOf(r, 'heal').filter((h) => h.source === b && h.tick === cast.tick);
-    expect(heals.length).toBeGreaterThan(0);
+    const blessed = eventsOf(r, 'statusApplied').filter(
+      (s) => s.status === 'consecrated' && s.tick === cast.tick,
+    );
+    expect(blessed.length).toBeGreaterThan(0);
   });
 
   it('Gambit: the queen grows stronger each time an ally falls', () => {

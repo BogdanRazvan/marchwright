@@ -2643,7 +2643,7 @@ class Battle {
     }
   }
 
-  /** A basic attack landed: the attacker's whole team hears it (spec 0166, Drink the Snare). */
+  /** A basic attack landed: the attacker's whole team hears it (spec 0166, Driven Thorns). */
   missed(a: Unit): void {
     for (const o of this.enemiesOf(a))
       this.fire(o, 'onEnemyMiss', { cause: 'item', eventTarget: a, depth: 0 });

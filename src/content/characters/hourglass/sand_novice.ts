@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Hourglass Monks' rare healer (spec 0125): she turns the glass so her brothers act sooner. */
+/** The Hourglass Monks' rare support (spec 0125): she turns the glass so her brothers act sooner. */
 export default defineCharacter({
   id: 'sand_novice',
   name: 'Sand Novice',
@@ -133,29 +133,38 @@ export default defineCharacter({
     passive: {
       id: 'borrowed_time',
       name: 'Borrowed Time',
-      role: 'Sand runs back into the glass.',
+      role: 'He never spends his own.',
       description:
-        'Every [time:{0.intervalSec}s] the most hurt ally (himself included) heals [heal:{0.0.0.amount.pct.value}% of max HP].',
+        'Every [time:{0.intervalSec}s] he takes time from the enemy that hits hardest and lends it to your hardest hitter: for [time:{0.0.0.buff.durationSec}s] one attacks [weak:{-0.0.0.buff.stats.pct.attackSpeed}% slower], the other [buff:{0.1.0.buff.stats.pct.attackSpeed}% faster].',
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 5,
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
+              target: { kind: 'strongest' },
               effects: [
                 {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 6,
-                    },
+                  type: 'buff',
+                  buff: {
+                    id: 'time_taken',
+                    durationSec: 3,
+                    stacking: 'refresh',
+                    stats: { pct: { attackSpeed: -15 } },
+                  },
+                },
+              ],
+            },
+            {
+              target: { kind: 'strongestAwake', team: 'allies' },
+              effects: [
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'time_lent',
+                    durationSec: 3,
+                    stacking: 'refresh',
+                    stats: { pct: { attackSpeed: 15 } },
                   },
                 },
               ],

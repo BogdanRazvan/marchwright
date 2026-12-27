@@ -97,18 +97,15 @@ export default defineCharacter({
       id: 'rouse',
       name: 'Rouse',
       description:
-        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. He and allies within {1.target.radius} cells heal [heal:{1.1.amount.pct.value}% of max HP], and any sleep, stun or root on them ends.',
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Any sleep, stun or root on him and allies within {1.target.radius} cells ends.',
       steps: [
         {
           target: { kind: 'self' },
-          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 14 } }, durationSec: 4 }],
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 30 } }, durationSec: 4 }],
         },
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
-          effects: [
-            { type: 'rouse', passMinSec: 1 },
-            { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 7 } } },
-          ],
+          effects: [{ type: 'rouse', passMinSec: 1 }],
         },
       ],
     },
