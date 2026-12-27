@@ -6419,3 +6419,23 @@ two tiers (2.35: 35 in 100 are tier 3, dealt to the most valuable units first). 
 | after | 99 | 99 | 93 | 91 | 89 | 80 | 73 |
 
 `npm run gauntlet`: act 3 fights 57 to 60%, elites 10 to 13%, boss 38% unchanged; acts 1 and 2 unchanged.
+
+## Change: Bramble Pact, Moonbound and Chess Court buffed (2026-12-27)
+
+Asked for by the user: these three factions lost most fights at 4 and 6 units. Their bonuses were already in their budget (Moonbound 6 over it), so most of the raise is in the units.
+
+- **Bramble Pact**: all 18 units +9% health, +6% attack damage.
+- **Moonbound**: the Pack Runner and Hulking Brute lines +9% health, +6% attack damage; the other four lines +4.5% and +3% (Moon Priestess herself +3% and +2%), as the full raise made
+  them too strong outside their own faction.
+- **Chess Court**: all 18 units +6% health, +5% attack damage. At 4 and 6 units a capture deals 190% more (was 160%) and stuns for 0.5s (was 0.35s); the royal bonus at 6 is 3% (was 6%).
+
+| Fights won, 8 a side, equal cost, no items (±2) | 3 units | 4 units | 6 units |
+|---|---|---|---|
+| Bramble Pact | 46 > 51% | 42 > 50% | 39 > 51% |
+| Moonbound | 48 > 52% | 42 > 47% | 41 > 49% |
+| Chess Court | 46 > 51% | 39 > 46% | 46 > 57% |
+
+- **Bonus budget** (`npm run factions`, 3 to 5.5% a slot): Bramble 2 and 6 3.8 and 4.6% (were 3.5 and 5.1), Moonbound 3 and 6 4.0 and 6.9% (3.7 and 6.7), Chess 2, 4 and 6 4.9, 4.2 and 5.5%
+  (4.7, 3.5 and 5.2). Moonbound 6 is still over, as before.
+- **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 85, 43, 38% > 85, 43, 36%.
+- The match model and the bank of even matches were rebuilt.

@@ -642,15 +642,15 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Members move as their pieces. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage, and a stun for {chess.checkStunSec}s.',
-        chess: { capturePct: 160, checkStunSec: 0.35 },
+        chess: { capturePct: 190, checkStunSec: 0.5 },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'Members move as their pieces; a capture deals {chess.capturePct}% more and stuns for {chess.checkStunSec}s. Members have {chess.royalPct}% more health and attack damage until their last king falls.',
-        chess: { capturePct: 160, checkStunSec: 0.35, royalPct: 6 },
-        memberStats: { pct: { maxHp: 6, attackDamage: 6 } },
+        chess: { capturePct: 190, checkStunSec: 0.5, royalPct: 3 },
+        memberStats: { pct: { maxHp: 3, attackDamage: 3 } },
       }),
     ],
   },

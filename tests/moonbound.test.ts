@@ -198,7 +198,8 @@ describe('the Moon Priestess line', () => {
         setup('farmhand', 4, 4, quiet),
         setup('t_dummy', 2, 4, still),
       ],
-      [setup('t_striker', 3, 2, still)],
+      // Sturdy: it has to outlive her first howl.
+      [setup('t_striker', 3, 2, { bonus: { flat: { moveSpeed: -100, maxHp: 5000 } } })],
     );
     const tick = turns(r, uidOf(r, 'voice_of_the_moon'))[0]!.tick;
     expect(turns(r, uidOf(r, 'farmhand'))[0]?.tick).toBeGreaterThan(tick);

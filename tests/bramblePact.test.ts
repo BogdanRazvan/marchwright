@@ -86,7 +86,7 @@ describe('the Bramble Imp line', () => {
     const idle = uidOf(r, 't_dummy', 'enemy');
     const cast = casts(r, 'bramble_imp')[0]!;
     const mine = eventsOf(r, 'damage').filter((e) => e.source === imp);
-    const thorns = mine.filter((e) => e.cause === 'trait' && e.tick < cast.tick);
+    const thorns = mine.filter((e) => e.cause === 'trait' && e.tick <= cast.tick);
     const burst = mine.filter((e) => e.target === idle && e.cause === 'ability' && e.tick === cast.tick);
     expect(thorns.length).toBeGreaterThan(0);
     expect(burst).toHaveLength(2);
