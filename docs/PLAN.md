@@ -6379,4 +6379,4 @@ Win rate of random teams with the unit, 1, 2 and 3 stars (400 fights before, 700
 
 ## Change: faction and class marks painted on the board (2026-12-27)
 
-Picked by the user out of 12 designs (spec 0171, on trial). The white pill with two icons under each unit is gone; the same marks lie flat on the square in front of the unit, and turn to face the viewer when the board is turned.
+Picked by the user out of 12 designs (spec 0171). The white pill with two icons under each unit is gone; the same marks lie flat on the square in front of the unit, and turn to face the viewer when the board is turned.

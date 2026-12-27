@@ -1,7 +1,7 @@
 # 0171. Faction and class marks painted on the board
 
 **Date**: 2026-12-27
-**Status**: Built 2026-12-27, on trial (the user picked option E, "Painted on the tile", out of 12: "try E")
+**Status**: Built 2026-12-27 and kept (the user picked option E, "Painted on the tile", out of 12)
 
 ## Why
 
