@@ -732,7 +732,6 @@ function outcomeGold(ctx: GameCtx, s: RunState, o: EventOutcome): number {
       return 5;
     case 'loseRandomItem':
       return -(TIER_GOLD[o.tier ?? 1] ?? 5);
-    case 'scoutBoss':
     case 'peek':
       return 1;
     case 'omen':

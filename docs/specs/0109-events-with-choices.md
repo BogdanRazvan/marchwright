@@ -29,7 +29,7 @@ gambles with stated odds, and fights. Act 1 and act 2 share one pool of 37 event
 | `challenge {foe?, budgetMult?, win}` | A fight the event offers. With `foe`: the picked unit duels that unit at the floor's enemy scaling; a loss wounds it (spec 0059). Without: a prepare screen fight against the act's units at `budgetMult` times a battle's budget; a loss costs health but never the last. A win applies `win`. No battle pay. |
 | `sellPicked {bonus}` | The picked unit leaves for its cost in gold plus `bonus`; its items go to the inventory. |
 | `copyPicked` | A copy of the picked unit joins (its gold worth if there's no room). |
-| `scoutBoss` | Rolls the act boss's team now and shows it on the map (as a watchtower sees a place). |
+| `scoutBoss` | Removed 2026-12-27: no event shows the boss's escort. |
 | `replaceItem {take, give}` | Takes one copy of an item you own (inventory first, then units) and gives others. Built from a roll. |
 | `peek` | Shows what one sealed card holds; the event stays open. |
 | `randomUnit {cost, trait?}` | As before, from one faction or class when `trait` is set. |

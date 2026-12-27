@@ -89,7 +89,7 @@ describe('quests (AC-2.1)', () => {
     expect(s.away?.quest).toBe('train_masters');
   });
 
-  it('with a unit away, a second quest is refused, and quests scouted earlier are gone (review)', () => {
+  it('with a unit away, a second quest is refused, and a new quest place offers none (review)', () => {
     const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
     let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
       kind: 'quests',
@@ -101,10 +101,9 @@ describe('quests (AC-2.1)', () => {
     if (s.phase.kind === 'event') s = { ...s, phase: { ...s.phase, chosen: null } };
     const i = choiceIndex(s, (l) => l.startsWith('Carry'));
     expect(err(s, { type: 'eventChoose', index: i, uid: 2 })).toBe('A unit is already away on a quest');
-    // This place's quests were scouted before the unit left: arriving now offers none.
-    const scouted: RunState = {
+    // Its camp is far ahead, so it is still away when a quest place opens.
+    const later: RunState = {
       ...away,
-      // Its camp is far ahead, so it is still away when the place opens.
       away: {
         ...away.away!,
         due: null,
@@ -112,11 +111,8 @@ describe('quests (AC-2.1)', () => {
       },
       phase: { kind: 'map' },
       path: s0.path,
-      scouted: {
-        [node]: { kind: 'offer', rolled: { kind: 'quests', quests: ['train_masters', 'carry_tribute'] } },
-      },
     };
-    const at = ok(scouted, { type: 'chooseNode', node });
+    const at = ok(later, { type: 'chooseNode', node });
     expect(at.phase.kind === 'event' && at.phase.rolled).toEqual({ kind: 'quests', quests: [] });
     expect(at.away?.unit.uid).toBe(3);
   });

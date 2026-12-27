@@ -25,7 +25,7 @@ export function choiceKind(c: EventChoice): { kind: string; icon: IconName } {
   // Spec 0109.
   if (c.sealed !== undefined) return { kind: 'Crate', icon: c.sealed ? 'lock' : 'unlock' };
   if (has('gamble')) return { kind: 'Gamble', icon: 'reroll' };
-  if (has('peek') || has('scoutBoss')) return { kind: 'Scout', icon: 'book' };
+  if (has('peek')) return { kind: 'Scout', icon: 'book' };
   if (has('sellPicked')) return { kind: 'Transfer', icon: 'coin' };
   if (has('copyPicked') || has('randomUnit')) return { kind: 'Join', icon: 'banner' };
   if (has('replaceItem')) return { kind: 'Forge', icon: 'token' };
@@ -112,7 +112,6 @@ const SAID = new Set([
   'sendAway',
   'boardStats',
   'bless',
-  'scoutBoss',
   'peek',
   'omen',
 ]);
@@ -231,9 +230,6 @@ function sortOutcomes(
         gets.push({ text: `${who}: ${modsText(o.stats)}${lasts(o.fights)}` });
         break;
       }
-      case 'scoutBoss':
-        gets.push({ text: "A look at the boss's escort, now" });
-        break;
       case 'peek':
         gets.push({ text: 'A look inside one crate' });
         break;

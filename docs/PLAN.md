@@ -6380,3 +6380,9 @@ Win rate of random teams with the unit, 1, 2 and 3 stars (400 fights before, 700
 ## Change: faction and class marks painted on the board (2026-12-27)
 
 Picked by the user out of 12 designs (spec 0171). The white pill with two icons under each unit is gone; the same marks lie flat on the square in front of the unit, and turn to face the viewer when the board is turned.
+
+## Change: no event shows the boss's escort (2026-12-27)
+
+Asked for by the user: remove the scout option for good. The Dice Den loses "Watch the tables" and the Siege Camp "Read the orders"; the Oracle Bones keep the Mystic's
+reading, which now only heals 6 health. The `scoutBoss` outcome, `RunState.scouted`, the eye on the map and the "Seen" line are gone with them. Scouts inside an excursion
+site stay: they lift the fog, and never showed the boss. Older saves still load.

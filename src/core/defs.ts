@@ -473,8 +473,6 @@ export type EventOutcome =
   | { readonly kind: 'losePicked' }
   /** A copy of the picked unit joins (its gold worth when there is no room). */
   | { readonly kind: 'copyPicked' }
-  /** The act boss's team, rolled now and shown on the map. */
-  | { readonly kind: 'scoutBoss' }
   /** One copy of `take` you own (inventory first) is swapped for `give`. */
   | { readonly kind: 'replaceItem'; readonly take: ItemId; readonly give: readonly ItemId[] }
   /** A sealed crate shows what it holds; the event stays open. */

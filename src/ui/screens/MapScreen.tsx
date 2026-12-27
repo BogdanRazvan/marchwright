@@ -18,11 +18,10 @@ import {
   tollTo,
   type MapNode,
   type RunState,
-  type Scouted,
   type Toll,
   type UnitDef,
 } from '../../core';
-import { ItemIcon, UnitPortrait } from '../components/info';
+import { UnitPortrait } from '../components/info';
 import { nodeColors } from '../theme';
 import {
   nodeLabel,
@@ -31,7 +30,6 @@ import {
   prizeLabel,
   scoutLine,
   sitePrize,
-  stars,
   LEGEND_ORDER,
   tollLabel,
 } from '../format';
@@ -322,7 +320,6 @@ export function MapScreen() {
               )}
               {n.type === 'boss' && boss && <BossMark r={r} def={boss} />}
               {n.mark?.kind === 'bounty' && <TargetRing r={r} held={run.bounty?.target === n.id} />}
-              {run.scouted[n.id] && <SeenMark r={r} />}
               {taken.has(n.id) && <TakenMark r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
               {canGo && (
@@ -399,7 +396,6 @@ export function MapScreen() {
               Toll: <b>{tollLabel(toll)}</b> to take this road
             </span>
           )}
-          {run.scouted[shownNode.id] && <ScoutedLine seen={run.scouted[shownNode.id] as Scouted} run={run} />}
           {open.has(shownNode.id) &&
             (why ? (
               <span className="choice-why">{why}</span>
@@ -722,70 +718,6 @@ function TakenMark({ r }: { r: number }) {
       <text y={r + 18}>Taken</text>
     </g>
   );
-}
-
-/** A scouted place (spec 0059 step 4; today the act boss, by an event): a small eye under it. */
-function SeenMark({ r }: { r: number }) {
-  return (
-    <g className="map-mark seen" transform={`translate(0,${r + 2})`}>
-      <title>Scouted: pick it to see what waits there</title>
-      <path d="M-11 0Q0 -9 11 0Q0 9 -11 0Z" />
-      <circle r={3} />
-    </g>
-  );
-}
-
-/** What was scouted at the picked place (spec 0059 step 4): the line up, or the offer. */
-function ScoutedLine({ seen, run }: { seen: Scouted; run: RunState }) {
-  const { ctx } = useGame();
-  const db = ctx.content.db;
-  const portrait = (def: string, items: readonly string[], key: number, note?: string) => (
-    <span key={key} className="seen-unit" title={db.units[def]?.name}>
-      <UnitPortrait def={def} size={40} animate={false} />
-      <span>
-        {stars(db.units[def]?.stars ?? 1)}
-        {note ? ` ${note}` : ''}
-      </span>
-      {items.length > 0 && (
-        <span className="seen-items">
-          {items.map((it, i) => (
-            <ItemIcon key={i} id={it} size={16} />
-          ))}
-        </span>
-      )}
-    </span>
-  );
-  if (seen.kind === 'enemy')
-    return (
-      <span className="map-dock-seen">Seen: {seen.team.map((u, i) => portrait(u.def, u.items, i))}</span>
-    );
-  const r = seen.rolled;
-  if (r.kind === 'prisoner')
-    return (
-      <span className="map-dock-seen">
-        Seen: caged {portrait(r.unit, [], 0)} guarded by {db.traits[r.guards]?.name ?? r.guards}
-      </span>
-    );
-  if (r.kind === 'band')
-    return (
-      <span className="map-dock-seen">
-        Seen: {db.bands[r.band]?.name}{' '}
-        {r.members.map((m, i) => portrait(m.def, m.items, i, i === r.champion ? 'Champion' : undefined))}
-        offers {portrait(r.offer, [], r.members.length)}
-      </span>
-    );
-  if (r.kind === 'quests')
-    return (
-      <span className="map-dock-seen">
-        Seen:{' '}
-        {r.quests.length
-          ? r.quests.map((q) => db.quests[q]?.name ?? q).join(', ')
-          : run.away
-            ? 'no errands while your unit is away'
-            : 'no errands posted'}
-      </span>
-    );
-  return null;
 }
 
 /** A toll on a road (spec 0059): the health it takes, as a loss (“−6”) beside a broken heart. */

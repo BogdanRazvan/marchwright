@@ -188,18 +188,6 @@ describe('saves inside a site (spec 0071 AC-14)', () => {
 });
 
 describe('the march clocks inside a site (spec 0071 AC-5, review fixes)', () => {
-  it('keeps what was scouted on the act map when you enter a site place', () => {
-    const { s, gate } = atGate(5);
-    const inside = ok(s, { type: 'chooseNode', node: gate });
-    const site = inside.map.sites![gate]!;
-    const gateFloor = inside.map.nodes[gate]!.floor;
-    // An act place on the floor of the first site place, scouted.
-    const ahead = actNodes(inside.map).find((n) => n.floor === gateFloor + 1)!;
-    const seen = { ...inside, scouted: { [ahead.id]: { kind: 'enemy' as const, team: [] } } };
-    const r = ok(seen, { type: 'chooseNode', node: site.first[0]! });
-    expect(r.scouted[ahead.id]).toBeDefined();
-  });
-
   it('books health lost inside a site on the gate floor', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const log: BotLog = { picks: [] };

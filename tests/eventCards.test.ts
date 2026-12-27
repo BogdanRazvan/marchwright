@@ -105,12 +105,11 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.said).toBe(true);
   });
 
-  it('a blessing, a scouting and an omen say what they give in green (2026-12-14)', () => {
+  it('a blessing and an omen say what they give in green (2026-12-14)', () => {
     const l = choiceLedger(
       choice('Pay for a lesson (4 gold): your Blades gain 15% attack speed', [
         { kind: 'gold', amount: -4 },
         { kind: 'bless', stats: { pct: { attackSpeed: 15 } }, trait: 'blade' },
-        { kind: 'scoutBoss' },
         { kind: 'omen', omen: { kind: 'bossHp', pct: 15 } },
       ]),
       { ...names, trait: () => 'Blade' },
@@ -118,7 +117,6 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.pays).toEqual([{ text: '4 gold', icon: 'coin' }]);
     expect(l.gets.map((g) => g.text)).toEqual([
       'Your Blades: +15% attack speed',
-      "A look at the boss's escort, now",
       "The act's boss fights with 15% less health",
     ]);
     expect(l.said).toBe(true);

@@ -160,13 +160,6 @@ describe('event outcomes (spec 0109)', () => {
     expect(s.phase).toMatchObject({ kind: 'prepare', context: 'eventFight', chosen: true });
   });
 
-  it('shows the boss of the act on the map', () => {
-    let s = at('siege_camp');
-    s = ok(s, { type: 'eventChoose', index: card(s, 'Read the orders') });
-    const boss = Object.values(s.map.nodes).find((n) => n.type === 'boss')!;
-    expect(s.scouted[boss.id]).toMatchObject({ kind: 'enemy' });
-  });
-
   it('rolls the forge’s cards from what you own', () => {
     const recipe = ctx.content.db.recipes[0]!;
     const [a] = recipe.inputs;

@@ -171,7 +171,7 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       return 'away';
     if (typeof a.quest !== 'string' || !ctx.content.db.quests[a.quest]) return 'away quest';
   }
-  // Spec 0059 step 4: the open bounty, what was scouted.
+  // Spec 0059 step 4: the open bounty.
   if (v.bounty !== null && !(isObj(v.bounty) && String(v.bounty.target) in nodes)) return 'bounty';
   // Spec 0071: gates taken, and the site you stand in.
   const place = (id: unknown): Record<string, unknown> | null => {
@@ -205,17 +205,6 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     }
     if (isObj(phaseNode?.site) && v.phase && isObj(v.phase) && v.phase.node !== st.path[st.path.length - 1])
       return 'site phase';
-  }
-  if (!isObj(v.scouted)) return 'scouted';
-  for (const [id, seen] of Object.entries(v.scouted)) {
-    if (!(id in nodes) || !isObj(seen)) return 'scouted';
-    if (seen.kind === 'enemy') {
-      if (
-        !Array.isArray(seen.team) ||
-        seen.team.some((u) => !isObj(u) || !ctx.content.db.units[String(u.def)])
-      )
-        return 'scouted team';
-    } else if (seen.kind !== 'offer' || !isObj(seen.rolled)) return 'scouted offer';
   }
   // Spec 0059 steps 5 and 6: minigames played, and a minigame in progress.
   if (!Array.isArray(v.seenMinigames) || v.seenMinigames.some((g) => !MINIGAME_KINDS.has(String(g))))
@@ -279,7 +268,6 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     add(v.phase.enemy);
     if (isObj(v.phase.input)) add(v.phase.input.enemy);
   }
-  for (const seen of Object.values(v.scouted)) if (isObj(seen)) add(seen.team);
   const want = ctx.config.battle.bossPhasesPct.length + 1;
   for (const u of foes) {
     if (!isObj(u) || u.skills === undefined) continue;

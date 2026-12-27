@@ -37,7 +37,6 @@ import {
   questReturn,
   rollPlace,
   sendAway,
-  takeScouted,
   tradeUnit,
   winGold,
   battleBonus,
@@ -137,7 +136,6 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.act = act;
   s.map = mut(shiftMap(map, offset));
   s.path = [];
-  s.scouted = {};
   s.site = null;
   s.takenGates = [];
   delete s.trophies;
@@ -181,7 +179,6 @@ export function newRun(game: GameCtx, seed: number, act = 0, trial = 0, warlord?
     seenQuests: [],
     away: null,
     bounty: null,
-    scouted: {},
     seenMinigames: [],
     pool: mut(drawRunPool(ctx, seed)),
     boughtSlots: 0,
@@ -766,9 +763,8 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   const gate = s.site?.gate;
   healWounds(s, marchFloor(s, node.floor));
   questReturn(ctx, s, gate ?? id);
-  // Spec 0059 step 4: a bounty or a cart whose place you passed is lost; what was scouted is used.
+  // Spec 0059 step 4: a bounty or a cart whose place you passed is lost.
   if (!gate) promisesPassed(ctx, s, id);
-  const seen = takeScouted(s, id);
   switch (node.type) {
     case 'minigame':
       enterMinigame(ctx, s, act, node);
@@ -785,7 +781,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
       // A traveler or the weather (spec 0095), never the kind met last.
-      const fightEvent = seen ? null : rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent);
+      const fightEvent = rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent);
       if (fightEvent) s.lastFightEvent = fightEvent.kind;
       // The ferry (spec 0109): the next battle place is passed by.
       if (node.type === 'battle' && takeOmen(s, 'skip')) {
@@ -794,26 +790,19 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       }
       const harder = node.type !== 'boss' ? heldOmen(s, 'harder', (o) => o.on === node.type && !o.at) : null;
       if (harder) markOmen(s, harder, id);
-      // A team scouted in a save from before spec 0153 may hold another boss than the one on the map.
-      const stale =
-        node.type === 'boss' &&
-        seen?.kind === 'enemy' &&
-        !seen.team.some((u) => u.def === bossOf(ctx, s.seed, s.act).boss.unit);
       const enemy =
-        seen?.kind === 'enemy' && !stale
-          ? mut([...seen.team])
-          : node.type === 'boss'
-            ? rollBossTeam(ctx, s, act, node, ground?.terrain)
-            : stream(s, 'enemies', (r) =>
-                generateEnemies(
-                  ctx,
-                  act,
-                  node,
-                  r,
-                  ground?.terrain,
-                  harder ? { budgetMult: harder.budgetMult } : {},
-                ),
-              );
+        node.type === 'boss'
+          ? rollBossTeam(ctx, s, act, node, ground?.terrain)
+          : stream(s, 'enemies', (r) =>
+              generateEnemies(
+                ctx,
+                act,
+                node,
+                r,
+                ground?.terrain,
+                harder ? { budgetMult: harder.budgetMult } : {},
+              ),
+            );
       omensOnEnemy(ctx, s, act, node, enemy, ground?.terrain);
       s.phase = mut<Phase>({
         kind: 'prepare',
@@ -883,13 +872,10 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'encounter':
     case 'bounty':
     case 'hoard': {
-      // A place built on an event (spec 0059): it rolls its offer now (or uses an offer scouted earlier).
+      // A place built on an event (spec 0059): it rolls its offer now.
       const ev = placeEvent(ctx, node.type);
       if (!ev) fail(`No event for ${node.type}`);
-      // A hoard lost after it was scouted (spec 0107) holds nothing, whatever was seen.
-      let rolled = seen?.kind === 'offer' && !node.lost ? seen.rolled : rollPlace(ctx, s, ev, node);
-      // Quests scouted while nobody was away: with a unit away now, none are on offer.
-      if (rolled?.kind === 'quests' && s.away) rolled = { kind: 'quests', quests: [] };
+      const rolled = rollPlace(ctx, s, ev, node);
       s.phase = mut<Phase>({
         kind: 'event',
         node: id,
@@ -1432,15 +1418,6 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       if (!u) fail('No such unit');
       if (canJoin(ctx, s, u.def)) joinUnit(ctx, s, u.def);
       else s.gold += (ctx.content.db.units[u.def]?.cost ?? 1) * ctx.config.units.goldPerCost;
-      return;
-    }
-    case 'scoutBoss': {
-      const boss = Object.values(s.map.nodes).find((n) => n.type === 'boss');
-      if (!boss || s.scouted[boss.id]) return;
-      const act = currentAct(ctx, s);
-      const ground = rollTerrain(ctx, act, s.seed, boss, boss.id);
-      const team = rollBossTeam(ctx, s, act, boss, ground?.terrain);
-      s.scouted[boss.id] = mut({ kind: 'enemy' as const, team });
       return;
     }
     case 'replaceItem': {

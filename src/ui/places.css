@@ -97,7 +97,7 @@
 .warband-overlay .warband-notes {
   color: inherit;
 }
-/* A small mark on a map place: the eye of a scouted place. */
+/* A small mark on a map place. */
 .map-mark path {
   fill: #e9d9b0;
   stroke: #2a1d10;
@@ -208,32 +208,6 @@
 }
 .map-target.held circle {
   stroke-width: 2.8;
-}
-/* A scouted place: a small eye. */
-.map-mark.seen path {
-  fill: #f2e6c4;
-  stroke: #2a1d10;
-  stroke-width: 1.5;
-}
-.map-mark.seen circle {
-  fill: #2a1d10;
-}
-.map-dock-seen {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.map-dock-seen .seen-unit {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 14px;
-  line-height: 1.1;
-}
-.map-dock-seen .seen-items {
-  display: inline-flex;
-  gap: 1px;
 }
 .bg-banked,
 .bg-bounty {

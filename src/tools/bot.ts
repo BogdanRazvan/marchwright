@@ -324,19 +324,12 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         const c = givesUp(s.map, from, id).counts;
         return c.rest ?? 0;
       };
-      // Spec 0059 step 4: a scouted line stronger than its board, last.
-      const board = teamPower(ctx, boardUnits(s));
-      const tooStrong = (id: string): boolean => {
-        const seen = s.scouted[id];
-        return seen?.kind === 'enemy' && teamPower(ctx, seen.team) > board;
-      };
       // Spec 0060, 0107: a risky branch with health to spare (the bot can't see the hoard's prize).
       const riskyWorth = (id: string): boolean =>
         s.map.nodes[id]?.branch?.flavour === 'risky' && s.health >= RISKY_HEALTH;
       const pref = (id: string): number => {
         const t = s.map.nodes[id]?.type ?? 'battle';
         if (riskyWorth(id)) return -1;
-        if (tooStrong(id)) return NODE_PREF.length;
         // Spec 0096: a detour only while healthy (its rough road and a bad turn both cost health).
         if (t === 'detour') return s.health > ctx.config.detours.botMinHealth ? -1 : NODE_PREF.length + 1;
         return t === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(t);

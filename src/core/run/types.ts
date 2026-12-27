@@ -234,14 +234,6 @@ export type PlaceRoll =
   /** Sealed crates (spec 0109): which of the event's crates each card holds, and the one peeked at. */
   | { readonly kind: 'crates'; readonly order: readonly number[]; readonly peeked?: number };
 
-/**
- * What was scouted at a place ahead (spec 0059 step 4; since the watchtower went, the act boss by an event), rolled then and used on arrival: a fight's
- * line up, or a place's offer.
- */
-export type Scouted =
-  | { readonly kind: 'enemy'; readonly team: readonly BattleUnitSetup[] }
-  | { readonly kind: 'offer'; readonly rolled: PlaceRoll };
-
 /** One fight of a siege (spec 0104), rolled on arrival with its enemies already on their cells. */
 export interface SiegeFight {
   readonly stage: SiegeStage;
@@ -555,8 +547,6 @@ export interface RunState {
   readonly away: AwayUnit | null;
   /** An open bounty: the elite you promised to beat (spec 0059 step 4). One at a time. */
   readonly bounty: { readonly target: NodeId } | null;
-  /** What was scouted on the places ahead, used when you arrive (spec 0059 step 4). */
-  readonly scouted: Readonly<Record<NodeId, Scouted>>;
   /** Minigames played this run (spec 0059 step 5): a place rolls an unplayed one while any remain. */
   readonly seenMinigames: readonly MinigameKind[];
   /** The factions and lines this run plays with (spec 0032); every unit gain draws from it. */

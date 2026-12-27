@@ -286,11 +286,6 @@ export const events: Record<string, EventDef> = {
           { kind: 'gamble', chance: 1 / 3, win: [{ kind: 'copyPicked' }], lose: [{ kind: 'losePicked' }] },
         ],
       },
-      {
-        label: 'Watch the tables: see who fights beside the boss of this act',
-        result: 'The travellers talk of the guards at the end of the road. You listen.',
-        outcomes: [{ kind: 'scoutBoss' }],
-      },
     ],
   },
   rival_warband: {
@@ -672,11 +667,6 @@ export const events: Record<string, EventDef> = {
         requires: { room: 'ballista' },
         outcomes: [health(-10), { kind: 'recruit', unit: 'ballista' }],
       },
-      {
-        label: 'Read the orders: see who fights beside the boss of this act',
-        result: 'The captain’s orders name every guard at the end of the road. You read them twice.',
-        outcomes: [{ kind: 'scoutBoss' }],
-      },
     ],
   },
   crossroads: {
@@ -785,11 +775,10 @@ export const events: Record<string, EventDef> = {
     text: 'In a roadside shrine, a tortoise shell lies cracked over cold coals, carved with questions nobody answered.',
     choices: [
       {
-        label:
-          'Read the bones (a Mystic on your board): see who fights beside the boss of this act, and heal 6 health',
-        result: 'Your mystic reads the cracks aloud: names, numbers, places in a line.',
+        label: 'Read the bones (a Mystic on your board): heal 6 health',
+        result: 'Your mystic reads the cracks aloud: rest here, and the road will be kinder.',
         requires: onBoard('mystic', 1),
-        outcomes: [{ kind: 'scoutBoss' }, health(6)],
+        outcomes: [health(6)],
       },
       {
         label: 'Burn incense (4 gold): your units gain 15% mana gain',

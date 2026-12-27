@@ -27,7 +27,7 @@ import {
   teamSize,
 } from './roster';
 import { mut, stream } from './stream';
-import type { EventPhase, OwnedUnit, PlaceRoll, RunState, Scouted, Slot } from './types';
+import type { EventPhase, OwnedUnit, PlaceRoll, RunState, Slot } from './types';
 
 type State = RunState | Draft;
 
@@ -897,22 +897,4 @@ export function promisesPassed(ctx: GameCtx, s: Draft, id: NodeId): void {
     return target !== id && (!t || node.floor >= t.floor);
   };
   if (s.bounty && passed(s.bounty.target)) forfeitBounty(ctx, s);
-}
-
-// ---------------------------------------------------------------- scouted places (spec 0059 step 4)
-
-/**
- * What was scouted at `id` (the act boss, by an event's scoutBoss), taken for use; entries for this floor and the ones behind are dropped.
- * Inside an excursion site the march doesn't move (spec 0071), so only the place's own entry goes.
- */
-export function takeScouted(s: Draft, id: NodeId): Scouted | undefined {
-  const seen = s.scouted[id];
-  const node = s.map.nodes[id];
-  if (node?.site) {
-    delete s.scouted[id];
-    return seen;
-  }
-  const floor = node?.floor ?? 0;
-  for (const k of Object.keys(s.scouted)) if ((s.map.nodes[k]?.floor ?? 0) <= floor) delete s.scouted[k];
-  return seen;
 }
