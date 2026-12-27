@@ -168,7 +168,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'All your units, not only Oathbound, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist]. Oathbound units have {memberStats.pct.maxHp}% more health and {memberStats.pct.attackDamage}% more attack damage.',
         stats: { flat: { armor: 23, magicResist: 17 } },
-        memberStats: { pct: { maxHp: 20, attackDamage: 13 } },
+        memberStats: { pct: { maxHp: 16, attackDamage: 10 } },
       }),
     ],
   },
@@ -249,8 +249,8 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Frostborn have {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill([20, 45, 76])],
-        memberStats: { pct: { attackDamage: 15 } },
+        triggers: [chill([24, 54, 90])],
+        memberStats: { pct: { attackDamage: 20 } },
       }),
     ],
   },
@@ -345,14 +345,14 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'You get a cannon. Drag it anywhere on your half before the battle. It is as strong as your dwarf with the most stars.',
-        cannon: { unit: 'dwarf_cannon', starPct: [0, 170, 500] },
+        cannon: { unit: 'dwarf_cannon', starPct: [0, 155, 460] },
       }),
       tier({
         count: 5,
         appliesTo: 'members',
         description:
           'You get a cannon to drag anywhere on your half; it is as strong as your dwarf with the most stars. Each skill a dwarf casts takes {cannon.reloadSec}s off its reload.',
-        cannon: { unit: 'dwarf_cannon', reloadSec: 2, starPct: [0, 230, 620] },
+        cannon: { unit: 'dwarf_cannon', reloadSec: 1.5, starPct: [0, 200, 560] },
       }),
     ],
   },
@@ -406,14 +406,14 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. With one or two witches the hex is {hex.perStackMult}× as strong.',
-        hex: { stacksPerCast: 4, perStackMult: 1.6 },
+        hex: { stacksPerCast: 4, perStackMult: 1.8 },
       }),
       tier({
         count: 3,
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max HP] ({hex.burst.bossMult}× on a boss).',
-        hex: { stacksPerCast: 2, burst: { maxHpPct: 20, bossMult: 0.5 } },
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 24, bossMult: 0.5 } },
       }),
       tier({
         count: 5,
@@ -666,14 +666,14 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'The enemy with the most attack damage starts asleep for {dream.openSleepSec}s. While an enemy sleeps, members are in the Dream: no waking enemy can pick them, they only pick sleepers, and deal {dream.vsSleepersPct}% more to them.',
-        dream: { openSleepSec: 3, openCount: 1, vsSleepersPct: 33 },
+        dream: { openSleepSec: 3.5, openCount: 1, vsSleepersPct: 40 },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'The {dream.openCount} enemies with the most attack damage start asleep for {dream.openSleepSec}s. In the Dream members deal {dream.vsSleepersPct}% more to sleepers, and a sleeper they hit wakes stunned for {dream.wakeStunSec}s.',
-        dream: { openSleepSec: 3, openCount: 2, wakeStunSec: 0.5, vsSleepersPct: 33 },
+        dream: { openSleepSec: 3.5, openCount: 2, wakeStunSec: 0.25, vsSleepersPct: 40 },
       }),
     ],
   },

@@ -30,6 +30,9 @@ const trait = ctx.content.db.traits.dream!.thresholds;
 /** Members far back and idle, to set the trait. */
 const idle = (ids: string[]) => ids.map((id, i) => setup(id, i, 7, quiet));
 
+/** When the opening sleep ends. */
+const OPEN = 3.5 * tps;
+
 describe('the Dreamwalkers trait', () => {
   it('works from three members, again from six', () => {
     expect(level(SIX.slice(0, 2))).toBe(-1);
@@ -37,8 +40,8 @@ describe('the Dreamwalkers trait', () => {
     expect(level(SIX.slice(0, 5))).toBe(0);
     expect(level(SIX)).toBe(1);
     expect(trait.map((t) => t.dream)).toEqual([
-      { openSleepSec: 3, openCount: 1, vsSleepersPct: 33 },
-      { openSleepSec: 3, openCount: 2, wakeStunSec: 0.5, vsSleepersPct: 33 },
+      { openSleepSec: 3.5, openCount: 1, vsSleepersPct: 40 },
+      { openSleepSec: 3.5, openCount: 2, wakeStunSec: 0.25, vsSleepersPct: 40 },
     ]);
   });
 
@@ -48,12 +51,12 @@ describe('the Dreamwalkers trait', () => {
     const sleep = statuses(r, striker, 'asleep');
     expect(sleep).toHaveLength(1);
     expect(sleep[0]!.tick).toBe(0);
-    expect(sleep[0]!.untilTick).toBe(3 * tps);
+    expect(sleep[0]!.untilTick).toBe(OPEN);
     expect(statuses(r, uidOf(r, 't_dummy', 'enemy'), 'asleep')).toHaveLength(0);
     // The members step in while it sleeps (the Dream Knight stays awake) and out when it wakes.
     const nm = uidOf(r, 'nightmare');
     expect(statuses(r, nm, 'dream').map((s) => s.tick)).toEqual([0]);
-    expect(ended(r, nm, 'dream').map((s) => s.tick)).toEqual([3 * tps]);
+    expect(ended(r, nm, 'dream').map((s) => s.tick)).toEqual([OPEN]);
     expect(statuses(r, uidOf(r, 'dream_knight'), 'dream')).toHaveLength(0);
   });
 
@@ -72,7 +75,7 @@ describe('the Dreamwalkers trait', () => {
     const [brute1, awake] = eventsOf(r, 'unitSpawned')
       .filter((s) => s.team === 'enemy')
       .map((s) => s.uid);
-    const dreamEnds = 3 * tps;
+    const dreamEnds = OPEN;
     expect(hits(r, awake!, nm).filter((d) => d.tick < dreamEnds)).toHaveLength(0);
     expect(hits(r, nm, brute1).filter((d) => d.tick < dreamEnds).length).toBeGreaterThan(0);
     expect(hits(r, nm, awake).filter((d) => d.tick < dreamEnds)).toHaveLength(0);
@@ -86,8 +89,8 @@ describe('the Dreamwalkers trait', () => {
       [setup('t_striker', 3, 2, brute), setup('t_dummy', 6, 0, still)],
     );
     const b = uidOf(r, 't_striker', 'enemy');
-    expect(statuses(r, b, 'asleep')[0]!.untilTick).toBe(3 * tps);
-    expect(statuses(r, b, 'stun').map((s) => [s.tick, s.untilTick])).toEqual([[3 * tps, 3.5 * tps]]);
+    expect(statuses(r, b, 'asleep')[0]!.untilTick).toBe(OPEN);
+    expect(statuses(r, b, 'stun').map((s) => [s.tick, s.untilTick])).toEqual([[OPEN, OPEN + 0.25 * tps]]);
   });
 });
 

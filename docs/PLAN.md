@@ -6439,3 +6439,28 @@ Asked for by the user: these three factions lost most fights at 4 and 6 units. T
   (4.7, 3.5 and 5.2). Moonbound 6 is still over, as before.
 - **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 85, 43, 38% > 85, 43, 36%.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: five factions brought closer to average (2026-12-27)
+
+Asked for by the user, after a test of all 20 factions: the Dwarves and Oathbound won too much, the Coven, Dreamwalkers and Frostborn too little.
+
+- **Dwarves**: units -7% health, -6% attack damage (the Tinkerer keeps his). Cannon at 2 and 3 stars +155 and +460% (was 170, 500), at five members +200 and +560% (was 230, 620); each dwarf skill
+  takes 1.5s off its reload (was 2s).
+- **Oathbound**: units -2% health and attack damage, except the Monk line, which read weak and got +2 to 3%. At four, members' bonus is 16% health and 10% attack damage (was 20, 13).
+- **Coven**: units +4% health and attack damage; the Crow Witch and Hedge Witch +2 to 3%, the Cunning Woman +5%, the Rook Witch unchanged (more broke the rarity order). Hex 1.8 times as strong at
+  one witch (was 1.6), the burst at three 24% of max health (was 20).
+- **Dreamwalkers**: units +3% health, +2% attack damage. The opening sleep lasts 3.5s (was 3) and members deal 40% more to sleepers (was 33); at six the waking stun is 0.25s (was 0.5).
+- **Frostborn**: only the bonus at six: frost 24, 54, 90 a second (was 20, 45, 76), attack damage +20% (was 15).
+
+| Fights won, 8 a side, equal cost, no items (±2) | 3 units | 4 units | 6 units |
+|---|---|---|---|
+| Dwarves | 65 > 58% | 57 > 51% | 72 > 59% |
+| Oathbound | 56 > 54% | 64 > 58% | 62 > 57% |
+| Coven | 39 > 46% | 43 > 51% | 55 > 56% |
+| Dreamwalkers | 46 > 49% | 42 > 46% | 56 > 61% |
+| Frostborn | 27 > 27% | 54 > 55% | 43 > 50% |
+
+- **Frostborn at 3** stay low on purpose: their bonus needs exactly 2, 4 or 6.
+- **Bonus budget** (`npm run factions`): Coven 5 is still over (5.9% a slot against 5.5) and Coven 1 under (7.0 against 8), as before; the other tiers measured are inside. The Frostborn tiers were not measured.
+- **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 85, 43, 36% > 85, 42, 34%.
+- The match model and the bank of even matches were rebuilt.
