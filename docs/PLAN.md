@@ -6215,3 +6215,29 @@ fight, no act boss beat them, and from act 2 on about 11 units with 10 to 16 ite
 - "Before" is 60 fights per warband, "after" 90. The Drillmaster's bigger price is not in the table: those warbands keep the bonus they were played with.
 - The averages hold one run with few items (1 to 5) that won before and would now fall in act 2. Act 2 elites rest on a single warband.
 - **The bot** now clears act 1 in about 13% of runs and wins almost none, so `sim`, `bosses`, `warlords` and `roster --only runs` say little about wins. Compare the floors reached, or bosses of one act with each other.
+
+## Change: units and bonuses the balance reports flagged (2026-12-27)
+
+Asked for by the user: fix anything the balance reports flag. Measured after the new enemy placement, which moved many units' numbers.
+
+- **Units**: 202 characters have different health and attack damage, most by 2 to 6%. The units furthest off moved most: up 10 to 18% for Bishop, Thornweaver, Shard Thrower, Priest, Index Dragon, The Last Chapter,
+  Errata, Dao Master, Galdr Elder, Waking Lord and The Unsleeping; down 7 to 13% for Nightmare, Ink Blot, Sapper, Banshee, Vespera, Moonblade and The Long Dark.
+- **Bonuses down**: Hourglass 4 (rewind 5s to 4s, 6 to 2% stats) and 6 (10s to 8s, 13 to 5%), Moonbound (moonrise every 7s, was 6.5s; at 6 heals 19% and 45% attack speed, was 23% and 52%), Templars 4 (22/14 to 20/13%),
+  Sultanate 4 (miss chance 66 to 60%), the Coven's burst (22% to 20% at 3 and 18% at 5), Vanguard 4 (members' extra shield 14 to 12%).
+- **Bonuses up**: Coven 1 (hex 1.1 to 1.6 times as strong), Legion 4 (members' wall 6 to 8%), Mirror 3 and 5 (9 to 13%, 12 to 14%), Empire 6 (attack speed 20 to 23%), Unlit 3 (60 to 68%), Bramble 2 (12 to 13),
+  Barrow skeletons (50/190/500 to 60/210/530%).
+
+| Check | Before | After |
+|---|---|---|
+| Units more than 0.25 off their peers (seeds pooled) | 10 | 7, five of them witches |
+| Bonus tiers outside their budget | 13 | 5 |
+| Upgrades under their floor, rarity breaks | 0, 0 | 0, 0 |
+| Faction fights won, weakest to strongest | 42 to 59% | 37 to 57% |
+| Faction match-ups won over 85%, of 570 (two seeds) | 41, 40 | 49, 42 |
+| The user's warbands against the bosses of acts 1, 2, 3 (`npm run gauntlet`) | 87, 55, 47% | 88, 51, 51% |
+
+- After that reading the 1 star Hourglass Monks lost 3% again: Sundial Keeper read +0.32 and Child of Yesterday +0.25; both were under 0.25 on a fresh seed.
+- **Still over budget**: Coven 3 (5.8%) and 5 (6.7%), Cult 6 (5.7%), Moonbound 6 (6.2%), all against at most 5.5%; Mirror 3 sits on its lower edge (3.0%). None of these factions wins too much, and the Coven wins least of all (37%), so its bonuses were not cut further.
+- **Witches read high** (Rook Witch, Cunning Woman, Raven Mother, Wise Woman, Fen Mother) while Coven teams lose; see the note on reading witches above. Do not nerf them on that score.
+- **Not fixed**: lopsided match-ups. They come from how two factions meet (Frostborn over Moonbound, Bramble over Empire, Empire over Mirror), not from their strength.
+- The match model and the bank of even matches were rebuilt: 187 proven matches.

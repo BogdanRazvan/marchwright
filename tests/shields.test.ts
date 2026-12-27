@@ -50,9 +50,10 @@ describe('shields on shields', () => {
     );
     const spawn = eventsOf(r, 'unitSpawned').find((e) => e.def === ids[0])!;
     const got = eventsOf(r, 'shield').filter((s) => s.tick === 0 && s.target === spawn.uid);
-    expect(got.map((s) => s.amount)).toEqual([
-      Math.round(spawn.maxHp * 0.18),
-      Math.round(spawn.maxHp * 0.14),
-    ]);
+    const shares = [four.triggers, four.memberTriggers].map((t) => {
+      const e = t![0]!.steps[0]!.effects[0]!;
+      return e.type === 'shield' ? (e.amount.pct!.value as number) / 100 : NaN;
+    });
+    expect(got.map((s) => s.amount)).toEqual(shares.map((x) => Math.round(spawn.maxHp * x)));
   });
 });

@@ -102,7 +102,7 @@ const BRAMBLE_TEXT =
  * Barrow Host skeletons: extra health and attack damage by the stars of whoever raised them (spec 0132).
  * Their own stats are fixed, so without this they swamp a 1★ fight and fade in a 3★ one.
  */
-const SKELETON_PCT = [50, 190, 500];
+const SKELETON_PCT = [60, 210, 530];
 
 export const traits: Record<string, TraitDef> = {
   templars: {
@@ -124,7 +124,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'All your units, not only Oathbound, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist]. Oathbound units have {memberStats.pct.maxHp}% more health and {memberStats.pct.attackDamage}% more attack damage.',
         stats: { flat: { armor: 23, magicResist: 17 } },
-        memberStats: { pct: { maxHp: 22, attackDamage: 14 } },
+        memberStats: { pct: { maxHp: 20, attackDamage: 13 } },
       }),
     ],
   },
@@ -151,7 +151,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Your units attack {stats.pct.attackSpeed}% faster. Eastern Dynasty units attack {memberStats.pct.attackSpeed}% faster still and dodge {memberStats.flat.dodgeChance%} of attacks.',
         stats: { pct: { attackSpeed: 10 } },
-        memberStats: { pct: { attackSpeed: 20 }, flat: { dodgeChance: 0.1 } },
+        memberStats: { pct: { attackSpeed: 23 }, flat: { dodgeChance: 0.1 } },
       }),
     ],
   },
@@ -338,7 +338,7 @@ export const traits: Record<string, TraitDef> = {
                     buff: {
                       id: 'sandstorm',
                       durationSec: 4,
-                      stats: { flat: { missChance: 0.66 } },
+                      stats: { flat: { missChance: 0.6 } },
                       stacking: 'refresh',
                     },
                   },
@@ -362,21 +362,21 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. With one or two witches the hex is {hex.perStackMult}× as strong.',
-        hex: { stacksPerCast: 4, perStackMult: 1.1 },
+        hex: { stacksPerCast: 4, perStackMult: 1.6 },
       }),
       tier({
         count: 3,
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max HP] ({hex.burst.bossMult}× on a boss).',
-        hex: { stacksPerCast: 2, burst: { maxHpPct: 22, bossMult: 0.5 } },
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 20, bossMult: 0.5 } },
       }),
       tier({
         count: 5,
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max HP] ({hex.burst.bossMult}× on a boss) and puts {hex.spread.stacks} stacks on every enemy beside it.',
-        hex: { stacksPerCast: 2, burst: { maxHpPct: 22, bossMult: 0.5 }, spread: { stacks: 3, radius: 1 } },
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 18, bossMult: 0.5 }, spread: { stacks: 3, radius: 1 } },
       }),
     ],
   },
@@ -394,7 +394,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Shield Wall: your units take {stats.flat.wallPct}% less damage for each ally next to them, up to {stats.flat.wallCap} allies. Legion units take {memberStats.flat.wallPct}% less again for each.',
         stats: { flat: { wallPct: 11, wallCap: 3 } },
-        memberStats: { flat: { wallPct: 6 } },
+        memberStats: { flat: { wallPct: 8 } },
       }),
     ],
   },
@@ -457,13 +457,13 @@ export const traits: Record<string, TraitDef> = {
         count: 3,
         appliesTo: 'members',
         description: MOONRISE_TEXT,
-        triggers: [moonrise(6.5, 19, 42)],
+        triggers: [moonrise(7, 19, 42)],
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description: MOONRISE_TEXT,
-        triggers: [moonrise(6.5, 23, 52)],
+        triggers: [moonrise(7, 19, 45)],
       }),
     ],
   },
@@ -510,7 +510,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Each member starts the fight with {mirror.charges} mirrors: each sends the next enemy skill that hits it back at the caster, at {mirror.pct}% of its damage. Members have {memberStats.pct.maxHp}% more health and attack damage.',
         mirror: { charges: 4, pct: 115 },
-        memberStats: { pct: { maxHp: 9, attackDamage: 9 } },
+        memberStats: { pct: { maxHp: 13, attackDamage: 13 } },
       }),
       tier({
         count: 5,
@@ -518,7 +518,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Each member starts the fight with {mirror.charges} mirrors that send enemy skills back at {mirror.pct}% of their damage. Members have {memberStats.pct.maxHp}% more health and attack damage. Each member also copies the last skill an enemy cast and uses it as its next cast.',
         mirror: { charges: 4, pct: 115, copy: true },
-        memberStats: { pct: { maxHp: 12, attackDamage: 12 } },
+        memberStats: { pct: { maxHp: 14, attackDamage: 14 } },
       }),
     ],
   },
@@ -566,16 +566,16 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Once a fight, when a member would die, every member goes back {rewind.sec}s: to where it stood, with the mana and the health it had then. Members have {memberStats.pct.maxHp}% more health and attack damage.',
-        rewind: { sec: 5 },
-        memberStats: { pct: { maxHp: 6, attackDamage: 6 } },
+        rewind: { sec: 4 },
+        memberStats: { pct: { maxHp: 2, attackDamage: 2 } },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'Once a fight, when a member would die, every member goes back {rewind.sec}s, and every enemy loses the mana it gained since. Members have {memberStats.pct.maxHp}% more health and attack damage.',
-        rewind: { sec: 10, enemyMana: true },
-        memberStats: { pct: { maxHp: 13, attackDamage: 13 } },
+        rewind: { sec: 8, enemyMana: true },
+        memberStats: { pct: { maxHp: 5, attackDamage: 5 } },
       }),
     ],
   },
@@ -644,7 +644,7 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description: BRAMBLE_TEXT,
-        triggers: [brambleThorns(1.3, 12)],
+        triggers: [brambleThorns(1.3, 13)],
       }),
       tier({
         count: 6,
@@ -680,7 +680,7 @@ export const traits: Record<string, TraitDef> = {
             ],
           },
         ],
-        veil: { strikePct: 60 },
+        veil: { strikePct: 68 },
       }),
     ],
   },
@@ -731,7 +731,7 @@ export const traits: Record<string, TraitDef> = {
             steps: [
               {
                 target: { kind: 'self' },
-                effects: [{ type: 'shield', whole: true, amount: { pct: { of: 'selfMaxHp', value: 14 } } }],
+                effects: [{ type: 'shield', whole: true, amount: { pct: { of: 'selfMaxHp', value: 12 } } }],
               },
             ],
           },
