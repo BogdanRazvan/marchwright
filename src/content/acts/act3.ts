@@ -83,7 +83,7 @@ export const act3: ActDef = {
     },
     {
       unit: 'red_warchief',
-      escort: ['bloodking', 'bloodaxe', 'ravager', 'pack_rider', 'bonebreaker', 'skull_hurler', 'gorebelly'],
+      escort: ['bloodking', 'bloodaxe', 'ravager', 'pack_rider', 'skull_hurler', 'skull_hurler', 'gorebelly'],
       items: ['titan_heart'],
     },
     {
@@ -92,7 +92,7 @@ export const act3: ActDef = {
         'imperator',
         'triarius',
         'princeps',
-        'tribune',
+        'first_spear',
         'eagle_bearer',
         'lancer_primus',
         'pilum_hurler',

@@ -6520,3 +6520,22 @@ floor 23, where the user's own warbands held 0.3 and 0.5.
 
 - The lost run's warbands against new battles of their floor: floor 20 36% > 48%, floor 23 17% > 38%, floor 27 23% > 35% (120 fights each).
 - Acts 1 and 3 read the same. What a lost fight costs (up to 25 health, no gold) is unchanged, to be judged after a few runs.
+
+## Change: the act 3 bosses (2026-12-28)
+
+Asked for by the user, after the faction and unit balance had moved their warbands' wins against these bosses from 38 to 32%. The goal is about 60% for the strong warbands.
+
+- **Red Warchief**: the Bonebreaker (3★) in his escort is a second Skull Hurler (2★). His own stats are unchanged.
+- **Iron Praetor**: the Tribune (3★) in his escort is a First Spear (2★); 24,500 health and 415 attack damage (was 27,000 and 460).
+- **Frost Jarl**: unchanged.
+- A boss's own stats move these fights little: 22% less health and 18% less attack damage gave the Iron Praetor's opponents 11 points, one 3★ less in the escort (with 15% less) 29. Tune the escort first.
+
+| The two strong warbands at the act 3 boss, won (before 210 fights each, after 420) | Before | After |
+|---|---|---|
+| Frost Jarl | 63% | 65% |
+| Red Warchief | 54% | 61% |
+| Iron Praetor | 33% | 56% |
+| All three | 50% | 61% |
+
+- The two are far apart: the run without a warlord wins 87%, the Quartermaster's 34%. The third saved warband (few items) wins none, before and after.
+- `npm run gauntlet`, which counts all three: act 3 boss 32% > 40%; everything else unchanged. The match model and the bank of even matches were rebuilt.
