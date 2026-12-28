@@ -7239,7 +7239,7 @@ export class Battle {
         ),
       );
     if (!victim) return;
-    const amount = (this.maxHp(victim) * atLevel(e.shieldPct, owner.level)) / 100;
+    const worth = this.maxHp(victim);
     this.emit({
       type: 'statusApplied',
       tick: this.tick,
@@ -7259,6 +7259,19 @@ export class Battle {
     if (e.burst && victim.summoned) this.burstMinion(owner, victim, e.burst, 1);
     else this.killOff(victim);
     const rest = this.alliesOf(owner).filter((a) => a !== victim && !this.lifted(a) && !this.down(a));
+    if (e.healPct !== undefined) {
+      const missing = (a: Unit): number => this.maxHp(a) - a.hp;
+      let left = Math.round((worth * atLevel(e.healPct, owner.level)) / 100);
+      for (const a of rest
+        .filter((x) => x.alive && missing(x) > 0)
+        .sort((x, y) => missing(y) - missing(x) || x.uid - y.uid)) {
+        if (left <= 0) break;
+        const share = Math.min(left, missing(a));
+        this.heal(owner, a, share);
+        left -= share;
+      }
+    }
+    if (!e.shield) return;
     let to: Unit = owner;
     for (const a of rest)
       if (
@@ -7269,7 +7282,11 @@ export class Battle {
     this.apply(
       owner,
       to,
-      { type: 'shield', amount: { flat: Math.round(amount) }, durationSec: e.durationSec },
+      {
+        type: 'shield',
+        amount: { flat: Math.round((worth * atLevel(e.shield.pct, owner.level)) / 100) },
+        durationSec: e.shield.durationSec,
+      },
       { cause: 'ability', depth: 1 },
       0,
     );

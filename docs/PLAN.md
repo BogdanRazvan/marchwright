@@ -7062,3 +7062,9 @@ out of reach now walks to that enemy for up to 3 seconds; before, it picked the 
 
 Asked for by the user. Times such as "Every 5s" are now marked `[time:…]` on every character, faction bonus, item and boss skill, as most already
 were. `tests/skillText.test.ts` enforces it. Text only.
+
+## Change: Offering heals the team instead of shielding one ally (2026-12-28)
+
+Asked for by the user, for more variety than shields. The Bone Priest line heals 30 / 35 / 55% of the victim's max health, shared among the
+team (himself and summons included): whoever misses the most health is filled first, then the next, until it runs out. The Hollow King keeps
+his shield. `npm run power`, against cost peers: Bone Priest 0.04 → 0.04, Bone Bishop -0.02 → 0.04, Charnel Pontiff -0.09 → -0.01.

@@ -100,7 +100,7 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        "Every [time:{0.intervalSec}s], kills your weakest summon ([dmg:{0.0.0.burst.damage}] around it) or ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max HP].",
+        "Every [time:{0.intervalSec}s], kills your weakest summon ([dmg:{0.0.0.burst.damage}] around it) or ally under {0.0.0.belowPct}% health. [heal:Heals {0.0.0.healPct}% of the target's max HP], split among allies, most hurt first.",
       triggers: [
         {
           trigger: 'onInterval',
@@ -112,8 +112,7 @@ export default defineCharacter({
                 {
                   type: 'offering',
                   belowPct: 25,
-                  shieldPct: 35,
-                  durationSec: 4,
+                  healPct: 35,
                   burst: { damage: 100, radius: 1 },
                 },
               ],

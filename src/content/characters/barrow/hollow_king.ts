@@ -99,12 +99,12 @@ export default defineCharacter({
       id: 'kings_offering',
       name: 'Offering',
       description:
-        "Kills his weakest summon, or an ally under {0.0.belowPct}% health. He or his most hurt ally gets a [shield:shield of {0.0.shieldPct}% of its victim's max HP] for [time:{0.0.durationSec}s].",
+        "Kills his weakest summon, or an ally under {0.0.belowPct}% health. He or his most hurt ally gets a [shield:shield of {0.0.shield.pct}% of its victim's max HP] for [time:{0.0.shield.durationSec}s].",
       everySec: 8,
       steps: [
         {
           target: { kind: 'self' },
-          effects: [{ type: 'offering', belowPct: 40, shieldPct: 100, durationSec: 8 }],
+          effects: [{ type: 'offering', belowPct: 40, shield: { pct: 100, durationSec: 8 } }],
         },
       ],
     },

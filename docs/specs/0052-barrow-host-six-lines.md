@@ -38,6 +38,7 @@ legendary. Every line feeds on death or on summons.
   killer). A non summon's death is a real death: it feeds Unrest and Grave Robber. The most hurt other
   ally (by health %, else he himself) then gets a shield of the consumed unit's max health × 30 / 40 /
   55% for 4s.
+  *Changed 2026-12-28:* no shield; 30 / 35 / 55% of it is healed among the team, whoever misses the most health first.
 - **AC-6 Bone Ward.** A shield (starting 150 / 300 / 550, scales with ability power) on him and every
   ally within 1 cell, for 4s.
 - **AC-7 Ethereal (Banshee).** At battle start she leaps beside the enemy farthest from her and is

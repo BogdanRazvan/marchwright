@@ -143,11 +143,12 @@ function effectMain(e: Effect, o: TextOpts): string {
       return round1(atLevel(e.delaySec, o.level));
     case 'charm':
       return round1(atLevel(e.durationSec, o.level));
+    case 'offering':
+      return round1(atLevel(e.healPct ?? e.shield?.pct ?? 0, o.level));
     case 'untouchable':
     case 'duel':
     case 'soulChain':
     case 'chasm':
-    case 'offering':
     case 'sandWall':
     case 'swallow':
     case 'tie':

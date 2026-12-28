@@ -437,14 +437,16 @@ export type Effect =
   | { readonly type: 'untouchable'; readonly durationSec: Scalar }
   /**
    * Offering (spec 0052, the Bone Priest): the owner consumes its team's weakest summon, else its weakest
-   * ally under `belowPct`% health (never itself, a boss, or the Cult's egg or dragon). The most hurt other ally (else the owner) gets
-   * a shield of the consumed unit's max health × `shieldPct`% for `durationSec`.
+   * ally under `belowPct`% health (never itself, a boss, or the Cult's egg or dragon). With `healPct`, that
+   * share of the consumed unit's max health is healed among the owner's team, the owner included: the one missing the
+   * most health is filled first, then the next, until it runs out. With `shield` (the Hollow King), the most hurt
+   * other ally (else the owner) gets `pct`% of it as a shield for `durationSec`.
    */
   | {
       readonly type: 'offering';
       readonly belowPct: number;
-      readonly shieldPct: Scalar;
-      readonly durationSec: Scalar;
+      readonly healPct?: Scalar;
+      readonly shield?: { readonly pct: Scalar; readonly durationSec: Scalar };
       /** A summon it kills bursts (spec 0166, the Bone Bishop). */
       readonly burst?: MinionBurst;
       /** A summon it kills rises again after this many seconds, once (spec 0166, the Charnel Pontiff). */

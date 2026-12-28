@@ -76,7 +76,7 @@ describe('Unholy Aura and Offering', () => {
     for (const e of aura) expect(minions.has(e.uid)).toBe(true);
   });
 
-  it('the Bone Priest consumes a summon and shields an ally with it', () => {
+  it('the Bone Priest consumes a summon and shields nobody', () => {
     const r = battle(
       [setup('bone_priest', 2, 6, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } }), digger],
       [setup('t_dummy', 3, 0, still)],
@@ -86,7 +86,44 @@ describe('Unholy Aura and Offering', () => {
     expect(offered.length).toBeGreaterThan(0);
     expect(defOf(r, offered[0]!.uid)).toBe('risen_minion');
     expect(eventsOf(r, 'unitDied').some((e) => e.uid === offered[0]!.uid && e.killer === null)).toBe(true);
-    expect(eventsOf(r, 'shield').some((e) => e.source === priest && e.tick === offered[0]!.tick)).toBe(true);
+    expect(eventsOf(r, 'shield').some((e) => e.source === priest)).toBe(false);
+  });
+
+  it.each([
+    ['bone_priest', 30],
+    ['bone_bishop', 35],
+    ['charnel_pontiff', 55],
+  ])('%s shares %i%% of the victim’s max health, filling whoever misses the most first', (id, pct) => {
+    const r = battle(
+      [
+        setup(id, 0, 7, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } }),
+        setup('gravedigger', 1, 7, { bonus: { flat: { startingMana: 80, moveSpeed: -100 } } }),
+        setup('t_dummy', 3, 5, still),
+        setup('t_archer', 5, 5, { bonus: { flat: { maxHp: 100000, moveSpeed: -100 } } }),
+      ],
+      [
+        setup('t_striker', 3, 4, still),
+        setup('t_striker', 5, 4, { bonus: { flat: { moveSpeed: -100, attackDamage: 40 } } }),
+      ],
+    );
+    const me = uidOf(r, id);
+    const max = new Map(eventsOf(r, 'unitSpawned').map((e) => [e.uid, e.maxHp]));
+    let checked = 0;
+    let gift: { left: number; last: number } | null = null;
+    for (const e of r.events) {
+      if (e.type === 'statusApplied' && e.status === 'offered' && e.source === me)
+        gift = { left: Math.round((max.get(e.uid)! * pct) / 100), last: Infinity };
+      if (e.type === 'heal') {
+        if (gift && e.source === me) {
+          const missing = max.get(e.target)! - (e.hp - e.amount);
+          expect(e.amount).toBe(Math.min(gift.left, missing));
+          expect(missing).toBeLessThanOrEqual(gift.last);
+          gift = { left: gift.left - e.amount, last: missing };
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('with no summon and nobody low, the Bone Priest consumes nothing', () => {
