@@ -165,15 +165,17 @@ export const act2: ActDef = {
     // field as more units, stars and items, at the same difficulty (`npm run gauntlet`); see docs/PLAN.md.
     // 2026-12-27, the user's ask: floors 10 to 14 (run floors 25 to 29) climb by 1 or 2 a floor, no longer 3 to 7. The
     // last fights were harder than the boss, and a few floors without a fight left a warband hopelessly behind.
-    battleBudget: [46, 51, 55, 60, 65, 70, 76, 80, 85, 85, 86, 87, 88, 90, 0],
+    // 2026-12-28, the user's ask: floors 12 to 14 (run floors 27 to 29) are lighter, in budget, 3★ units and items. A
+    // floor 27 elite fielded five 3★ units where the user's warbands mostly held none or one (`docs/PLAN.md`).
+    battleBudget: [46, 51, 55, 60, 65, 70, 76, 80, 85, 85, 86, 62, 63, 64, 0],
     eliteBudgetMult: 1.2,
     // 2026-12-28, the user's ask: without a cap the budget went straight into 3★ units, about 5 by floor 8 where the
     // user's own warbands held none or one.
-    threeStarCap: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4],
+    threeStarCap: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2],
     // Under the same cap an elite was no stronger than a battle.
     eliteThreeStarBonus: 1,
     extraUnits: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0],
-    enemyItems: [7, 8, 8, 9, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 13],
+    enemyItems: [7, 8, 8, 9, 9, 9, 10, 10, 11, 11, 12, 9, 9, 10, 13],
     itemTier: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
     eliteItems: 2,
     enemyStatMult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],

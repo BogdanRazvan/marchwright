@@ -6908,3 +6908,22 @@ Asked for by the user. Captures deal 163, 168, 168% more damage at two, four and
 - **Bonus budget** (`npm run factions`): 4.8, 3.4 and 5.0% a slot at two, four and six, all inside.
 - **Difficulty** (`npm run gauntlet`): 88, 42, 31% against the bosses of acts 1, 2, 3 (was 88, 41, 29).
 - The match model and the bank of even matches were rebuilt.
+
+## Change: act 2's floors 27 to 29 are lighter (2026-12-28)
+
+Asked for by the user, after a floor 27 fight against five 3★ units with none of their own. An elite there always fielded five, where the user's saved warbands of floors 21 to 30 mostly held none or one.
+
+- **`threeStarCap`**, floors 27 to 29: 2 (was 4), so 3 in elites (was 5).
+- **`battleBudget`**: 62, 63, 64 (was 87, 88, 90). The cap decides more than the budget: teams are worth 60 in battles and 68 in elites (was 76, 84).
+- **`enemyItems`**: 9, 9, 10 (was 12, 13, 13), and 2 more in elites as before.
+
+| Won by six late act 2 warbands (60 fights each a floor) | 26 | 27 | 28 | 29 |
+|---|---|---|---|---|
+| Battles, before | 31% | 24% | 25% | 22% |
+| Battles, after | 31% | 44% | 44% | 44% |
+| Elites, before | 21% | 21% | 19% | 19% |
+| Elites, after | 21% | 34% | 34% | 33% |
+
+- **Floor 26 is now harder than 27 to 29** (floors 23 to 26 still allow three 3★ units, four in elites). Left as it was: only 27 to 29 were asked for.
+- Two of the six warbands still win 0 to 3%: they were far behind already.
+- `npm run gauntlet` reads the same: its saved fights hold none on these floors.
