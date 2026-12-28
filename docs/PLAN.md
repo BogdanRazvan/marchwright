@@ -6687,3 +6687,17 @@ weakest (Wolf King +3%). Left alone: the Moon Priestess, the Howling Seer and th
 - **Bonus budget** (`npm run factions`): 4.1% at three, inside; 7.5% at six (was 7.3), over as before.
 - **Difficulty** (`npm run gauntlet`): unchanged, 89, 42, 40% against the bosses of acts 1, 2, 3.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: the Legion trimmed slightly (2026-12-28)
+
+Asked for by the user, as "a very minor nerf": the Legion won 8 points more than the next faction. Shield Wall takes 10% less damage for each ally beside a unit (was 11), still up to three. The 8% more for Legion units stays.
+
+| Fights won (every pair of factions, 34,200 matches, ±1) | Before | After |
+|---|---|---|
+| The Legion, all | 64.0% | 61.8% |
+| The Legion at 1, 2, 3★ | 66, 65, 61% | 63, 64, 59% |
+| Legion and Sun Sultanate together | 84% | 81% |
+
+- **Bonus budget** (`npm run factions`): 4.2% a slot (was 4.5, band from 4), so the bonus has little room left: a further cut should come from the units.
+- **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 89, 42, 40% > 89, 42, 42%.
+- The match model and the bank of even matches were rebuilt; the bank proved 8 matches of one a side with items, not 12.

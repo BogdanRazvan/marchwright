@@ -437,7 +437,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Shield Wall: your units take {stats.flat.wallPct}% less damage for each ally next to them, up to {stats.flat.wallCap} allies. Legion units take {memberStats.flat.wallPct}% less again for each.',
-        stats: { flat: { wallPct: 11, wallCap: 3 } },
+        stats: { flat: { wallPct: 10, wallCap: 3 } },
         memberStats: { flat: { wallPct: 8 } },
       }),
     ],
