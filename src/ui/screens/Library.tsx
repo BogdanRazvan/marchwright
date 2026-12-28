@@ -17,8 +17,16 @@ type Form = 'man' | 'wolf';
 type RarityFilter = 'all' | number | 'foes';
 type StarFilter = 'all' | 1 | 2 | 3 | 4;
 type StyleFilter = 'all' | BattleStyle;
+/** Cards on one page: four rows at the usual width, so a page needs no scrolling. */
+const PAGE_SIZE = 20;
 /** Sort key for a unit's main job: its first style's place in BATTLE_STYLES. */
 const mainStyle = (u: UnitDef): number => BATTLE_STYLES.indexOf(u.styles[0] ?? 'dps');
+const byOrder = (a: UnitDef, b: UnitDef): number =>
+  a.stars - b.stars ||
+  a.rarity - b.rarity ||
+  a.faction.localeCompare(b.faction) ||
+  mainStyle(a) - mainStyle(b) ||
+  a.name.localeCompare(b.name);
 const CLIPS: readonly { clip: ViewerClip; label: string }[] = [
   { clip: 'idle', label: 'Idle' },
   { clip: 'attack', label: 'Attack 1' },
@@ -168,14 +176,13 @@ export function Library() {
     .filter(
       (u) => !inRun || !pool || u.pool !== 'player' || pool.includes(ctx.content.lineRoot.get(u.id) ?? u.id),
     )
-    .sort(
-      (a, b) =>
-        a.stars - b.stars ||
-        a.rarity - b.rarity ||
-        a.faction.localeCompare(b.faction) ||
-        mainStyle(a) - mainStyle(b) ||
-        a.name.localeCompare(b.name),
-    );
+    .sort(byOrder);
+  // A page belongs to the filters it was turned under: other filters start at their first page.
+  const filters = [rarity, stars, faction, style, inRun].join('|');
+  const [turned, setTurned] = useState({ filters, page: 0 });
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const page = turned.filters === filters ? Math.min(turned.page, pages - 1) : 0;
+  const turnTo = (to: number): void => setTurned({ filters, page: to });
 
   const def = ctx.content.db.units[sel];
   const parents = all.filter((u) => u.evolvesInto.includes(sel));
@@ -233,6 +240,15 @@ export function Library() {
             setFaction('all');
             setStyle('all');
             setInRun(false);
+            // Open on the page that holds it.
+            const at = all
+              .filter((u) => u.pool === 'player')
+              .sort(byOrder)
+              .findIndex((u) => u.id === id);
+            setTurned({
+              filters: ['all', 'all', 'all', 'all', false].join('|'),
+              page: Math.max(0, Math.floor(at / PAGE_SIZE)),
+            });
             setTab('units');
           }}
         />
@@ -300,10 +316,33 @@ export function Library() {
             <span className="dim">
               {shown.length} unit{shown.length === 1 ? '' : 's'}
             </span>
+            {pages > 1 && (
+              <nav className="lib-pages" aria-label="Pages">
+                <button
+                  className="btn"
+                  aria-label="Previous page"
+                  disabled={page === 0}
+                  onClick={() => turnTo(page - 1)}
+                >
+                  ‹
+                </button>
+                <span aria-live="polite">
+                  Page {page + 1} of {pages}
+                </span>
+                <button
+                  className="btn"
+                  aria-label="Next page"
+                  disabled={page === pages - 1}
+                  onClick={() => turnTo(page + 1)}
+                >
+                  ›
+                </button>
+              </nav>
+            )}
           </div>
           <div className="lib-layout">
-            <div className="lib-grid">
-              {shown.map((u) => (
+            <div className="lib-grid" key={`${filters}|${page}`}>
+              {shown.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((u) => (
                 <LibCard key={u.id} u={u} selected={u.id === sel} onPick={setSel} />
               ))}
               {shown.length === 0 && <div className="dim">No units match these filters.</div>}

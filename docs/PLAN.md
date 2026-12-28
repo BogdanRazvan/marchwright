@@ -6620,3 +6620,8 @@ and encounters included. The Ashen Marshal's second 2★ Longbowmen is a 1★ Fo
 
 - Middling warbands now meet about the same odds at all three bosses. Strong ones win 85 to 100%, above the 80% aimed at. Ordinary battles from floor 7 are still harder than the bosses.
 - The slot at 9 gold was not measured: 7 gave +10 points of runs won and 11 gave +4.
+
+## Change: the library in pages (2026-12-28)
+
+Asked for by the user. The character library shows 20 units a page (four rows at the usual width) with page buttons beside the unit count, so only one page of portraits is built at a time: about 0.9 s to open and fill, 0.3 to
+0.5 s for a new page, at once for one already seen (dev server). Changing a filter goes back to page 1; a unit picked in the Factions tab opens on its own page. The Factions tab still lists every unit and uses the workers for it.

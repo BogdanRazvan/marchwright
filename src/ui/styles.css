@@ -4951,6 +4951,18 @@ h3 {
   padding: 4px 8px 4px 4px;
   align-content: start;
 }
+.lib-pages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.lib-pages .btn {
+  padding: 4px 14px;
+  font-size: 22px;
+  line-height: 1;
+}
 .lib-card {
   display: flex;
   flex-direction: column;
