@@ -277,44 +277,48 @@ export function BattleScreen() {
       )}
       {phase.input.weather && <div className={`weather-layer ${phase.input.weather}`} aria-hidden="true" />}
       <div className="battle-hud">
-        {/* Spec 0086: one rail along the top: the fight on the left, every control on the right. */}
-        <div className="battle-rail plate">
-          <div className={`battle-title ${kind}`}>
-            <span className="bt-kind">{label}</span>
-            <span className="bt-floor">Floor {node?.floor}</span>
-          </div>
-          {phase.fightEvent && <FightEventChip ev={phase.fightEvent} />}
-          <div className="battle-controls">
-            <div className="speed-group" role="group" aria-label="Speed">
-              {([1, 4] as const).map((s) => (
-                <button
-                  key={s}
-                  className={`seg ${speed === s ? 'on' : ''}`}
-                  aria-pressed={speed === s}
-                  onClick={() => setSpeed(s)}
-                  title={`Speed ${s}× (key ${s === 1 ? 1 : 4})`}
-                >
-                  {s}×
-                </button>
-              ))}
+        {/* Spec 0086: two plates along the top, the board in sight between them: the fight, and every control. */}
+        <div className="battle-rail">
+          <div className="br-part plate">
+            <div className={`battle-title ${kind}`}>
+              <span className="bt-kind">{label}</span>
+              <span className="bt-floor">Floor {node?.floor}</span>
             </div>
-            <button
-              className={`bc-pause ${paused ? 'on' : ''}`}
-              onClick={() => setPaused((p) => !p)}
-              title={paused ? 'Resume' : 'Pause'}
-              aria-label={paused ? 'Resume' : 'Pause'}
-            >
-              <PauseGlyph paused={paused} />
-            </button>
-            {!done && (
-              <button className="btn bc-skip" onClick={skip}>
-                Skip
-              </button>
-            )}
+            {phase.fightEvent && <FightEventChip ev={phase.fightEvent} />}
           </div>
-          <span className="br-sep" aria-hidden="true" />
-          <MenuButton />
-          <SoundControl />
+          <div className="br-part controls plate">
+            <div className="battle-controls">
+              <div className="speed-group" role="group" aria-label="Speed">
+                {([1, 4] as const).map((s) => (
+                  <button
+                    key={s}
+                    className={`seg ${speed === s ? 'on' : ''}`}
+                    aria-pressed={speed === s}
+                    onClick={() => setSpeed(s)}
+                    title={`Speed ${s}× (key ${s === 1 ? 1 : 4})`}
+                  >
+                    {s}×
+                  </button>
+                ))}
+              </div>
+              <button
+                className={`bc-pause ${paused ? 'on' : ''}`}
+                onClick={() => setPaused((p) => !p)}
+                title={paused ? 'Resume' : 'Pause'}
+                aria-label={paused ? 'Resume' : 'Pause'}
+              >
+                <PauseGlyph paused={paused} />
+              </button>
+              {!done && (
+                <button className="btn bc-skip" onClick={skip}>
+                  Skip
+                </button>
+              )}
+            </div>
+            <span className="br-sep" aria-hidden="true" />
+            <MenuButton />
+            <SoundControl />
+          </div>
         </div>
         {boss && <BossBar ref={bossBar} def={boss} />}
         {banner && <BossBanner key={banner.id} text={banner.text} />}

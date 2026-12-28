@@ -3559,17 +3559,32 @@ h3 {
   right: 22px;
   align-items: flex-end;
 }
-/* Spec 0086: the battle's command rail, one paper plate across the top with every control in it. */
+/* Spec 0086: the battle's command rail: a paper plate in each top corner, the fight and the controls. The board shows, and takes
+   clicks, between them. */
 .battle-rail {
   position: absolute;
   top: 14px;
   left: 22px;
   right: 22px;
   display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 18px;
+}
+.battle-hud > .battle-rail {
+  pointer-events: none;
+}
+.br-part {
+  display: flex;
   align-items: center;
   gap: 18px;
-  padding: 6px 8px 6px 18px;
+  min-height: 54px;
+  padding: 6px 18px;
   border-radius: 14px;
+  pointer-events: auto;
+}
+.br-part.controls {
+  padding: 6px 8px;
 }
 .battle-rail .battle-title,
 .battle-rail .battle-controls {
@@ -3580,9 +3595,6 @@ h3 {
   border: 0;
   box-shadow: none;
   backdrop-filter: none;
-}
-.battle-rail .battle-controls {
-  margin-left: auto;
 }
 .br-sep {
   width: 1px;

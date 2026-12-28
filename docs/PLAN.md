@@ -6744,8 +6744,8 @@ Asked for by the user, after the Shield Wall cut: all 18 Legion units have 3% le
 
 ## Change: no strength bars in the battle's top bar (2026-12-28)
 
-Asked for by the user: the "Your warband vs Enemy" bars are gone from the middle of the battle's top bar, and the space stays empty. The title
-stays on the left and the controls on the right. A boss's own health bar, under the top bar, is unchanged.
+Asked for by the user: the "Your warband vs Enemy" bars are gone from the middle of the battle's top bar. The bar is now two plates, the
+title on the left and the controls on the right, and the board shows (and takes clicks) between them. A boss's own health bar, under the top bar, is unchanged.
 
 ## Change: the Eastern Dynasty's 1★ units buffed slightly (2026-12-28)
 
