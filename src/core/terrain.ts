@@ -50,21 +50,15 @@ export function resolveLayout(def: LayoutDef): TerrainKind[] {
   return out;
 }
 
-const STEPS: readonly (readonly [number, number])[] = [
+/** The ways a unit walks: up, down, left and right, never at a slant. */
+export const WALK_STEPS: readonly (readonly [number, number])[] = [
   [0, -1],
   [0, 1],
   [-1, 0],
   [1, 0],
-  [-1, -1],
-  [1, -1],
-  [-1, 1],
-  [1, 1],
 ];
 
-/**
- * Whether a unit may step from (x, y) by (dx, dy) as far as terrain goes: the target is walkable and a
- * diagonal step does not squeeze between two blocked cells.
- */
+/** Whether a unit may step from (x, y) by (dx, dy) as far as terrain goes. */
 export function terrainStepOk(
   grid: TerrainGrid | undefined,
   x: number,
@@ -72,13 +66,7 @@ export function terrainStepOk(
   dx: number,
   dy: number,
 ): boolean {
-  if (!grid) return true;
-  const nx = x + dx;
-  const ny = y + dy;
-  if (blocksWalk(terrainAt(grid, nx, ny))) return false;
-  if (dx !== 0 && dy !== 0 && blocksWalk(terrainAt(grid, nx, y)) && blocksWalk(terrainAt(grid, x, ny)))
-    return false;
-  return true;
+  return !grid || !blocksWalk(terrainAt(grid, x + dx, y + dy));
 }
 
 /** Walkable cells reachable from `start` without `skip` (terrain only, units ignored). */
@@ -89,7 +77,7 @@ function reachable(grid: TerrainGrid, start: number, skip = -1): Set<number> {
     const k = queue[i] as number;
     const x = k % BOARD_W;
     const y = (k - x) / BOARD_W;
-    for (const [dx, dy] of STEPS) {
+    for (const [dx, dy] of WALK_STEPS) {
       const nx = x + dx;
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= BOARD_W || ny >= BOARD_H) continue;

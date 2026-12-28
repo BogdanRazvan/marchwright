@@ -6927,3 +6927,25 @@ Asked for by the user, after a floor 27 fight against five 3★ units with none 
 - **Floor 26 is now harder than 27 to 29** (floors 23 to 26 still allow three 3★ units, four in elites). Left as it was: only 27 to 29 were asked for.
 - Two of the six warbands still win 0 to 3%: they were far behind already.
 - `npm run gauntlet` reads the same: its saved fights hold none on these floors.
+
+## Change: units walk in straight steps only (2026-12-28)
+
+Asked for by the user: units move up, down, left or right, never diagonally, and other units block their way. Friends and foes both block:
+a unit walks around them or waits, and two units touching at a corner no longer leave a gap to slip through.
+
+- **Riders** (Camel Archer, Dune Rider, Horse Lord) and the units that step back (Gokenin, Ashigaru) also move in a straight line and stop at anything in the way.
+- **Assumed**: a unit still attacks a neighbour on the diagonal. Leaps, swaps, pushes and pulls, tunnels, a step into a fallen ally's place and
+  Chess Court moves are not walking and keep their own rules (a bishop still moves on diagonals, a knight still jumps).
+
+| | Before | After |
+|---|---|---|
+| Bosses of acts 1, 2, 3 (`npm run gauntlet`) | 88, 42, 31% | 90, 42, 36% |
+| Average fight (1,500 random fights) | 23.1 s | 23.4 s |
+| Fights that reach overtime | 18.9% | 18.9% |
+| Melee units that never attack | 0.1% | 0.2% |
+| Fights won, melee and ranged units | 49.2, 50.7% | 49.3, 50.7% |
+
+- The fight rows were measured before the two changes below.
+- **Longbowmen** 1130 health and 148 attack damage (were 1080, 141): their step over the Foot Archer fell under the floor.
+- **Bone Archer** 440 health (was 382): the weakest 1★ rare, level with the weakest common.
+- The match model and the bank of even matches were rebuilt.

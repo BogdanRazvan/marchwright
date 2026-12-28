@@ -240,7 +240,7 @@ describe('damage over time', () => {
 describe('summons', () => {
   it('turrets appear mid-battle beside the builder, never move, and do not keep a team alive', () => {
     const fight = (seed: number) =>
-      run([setup('t_build', 3, 6)], [setup('t_striker', 3, 3), setup('t_striker', 4, 3)], seed);
+      run([setup('t_build', 3, 5)], [setup('t_striker', 3, 3), setup('t_striker', 4, 3)], seed);
     // Attackers pick at random among enemies in reach; use a battle where a turret is still standing
     // when the builder falls (nobody killed it).
     const standing = (r: ReturnType<typeof fight>): boolean => {
@@ -257,7 +257,7 @@ describe('summons', () => {
     expect(turrets).toHaveLength(2);
     for (const t of turrets) {
       expect(t.team).toBe('player');
-      expect(Math.max(Math.abs(t.cell.x - 3), Math.abs(t.cell.y - 6))).toBe(1);
+      expect(Math.max(Math.abs(t.cell.x - 3), Math.abs(t.cell.y - 5))).toBe(1);
       expect(eventsOf(r, 'unitMoved').some((m) => m.uid === t.uid)).toBe(false);
     }
     expect(eventsOf(r, 'attack').some((a) => turrets.some((t) => t.uid === a.uid))).toBe(true);

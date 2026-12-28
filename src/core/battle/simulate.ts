@@ -38,6 +38,7 @@ import {
   placeable,
   terrainAt,
   terrainStepOk,
+  WALK_STEPS,
   type TerrainGrid,
   type TerrainKind,
 } from '../terrain';
@@ -616,16 +617,6 @@ const CONTROL: ReadonlySet<Effect['type']> = new Set([
   'hurl',
   'sleep',
 ]);
-const DIRS: readonly (readonly [number, number])[] = [
-  [0, -1],
-  [0, 1],
-  [-1, 0],
-  [1, 0],
-  [-1, -1],
-  [1, -1],
-  [-1, 1],
-  [1, 1],
-];
 
 export const cheb = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -4010,8 +4001,8 @@ class Battle {
     const siege = this.ctx.config.places.siege;
     const roomUp = this.wall && this.wallWalkHasRoom();
     // Cheapest path (spec 0036): a step costs 1, stepping into mud `mudMoveCost`; river and rock are
-    // walls and no diagonal squeezes between two of them. On open ground this visits cells in exactly
-    // the old breadth first order, so battles without terrain play out as before.
+    // walls, and so is every unit in the way. Nobody walks at a slant (`WALK_STEPS`), so two units that touch at the
+    // corners shut the way between them.
     const mud = this.terrain ? this.ctx.config.terrain.mudMoveCost : 1;
     const start = cellKey(u.cell);
     const dist = new Map<number, number>([[start, 0]]);
@@ -4020,7 +4011,7 @@ class Battle {
     const expand = (k: number, d: number, fs: number | null): void => {
       const x = k % BOARD_W;
       const y = (k - x) / BOARD_W;
-      for (const [dx, dy] of DIRS) {
+      for (const [dx, dy] of WALK_STEPS) {
         const nx = x + dx;
         const ny = y + dy;
         if (!inBounds(nx, ny)) continue;
@@ -5456,7 +5447,8 @@ class Battle {
 
   /**
    * Moves `mover` up to `cells` cells straight away from `away` (toward it with `toward`, a pull),
-   * through free cells. `forced`: a push (a quick shove) rather than the unit's own step. Returns
+   * through free cells. `forced`: a push (a quick shove) rather than the unit's own step, which goes straight
+   * along the side it is farther off on (the other, when that is shut and it is as far off on both). Returns
    * whether it moved.
    */
   slide(mover: Unit, away: { readonly cell: Cell }, cells: number, forced: boolean, toward = false): boolean {
@@ -5467,13 +5459,14 @@ class Battle {
     const from = target.cell;
     let to = from;
     const path: Cell[] = [];
+    const own = forced ? null : this.backOff(from, away.cell);
     for (let i = 0; i < cells; i++) {
       // A push keeps its line; a pull re-aims each cell and stops next to the puller.
       const origin = toward ? to : from;
       if (toward && cheb(to, away.cell) <= 1) break;
       const sign = toward ? -1 : 1;
-      const dx = sign * Math.sign(origin.x - away.cell.x);
-      const dy = sign * Math.sign(origin.y - away.cell.y);
+      const dx = own ? own[0] : sign * Math.sign(origin.x - away.cell.x);
+      const dy = own ? own[1] : sign * Math.sign(origin.y - away.cell.y);
       const x = to.x + dx;
       const y = to.y + dy;
       if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) break;
@@ -5485,6 +5478,20 @@ class Battle {
     if (to === from) return false;
     this.shove(target, to, path, forced);
     return true;
+  }
+
+  /** The way a unit at `from` walks to get away from `foe`: straight, the first one open. */
+  backOff(from: Cell, foe: Cell): readonly [number, number] {
+    const x = from.x - foe.x;
+    const y = from.y - foe.y;
+    const ways: (readonly [number, number])[] = [];
+    if (Math.abs(y) >= Math.abs(x)) ways.push([0, Math.sign(y)]);
+    if (Math.abs(x) >= Math.abs(y)) ways.push([Math.sign(x), 0]);
+    const open = ways.find(([dx, dy]) => {
+      const c = { x: from.x + dx, y: from.y + dy };
+      return inBounds(c.x, c.y) && !this.grid.has(cellKey(c)) && !this.blocked(c.x, c.y);
+    });
+    return open ?? ways[0]!;
   }
 
   /** Kickback's line (spec 0166): the enemies right behind `u`, seen from `from`, are pushed first, the last one first. */
@@ -5614,7 +5621,7 @@ class Battle {
   }
 
   /**
-   * Ride to a random free cell still in reach of `target`, at least 2 cells from it (spec 0114,
+   * Ride straight, up, down, left or right and through nobody, to a random free cell still in reach of `target`, at least 2 cells from it (spec 0114,
    * 2026-12-13), attacking on the way. Stays put when no such cell is free.
    */
   reposition(mover: Unit, target: Unit): boolean {
@@ -5623,12 +5630,11 @@ class Battle {
     const near = Math.max(2, mover.stats.minRange);
     const from = mover.cell;
     const free: Cell[] = [];
-    for (let y = 0; y < BOARD_H; y++)
-      for (let x = 0; x < BOARD_W; x++) {
-        const c = { x, y };
-        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y) || this.crossesWall(from, c)) continue;
-        const d = cheb(c, target.cell);
-        if (d >= near && this.within(c, target.cell, range)) free.push(c);
+    for (const [dx, dy] of WALK_STEPS)
+      for (let c = { x: from.x + dx, y: from.y + dy }; ; c = { x: c.x + dx, y: c.y + dy }) {
+        if (!inBounds(c.x, c.y) || this.grid.has(cellKey(c)) || this.blocked(c.x, c.y)) break;
+        if (this.crossesWall(from, c)) break;
+        if (cheb(c, target.cell) >= near && this.within(c, target.cell, range)) free.push(c);
       }
     if (free.length === 0) return false;
     const to = this.rng.pick(free);

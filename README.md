@@ -288,7 +288,10 @@ The **character library** (`src/ui/screens/Library.tsx`, `src/render3d/UnitViewe
 unit with faction and rarity filters, a draggable 3D turntable with animation buttons, full stats,
 the ability, and clickable evolution links.
 
-Movement: units walk at 1.6 cells/s. A dash is a charge, not a teleport: the unit sprints cell by
+Movement: units walk at 1.6 cells/s, straight up, down, left or right, never diagonally (`WALK_STEPS` in
+`src/core/terrain.ts`), and never through another unit, friend or foe: they walk around or wait. They
+still attack a neighbour on the diagonal. Leaps, swaps, pushes, tunnels and Chess Court moves are not
+walking and keep their own rules. A dash is a charge, not a teleport: the unit sprints cell by
 cell at `chargeSpeedMult` × its speed (roots stop it, slows slow it, `chargeMaxSec` caps it), and
 whatever its ability does after the dash happens when it arrives.
 

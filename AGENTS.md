@@ -136,6 +136,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
 - An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No
   text outside the fight names a boss's skills. The boss floor is the last entry of the act's tables; tune with `npm run gauntlet`.
+- Units walk in straight steps only and block each other: take steps from `WALK_STEPS` (`src/core/terrain.ts`), never a diagonal.
+  Reach stays Chebyshev, so a diagonal neighbour can be hit. `tests/walking.test.ts` enforces it.
 - Enemies get no hidden stats: `enemyStatMult` stays 1 (`tests/enemyStars.test.ts`). Make a floor harder with `battleBudget`, `extraUnits`,
   `enemyItems` and `itemTier`, a boss with its escort and its own printed stats. Only trials and a siege's lord add a percentage, and both say so.
 - Classes (specs 0030, 0169): Vanguard, Blade, Mystic, Herald, Marksman. Mystics and Heralds are the casters: ask `isCaster(def)`

@@ -70,13 +70,17 @@ describe('last stand', () => {
   it('when it ends, heals the allies beside him by a share of what he took for them', () => {
     const r = battle(
       [setup('t_dummy', 3, 4), setup('oathsworn', 3, 5, noMana)],
-      [setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: 600 } } }), setup('t_archer', 3, 0, deadly)],
+      [
+        setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: 600 } } }),
+        // Deadly to him through his share, while the dummy lives to be healed.
+        setup('t_archer', 3, 0, { bonus: { flat: { attackDamage: 5000 } } }),
+      ],
     );
     const ally = uidOf(r, 't_dummy');
     const pal = uidOf(r, 'oathsworn');
     const end = eventsOf(r, 'statusEnded').find((e) => e.uid === pal && e.status === 'untouchable');
-    if (!end) return; // the archer may pick the dummy; the share test above covers the split
-    expect(eventsOf(r, 'heal').some((e) => e.tick === end.tick && e.target === ally)).toBe(true);
+    expect(end).toBeDefined();
+    expect(eventsOf(r, 'heal').some((e) => e.tick === end!.tick && e.target === ally)).toBe(true);
   });
 
   it('comes before a Valkyrie’s catch', () => {
