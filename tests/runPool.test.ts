@@ -204,12 +204,15 @@ describe('unit gains draw from the run pool (AC-4)', () => {
       const bands = new Set(
         Object.values(ctx.content.db.bands).flatMap((b) => [...b.members, ...(b.trades ?? [])].map(root)),
       );
+      const hired = new Set<string>();
       for (let i = 0; i < 3000 && s.phase.kind !== 'ended'; i++) {
         s = botStep(ctx, s, log);
+        const ev = s.phase.kind === 'battle' ? s.phase.fightEvent : undefined;
+        if (ev?.kind === 'traveler' && ev.side === 'player') hired.add(root(ev.unit));
         for (const u of s.units) {
           const r = root(u.def);
-          // A band's own offer is the one allowed fallback (spec 0032).
-          if (!s.pool.lines.includes(r)) expect(bands).toContain(r);
+          // Only a band's own offer (spec 0032) and a hired traveler (spec 0095) may come from outside it.
+          if (!s.pool.lines.includes(r) && !hired.has(r)) expect(bands).toContain(r);
           checked++;
         }
       }

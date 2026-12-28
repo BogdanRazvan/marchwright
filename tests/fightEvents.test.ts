@@ -3,6 +3,7 @@ import { simulate } from '../src/core/battle/simulate';
 import type { BattleInput } from '../src/core/battle/types';
 import {
   rollFightEvent,
+  travelerEvent,
   travelerPool,
   FIGHT_EVENT_KINDS,
   type FightEvent,
@@ -163,6 +164,55 @@ describe('the traveler in a run (spec 0095)', () => {
     const { player, enemy } = r.state.phase.input;
     expect(player.filter((u) => u.traveler)).toHaveLength(1);
     expect(enemy.some((u) => u.traveler)).toBe(false);
+  });
+
+  /** Hires him, fights until a seed gives `won`, and ends the fight. */
+  const afterHire = (s: RunState, won: boolean): { before: RunState; after: RunState } => {
+    const hired = applyAction(gameCtx, s, { type: 'travelerChoose', hire: true });
+    if (!hired.ok) throw new Error(hired.error);
+    const r = applyAction(gameCtx, hired.state, { type: 'startBattle', seed: 3 });
+    if (!r.ok || r.state.phase.kind !== 'battle') throw new Error('expected battle');
+    const before: RunState = { ...r.state, phase: { ...r.state.phase, won } };
+    const end = applyAction(gameCtx, before, { type: 'finishBattle' });
+    if (!end.ok) throw new Error(end.error);
+    return { before, after: end.state };
+  };
+  const travelerOf = (s: RunState): string => {
+    if (s.phase.kind !== 'prepare' || s.phase.fightEvent?.kind !== 'traveler') throw new Error('no traveler');
+    return s.phase.fightEvent.unit;
+  };
+  /** Every bench slot taken by units that are neither his line nor able to evolve. */
+  const fullBench = (s: RunState): RunState => {
+    const def = Object.values(gameCtx.content.db.units).find((u) => u.pool === 'player' && u.stars === 3)!.id;
+    const board = s.units.filter((u) => u.slot.kind === 'board');
+    const bench = Array.from({ length: gameCtx.config.run.benchSize }, (_, index) => ({
+      uid: 900 + index,
+      def,
+      items: [],
+      bonus: {},
+      slot: { kind: 'bench' as const, index },
+    }));
+    return { ...s, units: [...board, ...bench] };
+  };
+
+  it('hired and the fight won: he joins the bench for good', () => {
+    const s = withTraveler(10);
+    const { before, after } = afterHire(s, true);
+    expect(after.units).toHaveLength(before.units.length + 1);
+    expect(after.units.at(-1)).toMatchObject({ def: travelerOf(s), slot: { kind: 'bench' } });
+  });
+
+  it('hired and the fight lost, or no room on the bench: he leaves', () => {
+    const lost = afterHire(withTraveler(10), false);
+    expect(lost.after.units).toHaveLength(lost.before.units.length);
+    const full = afterHire(fullBench(withTraveler(10)), true);
+    expect(full.after.units).toHaveLength(full.before.units.length);
+  });
+
+  it('is never of a line you already finished', () => {
+    const [first, ...rest] = travelerPool(gameCtx);
+    const ev = travelerEvent(gameCtx, 0, new Set([first!]));
+    expect(ev.kind === 'traveler' && ev.unit).toBe(rest[0]);
   });
 
   it('too little gold: he cannot be hired', () => {

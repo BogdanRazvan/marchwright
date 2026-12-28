@@ -7119,3 +7119,9 @@ and all of them end 4 seconds after the last new one. Every source now says only
 | Bone Archer, Deadeye, Wraith Archer | -0.04, 0.07, 0.14 | 0.18, 0.20, 0.16 |
 
 `npm run items` (2 seeds, against their tier): Venom Vial -0.08 → 0.09, Plague Censer 0.11 → 0.00, Hydra Fang 0.33 → 0.15.
+
+## Change: a hired traveler stays for good if you win (2026-12-28)
+
+Asked for by the user. A traveler (spec 0095) you hired joins your bench after a won fight, if it has room or he completes an evolution; else he
+moves on. The dialog and the message after the fight say so. He is never of a line you own at 3★. His price is unchanged (unit cost + 1).
+`npm run sim -- --runs 200`: the bot won 46.0% → 47.5% of its runs, within the noise.

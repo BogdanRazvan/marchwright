@@ -22,7 +22,9 @@ if you pay him, or for the enemy if you don't; or weather that changes how the f
   - "Send him off" (or too little gold): he joins the enemy. Win anyway and you get `travelerBounty`
     gold on top of the fight's pay.
   - He never takes a board slot, and he is drawn in his own colour (amber), not your blue or the enemy's
-    red, with an amber ring and name tag. He leaves after the fight.
+    red, with an amber ring and name tag.
+  - Hired and the fight won, he joins your bench for good (asked 2026-12-28), if it has room or he completes an
+    evolution. Else he leaves after the fight. He is never of a line you own at 3★.
   - The choice is made before the fight; Fight stays locked until you answer.
 - **Lightning storm.** Every `storm.everySec` (5 s) a bolt hits one random standing unit, either side,
   for `storm.hitPct` (12%) of its most health, as true damage.

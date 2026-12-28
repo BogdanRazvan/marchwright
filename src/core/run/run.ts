@@ -806,7 +806,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
       // A traveler or the weather (spec 0095), never the kind met last.
-      const fightEvent = rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent);
+      const fightEvent = rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent, finishedLines(ctx, s));
       if (fightEvent) s.lastFightEvent = fightEvent.kind;
       const harder = node.type !== 'boss' ? heldOmen(s, 'harder', (o) => o.on === node.type && !o.at) : null;
       if (harder) markOmen(s, harder, id);
@@ -1075,6 +1075,10 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   const siege = prev?.siege;
   if (won) {
     s.stats.battlesWon += 1;
+    // A hired traveler stays for good after a win (spec 0095), if there is room for him.
+    const ev = prev?.fightEvent;
+    if (ev?.kind === 'traveler' && ev.side === 'player' && canAcquire(ctx, s, ev.unit))
+      acquire(ctx, s, ev.unit);
     // The Surgeon (spec 0163).
     if (!prev?.context) s.health = Math.min(ctx.config.run.health, s.health + ctx.config.run.healOnWin);
     if (siege) {

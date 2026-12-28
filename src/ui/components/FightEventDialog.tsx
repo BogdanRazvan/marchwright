@@ -22,10 +22,10 @@ export function fightEventEffect(ctx: GameCtx, ev: FightEvent): string {
       return `Ranged attacks deal ${c.rain.rangedPct}% less damage.`;
     case 'traveler':
       return ev.side === 'player'
-        ? 'He fights for you this battle, without taking a slot.'
+        ? 'He fights for you without taking a slot. Win and he joins your warband for good, if your bench has room.'
         : ev.side === 'enemy'
           ? `He fights for the enemy. Win anyway for +${c.travelerBounty} gold.`
-          : `Hire him and he fights for you, without taking a slot. Send him off and he joins the enemy: win anyway for +${c.travelerBounty} gold.`;
+          : `Hire him and he fights for you, without taking a slot. Win and he joins your warband for good, if your bench has room. Send him off and he joins the enemy: win anyway for +${c.travelerBounty} gold.`;
   }
 }
 

@@ -18,4 +18,11 @@ describe('the message after a won fight (spec 0153, AC-19)', () => {
     );
     expect(spoilsText({ item: null }, name)).toBeNull();
   });
+
+  it('says whether the hired traveler stayed', () => {
+    expect(spoilsText({ item: null }, name, { name: 'Pawn', joined: true })).toBe('Pawn joins your warband');
+    expect(spoilsText({ item: null }, name, { name: 'Pawn', joined: false })).toBe(
+      'Pawn moves on: your bench has no room',
+    );
+  });
 });

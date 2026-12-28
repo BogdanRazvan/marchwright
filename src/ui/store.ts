@@ -404,6 +404,11 @@ export const useGame = create<GameStore>((set, get) => ({
     // What the beaten enemy left: a traveler's purse, an item (an elite, or every second battle), or both.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle') {
       const { traveler, item, promised } = run.phase.reward;
+      const ev = run.phase.fightEvent;
+      const hired =
+        run.phase.won && ev?.kind === 'traveler' && ev.side === 'player'
+          ? { name: name(ev.unit), joined: r.state.stats.unitsPicked.length > run.stats.unitsPicked.length }
+          : undefined;
       const spoils = spoilsText(
         {
           ...(traveler ? { traveler } : {}),
@@ -411,6 +416,7 @@ export const useGame = create<GameStore>((set, get) => ({
           item: r.state.phase.kind === 'map' || r.state.phase.kind === 'spoils' ? item : null,
         },
         (id) => ctx.content.db.items[id]?.name ?? id,
+        hired,
       );
       if (spoils) get().showToast(spoils);
     }

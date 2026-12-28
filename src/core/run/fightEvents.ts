@@ -34,6 +34,7 @@ const EVENTFUL = new Set<MapNode['type']>(['battle', 'elite']);
 /**
  * The fight event a place opens with, or null: chance `fightEvents.chance`, one of the kinds other than
  * `last`, each as likely. None before floor `fightEvents.fromFloor`.
+ * No traveler comes from the `finished` lines (owned at 3★): a hired one may stay for good.
  */
 export function rollFightEvent(
   ctx: GameCtx,
@@ -42,13 +43,14 @@ export function rollFightEvent(
   node: MapNode,
   id: NodeId,
   last: FightEventKind | undefined,
+  finished: ReadonlySet<UnitId> = new Set(),
 ): FightEvent | null {
   if (!EVENTFUL.has(node.type) || node.floor < ctx.config.fightEvents.fromFloor) return null;
   const rng = createRng(hashSeed(runSeed, 'fightEvent', id));
   if (!(rng.next() < ctx.config.fightEvents.chance)) return null;
   const kind = rng.pick(FIGHT_EVENT_KINDS.filter((k) => k !== last));
   if (kind !== 'traveler') return { kind };
-  return travelerEvent(ctx, rng.next());
+  return travelerEvent(ctx, rng.next(), finished);
 }
 
 /**
@@ -63,9 +65,13 @@ export function travelerPool(ctx: GameCtx): UnitId[] {
 }
 
 /** A traveler from `travelerPool`, `roll` in [0, 1) picking him. */
-export function travelerEvent(ctx: GameCtx, roll: number): FightEvent {
+export function travelerEvent(
+  ctx: GameCtx,
+  roll: number,
+  finished: ReadonlySet<UnitId> = new Set(),
+): FightEvent {
   const db = ctx.content.db.units;
-  const pool = travelerPool(ctx);
+  const pool = travelerPool(ctx).filter((id) => !finished.has(id));
   const unit = pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))] as UnitId;
   const price = (db[unit]?.cost ?? 1) + ctx.config.fightEvents.travelerFee;
   return { kind: 'traveler', unit, price, side: 'ask' };
