@@ -6706,3 +6706,23 @@ Asked for by the user, as "a very minor nerf": the Legion won 8 points more than
 
 Reported by the user. The cards of the Sealed Crates event listed what each crate held (12 health, a combined item, 15 gold), so there was nothing to guess and the Marksman's look was worth nothing. A sealed card now shows only
 its hint ("Something rattles inside"); the crate a Marksman looked into shows its contents. The padlock on the cards is gone: it read as "you can't pick this", while any crate can be opened. No rule change.
+
+## Change: act bosses shrug off debuffs and control (2026-12-28)
+
+Asked for by the user: debuffs on act bosses 90% weaker (stuns, damage cuts and the like, not ailments), and no control over a boss.
+
+- **`battle.bossDebuffMult` 0.1** (was `bossControlMult` 0.5, for control only): stun, root, sleep, silence and a wake stun last a tenth as long on a boss, and every stat change an enemy's effect puts on it is a tenth as strong. Cut off healing and short sight last a tenth as long.
+- **Never taunted, pushed, pulled or hurled.** Turning one (the Grand Vizier's line), swaps and duels were already impossible.
+- **Sleeps that pick the strongest enemy** (the Dreamwalkers' opening, the Golden Fleece) take a boss last, so they aren't wasted on it. The Grand Vizier's line never picked one.
+- **In full, as before**: burn, frost (its slow too), poison, bleed, hex, and all damage.
+- **The boss's tooltip says so**, with the number from the config.
+
+| `npm run gauntlet -- --fights 60`, bosses beaten | Before | After |
+|---|---|---|
+| Act 1 | 89% | 89% |
+| Act 2 | 42% | 43% |
+| Act 3 | 42% | 32% |
+| Red Warchief (act 3), the most changed | 40% | 18% |
+
+- The goal is 80, 70 and 60%, so acts 2 and 3 are too hard. A third fewer enemy items would give 96, 56 and 48%; not done, the user has yet to decide.
+- The bank of even matches only got its balance stamp renewed: no match in it has a boss, so none of its results change.

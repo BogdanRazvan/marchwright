@@ -206,7 +206,7 @@ describe('control on a boss (AC-6, AC-7)', () => {
     ['asleep', { type: 'sleep', durationSec: 2 }],
     ['root', { type: 'root', durationSec: 2 }],
     ['silence', { type: 'silence', durationSec: 2 }],
-  ])('%s lasts half as long on a boss', (status, effect) => {
+  ])('%s lasts a tenth as long on a boss', (status, effect) => {
     const c = exactCtx(zapWith(effect));
     const caster = setup('t_zapper', 3, 4, { bonus: { flat: { startingMana: 50, maxHp: 90000 } } });
     const lasts = (def: string): number => {
@@ -217,7 +217,70 @@ describe('control on a boss (AC-6, AC-7)', () => {
       return sec(e.untilTick - e.tick);
     };
     expect(lasts('t_dummy')).toBeCloseTo(2, 1);
-    expect(lasts('ashen_marshal')).toBeCloseTo(1, 1);
+    expect(lasts('ashen_marshal')).toBeCloseTo(0.2, 2);
+  });
+
+  /** What one cast of `effect` does to `def`, two cells from the board's edge. */
+  const zapped = (def: string, effect: object) => {
+    const caster = setup('t_zapper', 3, 4, { bonus: { flat: { startingMana: 50, maxHp: 90000 } } });
+    const r = battle([caster], [setup(def, 3, 3)], 1, exactCtx(zapWith(effect)));
+    return { r, uid: uidOf(r, def, 'enemy') };
+  };
+
+  it('an enemy’s stat cut is a tenth as strong on a boss, and an ailment is whole (2026-12-28)', () => {
+    const cut = {
+      type: 'buff',
+      buff: {
+        id: 'x',
+        durationSec: 3,
+        stacking: 'refresh',
+        stats: { pct: { attackDamage: -40, damageTakenMult: 20 } },
+      },
+    };
+    const stats = (def: string) => {
+      const { r, uid } = zapped(def, cut);
+      return eventsOf(r, 'statusApplied').find((e) => e.uid === uid && e.status === 'x')?.stats?.pct;
+    };
+    expect(stats('t_dummy')).toEqual({ attackDamage: -40, damageTakenMult: 20 });
+    expect(stats('ashen_marshal')).toEqual({ attackDamage: -4, damageTakenMult: 2 });
+    const burn = (def: string) => {
+      const { r, uid } = zapped(def, { type: 'ailment', element: 'fire', dps: { flat: 30 } });
+      const e = eventsOf(r, 'statusApplied').find((x) => x.uid === uid && x.status === 'fire');
+      return [e?.damagePerSec, (e?.untilTick ?? 0) - (e?.tick ?? 0)];
+    };
+    expect(burn('ashen_marshal')).toEqual(burn('t_dummy'));
+  });
+
+  it('an enemy never taunts, pushes, pulls or turns a boss (2026-12-28)', () => {
+    const moved = (def: string, effect: object): boolean => {
+      const { r, uid } = zapped(def, effect);
+      return (
+        eventsOf(r, 'unitMoved').some((e) => e.uid === uid && e.forced) ||
+        eventsOf(r, 'statusApplied').some(
+          (e) => e.uid === uid && (e.status === 'taunt' || e.status === 'charmed'),
+        )
+      );
+    };
+    for (const effect of [
+      { type: 'knockback', cells: 2 },
+      { type: 'taunt', durationSec: 2 },
+      { type: 'charm', durationSec: 2 },
+    ]) {
+      expect(moved('t_dummy', effect), effect.type).toBe(true);
+      expect(moved('ashen_marshal', effect), effect.type).toBe(false);
+    }
+    const pulled = (def: string): boolean => {
+      const db = zapWith({ type: 'pull', cells: 2 });
+      const zapper = db.units.t_zapper!;
+      const long = { ...zapper, stats: { ...zapper.stats, range: 6 } };
+      const c = exactCtx({ ...db, units: { ...db.units, t_zapper: long } });
+      const far = setup('t_zapper', 3, 7, { bonus: { flat: { startingMana: 50, maxHp: 90000 } } });
+      const r = battle([far], [setup(def, 3, 2)], 1, c);
+      const uid = uidOf(r, def, 'enemy');
+      return eventsOf(r, 'unitMoved').some((e) => e.uid === uid && e.forced);
+    };
+    expect(pulled('t_dummy')).toBe(true);
+    expect(pulled('ashen_marshal')).toBe(false);
   });
 
   it('a stunned boss still joins and fires its skills; a silence holds back only repeats', () => {
@@ -234,7 +297,7 @@ describe('control on a boss (AC-6, AC-7)', () => {
               {
                 target: { kind: 'currentTarget' },
                 effects: [
-                  { type, durationSec: 40 },
+                  { type, durationSec: 200 },
                   { type: 'damage', damageType: 'magic', amount: { flat: 50 } },
                 ],
               },
@@ -399,19 +462,24 @@ describe("the Iron Shogun's skills (AC-8)", () => {
     const rest = ['iron_storm', 'banner_guard'];
     const late = { flat: { startingMana: 0, maxHp: 90000, attackSpeed: 1 } };
     const r = battle(
-      [setup('t_zapper', 3, 4, { bonus: late }), tank()],
-      [setup('iron_shogun', 3, 3, { skills: ['the_duel', ...rest] })],
+      [tank()],
+      // The shogun can't be taunted, so his own side taunts the fighter he duels.
+      [
+        setup('iron_shogun', 3, 3, { skills: ['the_duel', ...rest] }),
+        setup('t_zapper', 4, 3, { bonus: late }),
+      ],
       1,
       exactCtx(taunter),
     );
     const uid = uidOf(r, 'iron_shogun', 'enemy');
     const foe = uidOf(r, 'knight');
     const use = eventsOf(r, 'bossSkill').find((e) => e.skill === 'the_duel')!;
-    expect(eventsOf(r, 'statusApplied').some((e) => e.uid === uid && e.status === 'taunt')).toBe(true);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.uid === foe && e.status === 'taunt')).toBe(true);
     const during = eventsOf(r, 'attack').filter(
-      (e) => e.uid === uid && e.tick > use.tick && e.tick < use.tick + 4 * TPS,
+      (e) => e.uid === foe && e.tick > use.tick && e.tick < use.tick + 4 * TPS,
     );
-    expect(during.every((e) => e.target === foe)).toBe(true);
+    expect(during.length).toBeGreaterThan(0);
+    expect(during.every((e) => e.target === uid)).toBe(true);
   });
 
   it('The Duel never picks a boss or a summon, and does nothing with nobody else', () => {

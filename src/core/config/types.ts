@@ -82,8 +82,11 @@ export interface GameConfig {
   readonly warlords: readonly WarlordDef[];
   readonly achievements: readonly AchievementDef[];
   readonly battle: {
-    /** Stun, sleep, root and silence last this many times as long on a boss (spec 0153). */
-    readonly bossControlMult: number;
+    /**
+     * On a boss (spec 0153), stun, sleep, root and silence last this many times as long, and an enemy's stat
+     * cuts are this many times as strong. Ailments (burn, frost, poison, bleed, hex) stay whole.
+     */
+    readonly bossDebuffMult: number;
     /** Health marks (% of max) at which a boss's second and third skills join (spec 0153). */
     readonly bossPhasesPct: readonly number[];
     /** Seconds into the fight a boss first uses its opening skill (spec 0153). */

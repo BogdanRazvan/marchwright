@@ -38,8 +38,9 @@ common item. Floors 1 to 14 of acts 2 and 3 are harder, to make up for both.
   of the blow is lost. Later blows of the same action (an item's bonus damage, a skill's second hit) land as usual,
   and can bring it to the next mark. No action can kill the boss before every skill whose mark it reached has joined:
   until then it keeps at least 1 health. Healing back over a mark undoes nothing, even within the same action.
-- **AC-6**: Stun, sleep, root, silence and a Dreamwalker's wake stun last half as long on a boss
-  (`config.battle.bossControlMult`, 0.5). Taunt, slows, damage and existing boss immunities stay as they are.
+- **AC-6**: Stun, sleep, root, silence and a Dreamwalker's wake stun last a tenth as long on a boss
+  (`config.battle.bossDebuffMult`, 0.1; half as long until 2026-12-28), and an enemy's stat cuts are a tenth as strong.
+  A boss can't be taunted, pushed, pulled, hurled or turned. Ailments (their slows too) and damage work in full.
 - **AC-7**: Phases start, and skill timers run and fire, while a boss is stunned, asleep or rooted. A silenced boss
   holds back repeat uses until the silence ends. Silence never holds back a skill that is joining.
 - **AC-8**: All 45 skills do what *The bosses* says.
@@ -238,7 +239,7 @@ interface ActBoss {
 // ActDef:                  readonly bosses: readonly ActBoss[];          // replaces boss; exactly three
 // ItemDef:                 readonly relic?: true;
 // BattleUnitSetup:         readonly skills?: readonly string[];          // the three ids, in order
-// config.battle:           bossControlMult 0.5, bossPhasesPct [66, 33], bossFirstUseSec 3
+// config.battle:           bossDebuffMult 0.1, bossPhasesPct [66, 33], bossFirstUseSec 3
 // config.economy.bossGold: readonly number[]                             // was a number: [15, 20, 0]
 // config.economy.bossItemTier: readonly number[]                         // [3, 4, 0]
 // config.economy.battleItemEvery: number                                 // 2; 0 means never

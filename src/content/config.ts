@@ -16,7 +16,7 @@ export const config: GameConfig = {
     overtimeDamageGrowth: 1.3,
     hardCapSec: 120,
     // Spec 0153: act bosses.
-    bossControlMult: 0.5,
+    bossDebuffMult: 0.1,
     bossPhasesPct: [66, 33],
     bossFirstUseSec: 3,
     rangeModsAffectMelee: false,

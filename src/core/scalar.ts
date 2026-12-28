@@ -21,6 +21,19 @@ export function addMods(a: StatMods, b: StatMods): StatMods {
   return { ...(flat ? { flat } : {}), ...(pct ? { pct } : {}) };
 }
 
+/** Every number in `mods` times `k`. */
+export function scaleMods(mods: StatMods, k: number): StatMods {
+  const times = (x: Partial<Stats>): Partial<Stats> => {
+    const out: Partial<Record<StatKey, number>> = {};
+    for (const key of Object.keys(x) as StatKey[]) out[key] = (x[key] ?? 0) * k;
+    return out;
+  };
+  return {
+    ...(mods.flat ? { flat: times(mods.flat) } : {}),
+    ...(mods.pct ? { pct: times(mods.pct) } : {}),
+  };
+}
+
 export const STAT_KEYS: readonly StatKey[] = [
   'maxHp',
   'attackDamage',

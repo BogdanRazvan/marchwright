@@ -413,6 +413,7 @@ export function UnitTooltip({
 export function HiddenSkills({ def, used = [] }: { def: UnitDef; used?: readonly BossSkill[] }) {
   // How many skills a boss brings depends on the run's trial (spec 0162).
   const phases = useGame((g) => g.ctx.config.battle.bossPhasesPct.length);
+  const shrugs = useGame((g) => Math.round(100 * (1 - g.ctx.config.battle.bossDebuffMult)));
   const left = phases + 1 - used.length;
   const hidden = used.length
     ? `${left} more skill${left === 1 ? '' : 's'} still hidden.`
@@ -431,6 +432,10 @@ export function HiddenSkills({ def, used = [] }: { def: UnitDef; used?: readonly
         </div>
       ))}
       {left > 0 && <div className="tt-ability dim">{hidden}</div>}
+      <div className="tt-ability dim">
+        Boss: stuns, roots, sleep, silence and stat cuts are {shrugs}% weaker on it. It can’t be taunted,
+        pushed, pulled or made to switch sides. Burn, frost, poison, bleed and hex work in full.
+      </div>
     </>
   );
 }

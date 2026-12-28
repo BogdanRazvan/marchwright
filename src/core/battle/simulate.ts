@@ -19,7 +19,7 @@ import {
 import { weaker } from '../effects/weaker';
 import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
 import { createRng, type Rng } from '../rng';
-import { atLevel } from '../scalar';
+import { atLevel, scaleMods } from '../scalar';
 import type { StatKey, StatMods, Stats } from '../stats';
 import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
 import type {
@@ -965,8 +965,27 @@ class Battle {
   /** How long a stun, sleep, root or silence of `ticks` lasts on `u`: shorter on a boss. */
   controlTicks(u: Unit, ticks: number): number {
     return this.bossIds.has(u.def.id)
-      ? Math.max(1, Math.round(ticks * this.ctx.config.battle.bossControlMult))
+      ? Math.max(1, Math.round(ticks * this.ctx.config.battle.bossDebuffMult))
       : ticks;
+  }
+
+  /** An act boss is never moved or taunted by its enemies (2026-12-28). */
+  unmoved(u: Unit): boolean {
+    return this.bossIds.has(u.def.id);
+  }
+
+  /** What an enemy's `spec` does to a boss: its stat cuts `bossDebuffMult` times as strong, its rules as short. */
+  onBoss(spec: BuffSpec, level: number): BuffSpec {
+    const k = this.ctx.config.battle.bossDebuffMult;
+    const rule = spec.shortSight || spec.healsCaster;
+    return {
+      ...spec,
+      ...(spec.stats ? { stats: scaleMods(spec.stats, k) } : {}),
+      ...(spec.atCap ? { atCap: scaleMods(spec.atCap, k) } : {}),
+      ...(rule && spec.durationSec !== undefined
+        ? { durationSec: atLevel(spec.durationSec, level) * k }
+        : {}),
+    };
   }
 
   /** The boss's three skills: the setup's, else the first three of its five. Null for everyone else. */
@@ -1606,7 +1625,13 @@ class Battle {
     if (!d || d.openCount <= 0 || d.openSleepSec <= 0) return;
     const foes = this.units
       .filter((o) => o.alive && o.team !== team && !this.isEgg(o) && !o.summoned)
-      .sort((a, b) => b.stats.attackDamage - a.stats.attackDamage || a.uid - b.uid);
+      // A boss last: its sleep is over at once.
+      .sort(
+        (a, b) =>
+          Number(this.unmoved(a)) - Number(this.unmoved(b)) ||
+          b.stats.attackDamage - a.stats.attackDamage ||
+          a.uid - b.uid,
+      );
     const caster = this.units.find((o) => o.alive && o.team === team && o.def.faction === d.faction);
     if (!caster) return;
     for (const f of foes.slice(0, d.openCount)) this.sleep(caster, f, d.openSleepSec);
@@ -4277,10 +4302,18 @@ class Battle {
         return pool(sel.team).filter((u) => centers.some((c) => cheb(c.cell, u.cell) <= sel.radius));
       }
       case 'strongestAwake':
-        return pick(sel.team)
-          .filter((u) => !this.asleep(u))
-          .sort((a, b) => b.stats.attackDamage - a.stats.attackDamage || a.uid - b.uid)
-          .slice(0, 1);
+        return (
+          pick(sel.team)
+            .filter((u) => !this.asleep(u))
+            // An enemy boss last: this picks whom to put to sleep, and a boss is up again at once.
+            .sort(
+              (a, b) =>
+                (sel.team === 'enemies' ? Number(this.unmoved(a)) - Number(this.unmoved(b)) : 0) ||
+                b.stats.attackDamage - a.stats.attackDamage ||
+                a.uid - b.uid,
+            )
+            .slice(0, 1)
+        );
       case 'nearestTo': {
         const origin = sel.origin === 'eventTarget' ? pc.eventTarget : owner.target;
         if (!origin) return [];
@@ -4473,7 +4506,7 @@ class Battle {
         return 0;
       }
       case 'taunt': {
-        if (!target.alive) return 0;
+        if (!target.alive || this.unmoved(target)) return 0;
         const until = t + this.sec(atLevel(e.durationSec, owner.level));
         target.taunt = { by: owner, until };
         target.target = owner;
@@ -5352,6 +5385,7 @@ class Battle {
   slide(mover: Unit, away: { readonly cell: Cell }, cells: number, forced: boolean, toward = false): boolean {
     const target = mover;
     if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return false;
+    if (forced && this.unmoved(target)) return false;
     if (target.cell.x === away.cell.x && target.cell.y === away.cell.y) return false;
     const from = target.cell;
     let to = from;
@@ -5386,7 +5420,7 @@ class Battle {
     for (let x = u.cell.x + dx, y = u.cell.y + dy; inBounds(x, y); x += dx, y += dy) {
       const o = this.grid.get(cellKey({ x, y }));
       if (!o || !o.alive || o.team === owner.team || o.stats.moveSpeed <= 0) break;
-      if (this.untouchable(o) || this.lifted(o) || this.down(o)) break;
+      if (this.untouchable(o) || this.lifted(o) || this.down(o) || this.unmoved(o)) break;
       line.push(o);
     }
     for (const o of line.reverse())
@@ -5399,6 +5433,7 @@ class Battle {
    */
   haul(mover: Unit, by: Unit): boolean {
     if (!mover.alive || mover.stats.moveSpeed <= 0 || cheb(mover.cell, by.cell) <= 1) return false;
+    if (this.unmoved(mover)) return false;
     let best: Cell | null = null;
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
@@ -5754,13 +5789,15 @@ class Battle {
     this.chasmCells = new Set(this.chasms.flatMap((c) => c.cells.map(cellKey)));
   }
 
-  applyBuff(owner: Unit, target: Unit, spec: BuffSpec): void {
+  applyBuff(owner: Unit, target: Unit, given: BuffSpec): void {
     if (!target.alive) return;
+    let spec = given;
     if (spec.stacking === 'stack' && (spec.stacks ?? 1) > 1) {
       const { stacks, ...one } = spec;
       for (let i = 0; i < (stacks ?? 1); i++) this.applyBuff(owner, target, one);
       return;
     }
+    if (owner.team !== target.team && this.bossIds.has(target.def.id)) spec = this.onBoss(spec, owner.level);
     const t = this.tick;
     const until =
       spec.durationSec !== undefined ? t + this.sec(atLevel(spec.durationSec, owner.level)) : null;
