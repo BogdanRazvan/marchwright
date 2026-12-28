@@ -2581,7 +2581,8 @@ h3 {
 /* ---------- modal ---------- */
 .modal-backdrop {
   position: absolute;
-  inset: 0;
+  /* Past the letterboxed stage to the window's edges, whatever its shape. */
+  inset: calc(-1 * var(--bleed-y, 0px)) calc(-1 * var(--bleed-x, 0px));
   background: radial-gradient(ellipse at 50% 45%, rgba(60, 40, 18, 0.18), rgba(60, 40, 18, 0.4));
   display: flex;
   align-items: center;

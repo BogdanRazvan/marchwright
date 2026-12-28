@@ -75,7 +75,16 @@ export function Stage({ children }: { children: ReactNode }) {
       <div
         ref={ref}
         className="stage"
-        style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${scale})` }}
+        style={
+          {
+            width: STAGE_W,
+            height: STAGE_H,
+            transform: `scale(${scale})`,
+            // How far the window reaches past the stage on each side, for dialog backdrops.
+            '--bleed-x': `${(frame.w / scale - STAGE_W) / 2}px`,
+            '--bleed-y': `${(frame.h / scale - STAGE_H) / 2}px`,
+          } as React.CSSProperties
+        }
       >
         <StageContext.Provider value={info}>{children}</StageContext.Provider>
       </div>
