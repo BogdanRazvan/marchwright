@@ -119,6 +119,7 @@ export const config: GameConfig = {
     botMinHealth: 60,
   },
   fightEvents: {
+    fromFloor: 2,
     chance: 0.22,
     travelerFee: 1,
     travelerBounty: 3,

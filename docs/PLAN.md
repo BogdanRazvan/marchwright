@@ -6811,3 +6811,7 @@ Asked for by the user, without making the faction overpowered: the Scale Guard, 
 - **Bonus budget** (`npm run factions`): 4.4, 4.7 and 4.9% a slot at two, four and six, all inside. The rarity ladder holds.
 - **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: no fight event on a run's first fight (2026-12-28)
+
+Asked for by the user. The opening fight never has a traveler or weather: `config.fightEvents.fromFloor` is 2. The odds on every other floor are unchanged, at 22%.

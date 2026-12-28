@@ -198,6 +198,8 @@ export interface GameConfig {
   };
   /** Fight events (spec 0095): a traveler or the weather at the start of a fight. */
   readonly fightEvents: {
+    /** The first run floor a fight may open with one: a run's opening fight has none. */
+    readonly fromFloor: number;
     /** Chance a battle or elite place opens with one. */
     readonly chance: number;
     /** A traveler's price on top of his unit's cost, in gold. */

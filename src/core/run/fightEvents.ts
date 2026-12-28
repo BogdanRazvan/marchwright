@@ -33,7 +33,7 @@ const EVENTFUL = new Set<MapNode['type']>(['battle', 'elite']);
 
 /**
  * The fight event a place opens with, or null: chance `fightEvents.chance`, one of the kinds other than
- * `last`, each as likely.
+ * `last`, each as likely. None before floor `fightEvents.fromFloor`.
  */
 export function rollFightEvent(
   ctx: GameCtx,
@@ -43,7 +43,7 @@ export function rollFightEvent(
   id: NodeId,
   last: FightEventKind | undefined,
 ): FightEvent | null {
-  if (!EVENTFUL.has(node.type)) return null;
+  if (!EVENTFUL.has(node.type) || node.floor < ctx.config.fightEvents.fromFloor) return null;
   const rng = createRng(hashSeed(runSeed, 'fightEvent', id));
   if (!(rng.next() < ctx.config.fightEvents.chance)) return null;
   const kind = rng.pick(FIGHT_EVENT_KINDS.filter((k) => k !== last));

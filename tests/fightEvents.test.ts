@@ -92,7 +92,7 @@ describe('rolling fight events (spec 0095)', () => {
   const act = gameCtx.content.db.acts[0];
   if (!act) throw new Error('no act');
   const nodes = Object.values(run.map.nodes);
-  const battle = nodes.find((n) => n.type === 'battle');
+  const battle = nodes.find((n) => n.type === 'battle' && n.floor > 1);
   const boss = nodes.find((n) => n.type === 'boss');
   if (!battle || !boss) throw new Error('no battle or boss');
 
@@ -102,6 +102,14 @@ describe('rolling fight events (spec 0095)', () => {
     for (let i = 0; i < tries; i++) if (rollFightEvent(gameCtx, act, i, battle, battle.id, undefined)) n++;
     expect(n / tries).toBeGreaterThan(gameCtx.config.fightEvents.chance - 0.03);
     expect(n / tries).toBeLessThan(gameCtx.config.fightEvents.chance + 0.03);
+  });
+
+  it("never comes up on a run's opening fight", () => {
+    const first = nodes.find((n) => n.floor === 1);
+    if (!first) throw new Error('no first floor');
+    expect(first.type).toBe('battle');
+    for (let i = 0; i < 500; i++)
+      expect(rollFightEvent(gameCtx, act, i, first, first.id, undefined)).toBeNull();
   });
 
   it('never repeats the last kind, and gives every other kind', () => {
