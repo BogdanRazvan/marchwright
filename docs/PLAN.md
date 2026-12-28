@@ -7051,3 +7051,9 @@ Asked for by the user. Every skill and item with a cap on its summons says it on
 Asked for by the user: 7 was out of reach in most runs. Over 100,000 run pools, 7 different Barrow lines were in the pool in 6.6% of runs
 (26% of those with the faction); 6 are in 15.7% (62%). The bonus itself is unchanged. Balance not measured yet, by the user's choice:
 run `npm run factions` before tuning it.
+
+## Change: Death Grip sends summons at every enemy it drags in (2026-12-28)
+
+Asked for by the user. The Death Knight's and Dread Knight's summons are now counted within 3 cells of the dragged enemy, not of the knight,
+and the Dread Knight's turn on both enemies he drags in, each on the nearer, where they all took the farthest. A summon
+out of reach now walks to that enemy for up to 3 seconds; before, it picked the nearest enemy again on its next move. Balance not measured.

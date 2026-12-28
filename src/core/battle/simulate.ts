@@ -153,6 +153,9 @@ export function angleDiff(a: number, b: number): number {
   return d;
 }
 
+/** How long a summon sent at an enemy out of its reach walks to it before it picks for itself again. */
+const RALLY_WALK_SEC = 3;
+
 export interface Unit {
   readonly uid: BattleUid;
   /** The side it fights for now: a charm (spec 0114) turns it for a while. */
@@ -310,6 +313,8 @@ export interface Unit {
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
   facing: number;
   target: Unit | null;
+  /** Sent at `to` by a `summonsOnly` rally on tick `at`: it walks there past nearer enemies until `until`. */
+  rallied: { to: Unit; at: number; until: number } | null;
   stunUntil: number;
   taunt: { by: Unit; until: number } | null;
   /** Entangled until this tick: no moving. */
@@ -2087,6 +2092,7 @@ export class Battle {
       // Each side starts facing the other.
       facing: team === 'player' ? 180 : 0,
       target: null,
+      rallied: null,
       stunUntil: -1,
       taunt: null,
       rootUntil: -1,
@@ -2779,6 +2785,13 @@ export class Battle {
       u.taunt?.by.alive &&
       (u.stats.minRange <= 0 || this.canHit(u, u.taunt.by)) &&
       this.sameWorld(u, u.taunt.by);
+    // Sent at an enemy out of its reach (rally): it keeps that one while it can walk there.
+    const sent =
+      u.rallied !== null &&
+      u.rallied.to === u.target &&
+      t < u.rallied.until &&
+      t >= u.rootUntil &&
+      u.stats.moveSpeed > 0;
     // A duel (spec 0153) comes before any taunt: its foe or nobody.
     const foe = this.duelFoe(u);
     if (foe) u.target = this.canBeAttacked(u, foe) ? foe : null;
@@ -2788,7 +2801,7 @@ export class Battle {
       !u.target ||
       u.target === u ||
       !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u, u.target)) ||
-      !this.canHit(u, u.target) ||
+      (!this.canHit(u, u.target) && !sent) ||
       (healer && u.target.hp >= this.maxHp(u.target) && this.hurtAllies(u).length > 0)
     )
       u.target = this.pickTarget(u);
@@ -2839,9 +2852,9 @@ export class Battle {
       if (!blind) this.moveToward(u, foe, 1, u.stats.range);
       return;
     }
-    // A healer walks until its ally is in reach, a unit hunting ranged enemies walks at its prey;
+    // A healer walks until its ally is in reach, a unit hunting ranged enemies or sent at one walks at its prey;
     // everyone else walks into range of any enemy (or does, when the way to its pick is blocked).
-    const chase = healer || u.def.targeting === 'rangedFirst';
+    const chase = healer || sent || u.def.targeting === 'rangedFirst';
     if (chase && this.moveToward(u, target, 1, u.stats.range)) return;
     if (healer) return;
     if (chase) {
@@ -5056,13 +5069,23 @@ export class Battle {
         return 0;
       }
       case 'rally':
+        if (e.summonsOnly) {
+          for (const a of this.alliesOf(owner)) {
+            const d = cheb(a.cell, target.cell);
+            if (a === owner || !a.summoned || d > e.radius || !this.canBeAttacked(a, target)) continue;
+            // Already sent to this cast's other target: it stays with the nearer one.
+            if (a.rallied?.at === t && a.rallied.to.alive && cheb(a.cell, a.rallied.to.cell) <= d) continue;
+            a.target = target;
+            a.rallied = { to: target, at: t, until: t + this.sec(RALLY_WALK_SEC) };
+          }
+          return 0;
+        }
         for (const a of this.alliesOf(owner))
           if (
             a !== owner &&
-            (!e.summonsOnly || a.summoned) &&
             cheb(a.cell, owner.cell) <= e.radius &&
             this.canBeAttacked(a, target) &&
-            (e.summonsOnly || this.canHit(a, target))
+            this.canHit(a, target)
           )
             a.target = target;
         return 0;

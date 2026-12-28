@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'death_grip_dread_knight',
       name: 'Death Grip',
       description:
-        'Drags the farthest enemy and the one with the most mana to him: [dmg:{0.1} damage], [stun:{0.2}s stun]. Your summons near him turn on the farthest.',
+        'Drags the farthest enemy and the one with the most mana to him: [dmg:{0.1} damage], [stun:{0.2}s stun]. Your summons near them turn on them.',
       steps: [
         {
           target: { kind: 'mostMana', team: 'enemies' },
@@ -99,6 +99,7 @@ export default defineCharacter({
             { type: 'pull', cells: 8, over: true },
             { type: 'damage', damageType: 'physical', amount: { flat: 200 } },
             { type: 'stun', durationSec: 1 },
+            { type: 'rally', radius: 3, summonsOnly: true },
           ],
         },
         {

@@ -423,6 +423,35 @@ describe('what each star adds (spec 0166)', () => {
     expect(run('death_knight')).toBe(true);
   });
 
+  it('Dread Knight: his summons near the two enemies he drags in turn on both', () => {
+    const r = battle(
+      [
+        setup('dread_knight', 3, 6, { bonus: { flat: { maxHp: 50000, attackDamage: -100000 } } }),
+        setup('gravedigger', 3, 7, {
+          bonus: { flat: { startingMana: 1000, maxHp: 50000, moveSpeed: -100 } },
+        }),
+        setup('gravedigger', 4, 7, {
+          bonus: { flat: { startingMana: 1000, maxHp: 50000, moveSpeed: -100 } },
+        }),
+      ],
+      [
+        setup('t_dummy', 3, 3, { bonus: { flat: { maxHp: 100000 } } }),
+        setup('t_archer', 0, 0, { bonus: { flat: { maxHp: 100000, moveSpeed: -1.4 } } }),
+        setup('t_striker', 6, 1, {
+          bonus: { flat: { maxHp: 100000, moveSpeed: -1.4, maxMana: 100000, startingMana: 900 } },
+        }),
+      ],
+    );
+    const at = castAt(r, 'dread_knight');
+    const bones = eventsOf(r, 'unitSpawned')
+      .filter((s) => s.def === 'risen_minion' && s.tick < at)
+      .map((s) => s.uid);
+    const next = bones.map((b) => eventsOf(r, 'attack').find((a) => a.uid === b && a.tick > at + 1)?.target);
+    expect(next).toContain(uidOf(r, 't_archer', 'enemy'));
+    expect(next).toContain(uidOf(r, 't_striker', 'enemy'));
+    expect(next).not.toContain(uidOf(r, 't_dummy', 'enemy'));
+  });
+
   it('Bone Bishop: the summon he offers bursts; the Charnel Pontiff’s stands up again once', () => {
     const run = (id: string) => {
       const r = battle(

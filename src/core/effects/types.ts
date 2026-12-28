@@ -313,7 +313,10 @@ export type Effect =
   /** A buff on the target ends now, all its stacks (spec 0166). */
   | { readonly type: 'endBuff'; readonly id: StatusId }
   /** The owner's allies within `radius` cells of it that can reach the target attack it now (spec 0166, the King). */
-  /** `summonsOnly` (spec 0166, the Death Knight): the team's summons alone, and those out of reach walk to it. */
+  /**
+   * `summonsOnly` (spec 0166, the Death Knight): the team's summons within `radius` cells of the target, not of the
+   * owner, and those out of reach walk to it. One cast that rallies them to two targets sends each to the nearer.
+   */
   | { readonly type: 'rally'; readonly radius: number; readonly summonsOnly?: true }
   | {
       readonly type: 'heal';
