@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { simulate, teamTraits } from '../src/core';
+import { baseStats } from '../src/core/units';
 import type { BattleResult, BattleUnitSetup } from '../src/core';
+import { neverAttacks, statLines } from '../src/ui/format';
 import { ctx, eventsOf, setup, uidOf } from './helpers';
 
 /** The Chess Court (spec 0127): piece moves, captures, check, the royal bonus, promotion, and each line in battle. */
@@ -192,6 +194,42 @@ describe('the Chess Court lines', () => {
     expect(eventsOf(r, 'attack').filter((a) => a.uid === p)).toHaveLength(0);
     const shields = eventsOf(r, 'shield').filter((s) => s.source === p && s.amount > 0);
     expect(new Set(shields.map((s) => s.target)).size).toBe(2);
+  });
+
+  it('the King line never walks at an enemy: alone he holds his square, with allies he keeps one within 2 cells', () => {
+    for (const id of ['prince', 'regent', 'the_king']) {
+      const alone = fight([setup(id, 3, 6)], [setup('t_dummy', 3, 0, still)]);
+      expect(moves(alone, uidOf(alone, id)), id).toHaveLength(0);
+
+      const near = fight([setup(id, 3, 6), setup('t_dummy', 5, 7, still)], [setup('t_dummy', 3, 0, still)]);
+      expect(moves(near, uidOf(near, id)), id).toHaveLength(0);
+
+      const far = fight([setup(id, 3, 7), setup('t_dummy', 3, 4, still)], [setup('t_dummy', 3, 3, still)]);
+      expect(
+        moves(far, uidOf(far, id)).map((m) => m.to.y),
+        id,
+      ).toEqual([6]);
+      for (const r of [alone, near, far])
+        expect(eventsOf(r, 'attack').filter((a) => a.uid === uidOf(r, id))).toHaveLength(0);
+    }
+  });
+
+  it('the King line shows no attack stats; everyone else does', () => {
+    const labels = (id: string) => {
+      const d = ctx.content.db.units[id]!;
+      return statLines(
+        { ...baseStats(ctx.config, d), critChance: 0.2, damagePerCell: 3 },
+        1,
+        0,
+        neverAttacks(d),
+      ).map((l) => l.label);
+    };
+    const blows = ['Attack', 'Attack speed', 'Range', 'Crit', 'Damage per cell'];
+    for (const id of ['prince', 'regent', 'the_king']) {
+      expect(labels(id).filter((l) => blows.includes(l))).toEqual([]);
+      expect(labels(id)).toEqual(expect.arrayContaining(['Health', 'Armor', 'Mana']));
+    }
+    expect(labels('rook')).toEqual(expect.arrayContaining(blows));
   });
 });
 

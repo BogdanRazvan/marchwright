@@ -5,7 +5,7 @@ import { UnitViewer, type ViewerClip } from '../../render3d/UnitViewer';
 import type { SpriteRole } from '../../art/sprites/types';
 import { attachSprite, buildAhead, hasSprite, type SpriteFigure } from '../spriteStage';
 import { StarTag, StyleTags, UnitPortrait, UnitTooltip } from '../components/info';
-import { styleLabel } from '../format';
+import { neverAttacks, styleLabel } from '../format';
 import { useGame } from '../store';
 import { FactionLibrary } from './FactionLibrary';
 import { factionColors, rarityColors } from '../theme';
@@ -89,7 +89,7 @@ function SpriteStage({ def, form, onForm }: { def: UnitDef; form: Form; onForm: 
         />
       </div>
       <div className="lib-anims speed-group" role="group" aria-label="Animations">
-        {SPRITE_CLIPS.map((c) => (
+        {SPRITE_CLIPS.filter((c) => c.role !== 'attack' || !neverAttacks(def)).map((c) => (
           <button key={c.role} className="seg" onClick={() => fig.current?.play(c.role)}>
             {c.label}
           </button>
@@ -119,7 +119,7 @@ function Turntable({ def }: { def: UnitDef }) {
     <div className="lib-stage">
       <div ref={host} className="lib-canvas" />
       <div className="lib-anims speed-group" role="group" aria-label="Animations">
-        {CLIPS.map((c) => (
+        {CLIPS.filter((c) => !c.clip.startsWith('attack') || !neverAttacks(def)).map((c) => (
           <button key={c.clip} className="seg" onClick={() => viewer.current?.play(c.clip)}>
             {c.label}
           </button>

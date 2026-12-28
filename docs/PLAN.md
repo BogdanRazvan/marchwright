@@ -6815,3 +6815,19 @@ Asked for by the user, without making the faction overpowered: the Scale Guard, 
 ## Change: no fight event on a run's first fight (2026-12-28)
 
 Asked for by the user. The opening fight never has a traveler or weather: `config.fightEvents.fromFloor` is 2. The odds on every other floor are unchanged, at 22%.
+
+## Change: the Prince line never attacks, in looks too (2026-12-28)
+
+Reported by the user: the Prince "never attacks", yet his panel listed Attack, Attack speed and Range, he walked up to enemies and he had an attack animation. No blow ever landed; the rest misled.
+
+- **Movement**: the Prince, Regent and King no longer walk at enemies. They hold their square while an ally is within 2 cells (`keepWithin`), else walk to the nearest ally.
+- **Panels**: no attack rows (attack, attack speed, range, crit, damage per cell and the like) in the unit tooltip, the Library and the fight's panel.
+- **Library**: no Attack button. In a fight only the raised rod of Royal Decree plays.
+- **Royal Presence**: 17, 18, 20% attack damage by stars (was 14, 15, 17), since he no longer follows the front line.
+
+| Fights won, every pair of factions (34,200 matches, ±1) | Before | New movement | With the stronger aura |
+|---|---|---|---|
+| Chess Court | 44.4% | 43.4% | 44.1% |
+
+- **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3. The rarity ladder holds.
+- The match model and the bank of even matches were rebuilt.

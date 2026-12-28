@@ -30,7 +30,15 @@ import { attachSprite, hasSprite } from '../spriteStage';
 import type { SpriteRole } from '../../art/sprites/types';
 import { WOLF_FORMS } from '../../art/sprites/units/moonbound';
 import { holdUnit } from '../hold';
-import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
+import {
+  attackNote,
+  formatMods,
+  neverAttacks,
+  statLines,
+  styleHint,
+  styleLabel,
+  thresholdLabel,
+} from '../format';
 import { skillKind } from '../skillKind';
 import { gameCtx as ctx, useGame } from '../store';
 import { parentsOf, useHoverLine } from '../hoverLine';
@@ -310,20 +318,22 @@ export function UnitTooltip({
       )}
       {s && (
         <div className="stat-grid">
-          {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread).map((l) => (
-            <div key={l.label}>
-              <span className="dim">{l.label}</span>{' '}
-              {/* The attack in its damage colour (spec 0054): red physical, purple magic, white pure. */}
-              {l.label === 'Attack' ? (
-                <span className={`dmg-stat dmg-${d.attackDamageType ?? 'physical'}`}>{l.value}</span>
-              ) : (
-                l.value
-              )}
-            </div>
-          ))}
+          {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread, neverAttacks(d)).map(
+            (l) => (
+              <div key={l.label}>
+                <span className="dim">{l.label}</span>{' '}
+                {/* The attack in its damage colour (spec 0054): red physical, purple magic, white pure. */}
+                {l.label === 'Attack' ? (
+                  <span className={`dmg-stat dmg-${d.attackDamageType ?? 'physical'}`}>{l.value}</span>
+                ) : (
+                  l.value
+                )}
+              </div>
+            ),
+          )}
         </div>
       )}
-      {s && attackNote(d.attackShape, s.minRange, d.attackDamageType) && (
+      {s && !neverAttacks(d) && attackNote(d.attackShape, s.minRange, d.attackDamageType) && (
         <div className="tt-ability small">{attackNote(d.attackShape, s.minRange, d.attackDamageType)}</div>
       )}
       {d.passive && (

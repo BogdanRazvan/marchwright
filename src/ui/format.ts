@@ -13,6 +13,7 @@ import {
   type Stats,
   type TraitDef,
   type TraitThreshold,
+  type UnitDef,
 } from '../core';
 
 const LABELS: Record<StatKey, string> = {
@@ -143,9 +144,36 @@ function hitRange(v: number, spread: number): string {
 
 /**
  * Stat rows as the battle uses them: `tempo` is config.battle.attackTempo (fewer, heavier blows), `spread`
- * is config.battle.damageSpread (each hit lands within it either way).
+ * is config.battle.damageSpread (each hit lands within it either way). `noAttack` leaves out the attack's rows.
  */
-export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
+export function statLines(s: Stats, tempo = 1, spread = 0, noAttack = false): StatLine[] {
+  const lines = allStatLines(s, tempo, spread);
+  return noAttack ? lines.filter((l) => !BLOW_STATS.has(l.label)) : lines;
+}
+
+/** Stats that only matter to basic attacks: left out for a unit that never makes one (the King, spec 0127). */
+const BLOW_STATS: ReadonlySet<string> = new Set([
+  'Attack',
+  'Attack speed',
+  'Range',
+  'Minimum range',
+  'Crit',
+  'Armor pen',
+  'Damage per cell',
+  'Damage when hurt',
+  'Attack speed ramp',
+  'Damage at reach',
+  'Damage up close',
+  'Damage to engaged',
+  'Damage per hex',
+  'Damage to chilled',
+  'Life steal',
+]);
+
+/** Whether a unit never makes a basic attack (the King, spec 0127). */
+export const neverAttacks = (d: UnitDef): boolean => d.passive?.piece?.noAttack === true;
+
+function allStatLines(s: Stats, tempo: number, spread: number): StatLine[] {
   return [
     { label: 'Health', value: r1(s.maxHp) },
     { label: 'Attack', value: hitRange(s.attackDamage / tempo, spread) },

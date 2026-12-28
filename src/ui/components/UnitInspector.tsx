@@ -11,7 +11,7 @@ import {
 } from '../../core';
 import type { UnitInspect } from '../../render3d/types';
 import { effectView } from '../effectInfo';
-import { statLines } from '../format';
+import { neverAttacks, statLines } from '../format';
 import { gameCtx as ctx } from '../store';
 import { usedSkills } from './BossBar';
 import { PassiveTag } from './PassiveTag';
@@ -108,7 +108,13 @@ export function UnitInspector({
         {now.alive && <Effects uid={uid} now={now} result={result} rarity={d.rarity} />}
 
         {stats && (
-          <StatGrid stats={stats} start={start} tempo={tempo} spread={ctx.config.battle.damageSpread} />
+          <StatGrid
+            stats={stats}
+            start={start}
+            tempo={tempo}
+            spread={ctx.config.battle.damageSpread}
+            noAttack={neverAttacks(d)}
+          />
         )}
 
         {items.length > 0 && (
@@ -240,15 +246,19 @@ function StatGrid({
   start,
   tempo,
   spread,
+  noAttack,
 }: {
   stats: Stats;
   start: Stats | null;
   tempo: number;
   spread: number;
+  noAttack: boolean;
 }) {
-  const before = new Map((start ? statLines(start, tempo, spread) : []).map((l) => [l.label, l.value]));
+  const before = new Map(
+    (start ? statLines(start, tempo, spread, noAttack) : []).map((l) => [l.label, l.value]),
+  );
   // Mana is shown live in its bar above.
-  const lines = statLines(stats, tempo, spread).filter((l) => l.label !== 'Mana');
+  const lines = statLines(stats, tempo, spread, noAttack).filter((l) => l.label !== 'Mana');
   return (
     <div className="stat-grid">
       {lines.map((l) => {

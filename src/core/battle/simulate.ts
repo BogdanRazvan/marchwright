@@ -2701,6 +2701,10 @@ class Battle {
     // Asleep in the Dream (spec 0126): it can't fight back.
     if (t < u.sleepUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
+    if (u.def.passive?.piece?.noAttack) {
+      this.reign(u, u.def.passive.piece.keepWithin);
+      return;
+    }
 
     // Targeting: a taunt overrides. Otherwise a unit sticks to its target while it lives, stays in
     // reach and can be attacked; then it picks again (see pickTarget).
@@ -2761,8 +2765,6 @@ class Battle {
       return;
     }
     if (inRange) {
-      // The King never strikes (spec 0127): he holds his square.
-      if (u.def.passive?.piece?.noAttack) return;
       // The unit squares up when it is ready to strike, so a turn delays that strike.
       if (t >= u.readyAt && !this.turnToward(u, target)) this.attack(u, target);
       return;
@@ -2785,6 +2787,26 @@ class Battle {
       if (alt && this.within(u.cell, alt.cell, u.stats.range)) return;
     }
     this.moveToward(u);
+  }
+
+  /**
+   * The turn of a unit that never attacks (the King, spec 0127): it has no target. It casts when its mana is full,
+   * and holds its square while an ally stands within `keepWithin` cells; else it walks to the nearest one.
+   */
+  reign(u: Unit, keepWithin: number): void {
+    const t = this.tick;
+    u.target = null;
+    const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
+    if (castsLeft && t >= u.silenceUntil && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana) {
+      this.cast(u, false);
+      return;
+    }
+    if (t < u.rootUntil || u.stats.moveSpeed <= 0 || t < u.travelUntil) return;
+    const ally = this.nearestOf(
+      u,
+      this.alliesOf(u).filter((o) => o !== u),
+    );
+    if (ally && cheb(u.cell, ally.cell) > keepWithin) this.moveToward(u, ally, 1, keepWithin);
   }
 
   /**
@@ -3734,6 +3756,7 @@ class Battle {
   }
 
   attack(u: Unit, target: Unit): void {
+    if (u.def.passive?.piece?.noAttack) return;
     const t = this.tick;
     const ranged = u.stats.range > 1;
     const b = this.ctx.config.battle;
@@ -4665,7 +4688,7 @@ class Battle {
         this.chainSoul(owner, target, e);
         return 0;
       case 'extraAttack':
-        if (target.alive && owner.alive)
+        if (target.alive && owner.alive && !owner.def.passive?.piece?.noAttack)
           this.pending.push({ at: t + 1, attacker: owner, target, extra: true });
         return 0;
       case 'revive':

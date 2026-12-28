@@ -134,7 +134,7 @@ export default defineCharacter({
       role: 'He never strikes a blow. He never has to.',
       description:
         'Never attacks; gains {stats.flat.manaRegen} mana/s. Allies within {0.0.target.radius} cells: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage]. The first enemy to hit him up close is [stun:stunned {1.0.0.durationSec}s]; those allies attack it.',
-      piece: { kind: 'king', noAttack: true },
+      piece: { kind: 'king', noAttack: true, keepWithin: 2 },
       stats: { flat: { manaRegen: 9 } },
       triggers: [
         {
@@ -150,7 +150,7 @@ export default defineCharacter({
                     id: 'royal_presence',
                     durationSec: 1.2,
                     stacking: 'refresh',
-                    stats: { pct: { attackDamage: 17 } },
+                    stats: { pct: { attackDamage: 20 } },
                   },
                 },
               ],
