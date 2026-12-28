@@ -4,8 +4,9 @@ import type { GameCtx } from '../context';
 import { cannonSpot, COLUMN_ORDER, isPlayerCell, PLAYER_ROWS } from '../board';
 import type { Cell, ItemId, TraitId, UnitId, UnitUid } from '../ids';
 import type { RunState } from './types';
-import { addMods } from '../scalar';
-import { teamTraits, unitValue } from '../units';
+import type { StatMods } from '../stats';
+import { addMods, atLevel } from '../scalar';
+import { type ActiveTrait, teamTraits, unitValue } from '../units';
 import { type Draft, fail } from './draft';
 import { itemPool } from './offers';
 import { stream } from './stream';
@@ -168,6 +169,11 @@ function evolve(ctx: GameCtx, s: Draft, uids: readonly UnitUid[], into: UnitId):
   for (const u of parts) bonus = addMods(bonus, u.bonus);
   const removed = new Set<UnitUid>(parts.filter((u) => u !== keeper).map((u) => u.uid));
   s.units = s.units.filter((u) => !removed.has(u.uid));
+  // A blessing on one of the copies goes on with the unit they became.
+  if (s.blessings)
+    s.blessings = s.blessings.map((b) =>
+      b.uid !== undefined && removed.has(b.uid) ? { ...b, uid: keeper.uid } : b,
+    );
   keeper.def = into;
   keeper.items = items.slice(0, ctx.config.run.itemSlots);
   keeper.bonus = bonus;
@@ -203,10 +209,15 @@ function placeVirtual(ctx: GameCtx, s: Draft): void {
   }
 }
 
+/** What a unit sells for: its cost, and never more than the copies it takes, or merging and selling would make gold. */
 export function sellValue(ctx: GameCtx, def: UnitId): number {
   const d = ctx.content.db.units[def];
   if (!d) return 0;
-  return Math.max(1, Math.round(unitValue(d) * ctx.config.units.goldPerCost * ctx.config.units.sellRefund));
+  let copies = d.stars > 1 ? ctx.config.units.firstMergeCount : 1;
+  for (let star = 3; star <= d.stars; star++) copies *= ctx.config.units.mergeCount;
+  const root = ctx.content.db.units[ctx.content.lineRoot.get(def) ?? def];
+  const value = Math.min(unitValue(d), unitValue(root ?? d) * copies);
+  return Math.max(1, Math.round(value * ctx.config.units.goldPerCost * ctx.config.units.sellRefund));
 }
 
 /** Price of the next extra board slot, or null when no more can be bought. */
@@ -284,6 +295,18 @@ export function cannonOf(ctx: GameCtx, defs: readonly UnitId[], rule?: TraitRule
     if (c) return c.unit;
   }
   return null;
+}
+
+/** What that cannon gains from the team's best star of its faction (`starPct`), as in the fight. */
+export function cannonBonus(ctx: GameCtx, traits: readonly ActiveTrait[], defs: readonly UnitId[]): StatMods {
+  for (const t of traits) {
+    const c = t.level >= 0 ? ctx.content.db.traits[t.trait]?.thresholds[t.level]?.cannon : undefined;
+    if (!c) continue;
+    const members = defs.map((id) => ctx.content.db.units[id]).filter((d) => d?.faction === t.trait);
+    const pct = atLevel(c.starPct ?? 0, Math.max(1, ...members.map((d) => d?.stars ?? 1)));
+    return { pct: { maxHp: pct, attackDamage: pct } };
+  }
+  return {};
 }
 
 export function moveCannon(ctx: GameCtx, s: Draft, to: Cell): void {

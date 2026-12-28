@@ -119,10 +119,15 @@ export function formatMods(mods: StatMods): string[] {
       k === 'adjacentDamageBonus' ||
       k === 'vsChilledPct' ||
       k === 'lifeSteal' ||
-      k === 'decayPct'
+      k === 'decayPct' ||
+      k === 'hexGuardPct' ||
+      k === 'wallPct' ||
+      k === 'vsEngagedPct' ||
+      k === 'perHexStackPct'
     )
       out.push(`${sign}${r1(v)}% ${LABELS[k]}`);
-    else out.push(`${sign}${r1(v)} ${LABELS[k]}`);
+    // 0.15 attacks a second is not 0.2.
+    else out.push(`${sign}${k === 'attackSpeed' ? Math.round(v * 100) / 100 : r1(v)} ${LABELS[k]}`);
   }
   for (const [k, v] of Object.entries(mods.pct ?? {}) as [StatKey, number][]) {
     if (!v) continue;
@@ -175,7 +180,7 @@ export const neverAttacks = (d: UnitDef): boolean => d.passive?.piece?.noAttack 
 
 function allStatLines(s: Stats, tempo: number, spread: number): StatLine[] {
   return [
-    { label: 'Health', value: r1(s.maxHp) },
+    { label: 'Health', value: String(Math.round(s.maxHp)) },
     { label: 'Attack', value: hitRange(s.attackDamage / tempo, spread) },
     { label: 'Attack speed', value: `${(s.attackSpeed * tempo).toFixed(2)}/s` },
     { label: 'Range', value: String(s.range) },

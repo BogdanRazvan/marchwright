@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'quicken_abbot_of_hours',
       name: 'Quicken',
       description:
-        'Enemies within {1.target.radius} cells lose {1.0.amount} mana. Allies within {0.target.radius} gain {0.1.amount.flat} mana, [buff:+{0.0.buff.stats.pct.attackSpeed}% attack and move speed] for [time:{0.0.buff.durationSec}s]. The most hurt ally regains its health of [time:{2.0.sec}s] ago.',
+        'Enemies within {1.target.radius} cells lose {1.0.amount} mana. Allies within {0.target.radius} gain {0.1.amount.flat}, [buff:+{0.0.buff.stats.pct.attackSpeed}% attack and +{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s]. The most hurt ally regains its health of [time:{2.0.sec}s] ago.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },

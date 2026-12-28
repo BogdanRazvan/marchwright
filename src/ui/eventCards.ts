@@ -190,7 +190,7 @@ function omenLine(
           text: `${cap(prize)}, if you win your next ${next}`,
           ...(o.gold ? { icon: 'coin' as const } : {}),
         });
-      if (!risked) pays.push({ text: `Your next ${next} fields a bigger team` });
+      if (!risked) pays.push({ text: `Your next ${next} fields a better armed team` });
       return;
     }
     case 'tithe': {

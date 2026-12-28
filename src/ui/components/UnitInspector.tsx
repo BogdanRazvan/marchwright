@@ -179,7 +179,16 @@ function Effects({
   rarity: number;
 }) {
   const tps = ctx.config.battle.ticksPerSecond;
-  const shown = effectsAt(result.events, uid, now.tick).map((e) => ({ e, view: effectView(e, ctx.config) }));
+  const mine = spawnOf(result, uid)?.team;
+  let hexMult = 1;
+  for (const e of result.events)
+    if (e.type === 'traitsActive' && e.team !== mine)
+      for (const t of e.traits)
+        hexMult = ctx.content.db.traits[t.trait]?.thresholds[t.level]?.hex?.perStackMult ?? hexMult;
+  const shown = effectsAt(result.events, uid, now.tick).map((e) => ({
+    e,
+    view: effectView(e, ctx.config, hexMult),
+  }));
   const groups = [
     { title: 'Helping', good: true },
     { title: 'Hurting', good: false },

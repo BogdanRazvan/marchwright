@@ -339,7 +339,7 @@ export const events: Record<string, EventDef> = {
       {
         label: 'Take the boat: sail past your next battle for free',
         result: 'The ferryman swears at you from the water all the way across.',
-        risk: 'Your next elite fields a bigger team',
+        risk: 'Your next elite fields a better armed team',
         outcomes: [
           { kind: 'omen', omen: { kind: 'skip' } },
           { kind: 'omen', omen: { kind: 'harder', on: 'elite', budgetMult: 1.2, gold: 0 } },
@@ -382,9 +382,10 @@ export const events: Record<string, EventDef> = {
     text: 'A line of pilgrims winds toward the monastery, with bandits on every hill. Their leader asks for an escort.',
     choices: [
       {
-        label: 'Escort them: your next battle fields a bigger team. Win it for 12 gold and a combined item',
+        label:
+          'Escort them: your next battle fields a better armed team. Win it for 12 gold and a combined item',
         result: 'You take the pilgrims under your banner. The hills go quiet, for now.',
-        risk: 'Your next battle fields a bigger team',
+        risk: 'Your next battle fields a better armed team',
         outcomes: [
           { kind: 'omen', omen: { kind: 'harder', on: 'battle', budgetMult: 1.3, gold: 12, itemTier: 2 } },
         ],
@@ -1091,7 +1092,7 @@ export const events: Record<string, EventDef> = {
     text: 'A crater smokes beside the road. At the bottom lies a lump of black iron, humming to itself.',
     choices: [
       {
-        label: 'Carry it off: your next elite fields a bigger team. Beat it for a random unique item',
+        label: 'Carry it off: your next elite fields a better armed team. Beat it for a random unique item',
         result: 'It hums louder as you walk. Something ahead of you has heard it.',
         outcomes: [
           { kind: 'omen', omen: { kind: 'harder', on: 'elite', budgetMult: 1.25, gold: 0, itemTier: 3 } },

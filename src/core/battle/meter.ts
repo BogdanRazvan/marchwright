@@ -52,14 +52,15 @@ export function battleMeter(
     } else if (e.type === 'damage') {
       const dealt = e.amount + e.absorbed;
       const src = e.source === null ? undefined : rows.get(e.source);
-      if (src) {
+      // Held damage is dealt when it is kept and taken when it lands, as in the fight's own totals.
+      if (src && e.held !== 'landed') {
         if (e.cause === 'attack') src.attack += dealt;
         else if (e.cause !== 'overtime') src.ability += dealt;
         if (e.cause !== 'overtime') src.byType[e.damageType] += dealt;
         if (e.crit) src.crits += 1;
       }
       const tgt = rows.get(e.target);
-      if (tgt) tgt.taken += dealt;
+      if (tgt && e.held !== 'kept') tgt.taken += dealt;
     } else if (e.type === 'heal') {
       const src = rows.get(e.source);
       if (src) src.healed += e.amount;

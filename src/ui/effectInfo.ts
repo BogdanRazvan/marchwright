@@ -136,20 +136,22 @@ export interface EffectView {
 const AILMENTS = ['fire', 'frost', 'poison', 'bleed', 'hex'] as const;
 const AILMENT_WORD = { fire: 'burn', frost: 'frost', poison: 'poison', bleed: 'bleed', hex: 'hex' } as const;
 
-/** What an effect is called and does, in words a player who never saw its caster understands. */
-export function effectView(e: EffectOn, config: GameConfig): EffectView {
+/** What an effect is called and does, in words a player who never saw its caster understands. `hexMult`: how strong
+ * the other team's trait makes a hex (`perStackMult`). */
+export function effectView(e: EffectOn, config: GameConfig, hexMult = 1): EffectView {
   const text = EFFECT_TEXT[e.id];
   const lines: string[] = [];
   const el = AILMENTS.find((a) => a === e.id);
   if (el) {
     const per = config.ailments[el].perStack;
+    const k = el === 'hex' ? hexMult : 1;
     if (e.damagePerSec) lines.push(`${Math.round(e.damagePerSec)} ${AILMENT_WORD[el]}/s`);
     lines.push(
       ...formatMods({
         pct: { attackSpeed: per.attackSpeed * e.count, moveSpeed: per.moveSpeed * e.count },
         flat: {
-          healingTakenMult: ((per.healingTakenPct ?? 0) * e.count) / 100,
-          damageTakenMult: ((per.damageTakenPct ?? 0) * e.count) / 100,
+          healingTakenMult: ((per.healingTakenPct ?? 0) * e.count * k) / 100,
+          damageTakenMult: ((per.damageTakenPct ?? 0) * e.count * k) / 100,
         },
       }),
     );

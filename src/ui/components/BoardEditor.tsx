@@ -10,7 +10,9 @@ import {
 import {
   BOARD_W,
   HALF,
+  battleBonus,
   boardTraits,
+  cannonBonus,
   reachableTraits,
   cannonCell,
   cannonOf,
@@ -385,6 +387,8 @@ export function BoardEditor({
   const terrain = run.phase.kind === 'prepare' ? run.phase.terrain : undefined;
   // The dwarves' cannons (spec 0112): yours can be dragged, the enemy's shows where it will stand.
   const cannon = cannonCell(ctx, run);
+  const boardIds = run.units.filter((u) => u.slot.kind === 'board').map((u) => u.def);
+  const enemyIds = (enemy ?? []).map((m) => m.def);
   const enemyGun = enemy
     ? cannonOf(
         ctx,
@@ -435,7 +439,16 @@ export function BoardEditor({
             def: cannon.unit,
             spot: { kind: 'board' as const, ...cannon.cell },
             handle: (
-              <Tip content={<UnitTooltip def={cannon.unit} items={[]} bonus={{}} traits={traits} />}>
+              <Tip
+                content={
+                  <UnitTooltip
+                    def={cannon.unit}
+                    items={[]}
+                    fights={cannonBonus(ctx, traits, boardIds)}
+                    traits={traits}
+                  />
+                }
+              >
                 <div
                   className={`b3-hit ${chipClass(cannon.unit)}${lifted === CANNON_KEY ? ' lifted' : ''}`}
                   style={chipStyle(cannon.unit)}
@@ -458,7 +471,16 @@ export function BoardEditor({
             def: enemyGun,
             spot: { kind: 'board' as const, ...enemyGunCell },
             handle: (
-              <Tip content={<UnitTooltip def={enemyGun} items={[]} bonus={{}} traits={enemyTraits} />}>
+              <Tip
+                content={
+                  <UnitTooltip
+                    def={enemyGun}
+                    items={[]}
+                    fights={cannonBonus(ctx, enemyTraits, enemyIds)}
+                    traits={enemyTraits}
+                  />
+                }
+              >
                 <div className={`b3-hit enemy ${chipClass(enemyGun)}`} style={chipStyle(enemyGun)} />
               </Tip>
             ),
@@ -823,6 +845,7 @@ export function BoardEditor({
                 def={selectedUnit.def}
                 items={selectedUnit.items}
                 bonus={selectedUnit.bonus}
+                fights={battleBonus(ctx, run, selectedUnit)}
                 traits={traits}
                 listItems={false}
               />

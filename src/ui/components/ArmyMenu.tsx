@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { BOARD_W, boardTraits, PLAYER_ROWS, reachableTraits, teamSize, type OwnedUnit } from '../../core';
+import {
+  battleBonus,
+  BOARD_W,
+  boardTraits,
+  PLAYER_ROWS,
+  reachableTraits,
+  teamSize,
+  type OwnedUnit,
+} from '../../core';
 import { stars } from '../format';
 import { keyLabel, useKeys } from '../keys';
 import { useGame } from '../store';
@@ -52,7 +60,17 @@ export function ArmyMenu() {
     return (
       <div key={key} className={`army-cell ${side}`}>
         {u && (
-          <Tip content={<UnitTooltip def={u.def} items={u.items} bonus={u.bonus} traits={traits} />}>
+          <Tip
+            content={
+              <UnitTooltip
+                def={u.def}
+                items={u.items}
+                bonus={u.bonus}
+                fights={battleBonus(ctx, run, u)}
+                traits={traits}
+              />
+            }
+          >
             <UnitPortrait def={u.def} size={58} animate={false} />
             {n > 1 && <span className="army-cell-stars">{stars(n)}</span>}
             <CarriedItems items={u.items} size={20} />

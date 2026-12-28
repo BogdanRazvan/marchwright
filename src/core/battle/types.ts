@@ -195,6 +195,8 @@ export type BattleEvent =
       readonly hp: number; // after
       /** A critical hit (spec 0034). */
       readonly crit?: true;
+      /** Held time (spec 0166): the blow as it was `kept`, and later what `landed` of it on the one who held it. */
+      readonly held?: 'kept' | 'landed';
     }
   /**
    * A siege battery fired (spec 0104): an arrow at `target` from a tower, or the catapult's stone marked

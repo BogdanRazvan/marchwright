@@ -6855,3 +6855,42 @@ The Library has no Run button for them.
 - **Balance**: Chess Court wins 44.0% over every pair of factions (34,200 matches, ±1), was 44.1%, so his numbers stay.
 - **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3. The rarity ladder holds.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: a check of all the arithmetic (2026-12-28)
+
+Asked for by the user: check the math of units, items, places and the screens, and fix the bugs. Every rule file and unit was read, about 60,000 random fights were
+replayed event by event, and about 190 random runs and 4,500 maps were played through.
+
+**Gold and runs**
+- **Selling** never pays more than a unit's copies cost. A 1 gold line cost 9 gold for a 3★ that sold for 12, and the Drillmaster's 2★ cost 2 and sold for 4: endless gold.
+- **Blessings** on one copy follow it into the merge. They were lost.
+- **Boss curses**: two in one act add up. The second waited for the next act's boss.
+- **Trial 9** also toughens foes who join a fight, duel foes and a siege's towers.
+- **Daily score** keeps the floors marched on a new act's map. It showed 0 until the first step.
+- **"A bigger team"** (Ferry, Pilgrim Caravan, Fallen Star) reads "a better armed team": in acts 1 and 2 the size and star caps leave only more items.
+- Place fights no longer sell cards of a finished line, and a fight the ferry skips no longer counts as the last fight event.
+
+**Fights**
+- **Totems, standards, sheep** called mid fight pulsed once a tick until they had made up every pulse since the fight began. They pulse as they land, then on their interval.
+- **Burns, poison and healing over time** deal their last half second: 40 a second for 3 seconds is 120, was 100.
+- **A heal set off by a killing blow** no longer undoes it. Attack damage never goes under 0. Shields and health are whole numbers.
+- **Copied, swapped and stolen strength** is the amount copied. The unit's own % bonuses used to multiply it again, down to -140 attack damage.
+- **Charm**: a blow in the air no longer heals; a charmed machine's pilot goes home; a team's one time bonus stays with its team.
+- **Buffs**: stolen stacks all move (one did); of one buff at two stars the stronger counts; Alpha's Roar uses the Alpha's star.
+- **"Strikes again every Nth hit"** (Moth of Hours, Yesterday's Self, Dune Rider, Horse Lord) no longer counts the extra strike as a hit.
+- **Fixed shares** (traded health, a sleeper's echoes, held damage) no longer roll ±10% or crit.
+- **Called to Arms** skips the King, who never attacks. **Sanguine Scythe** sweeps around the unit that was hit, also for siege engines.
+- **A Valkyrie's lift** pauses sleep and silence too.
+
+**Screens**: unit cards show wounds, blessings, the warlord and passive stats; the cannon's card its stars; hex its real strength against one or two witches; the damage
+report counts held damage once; +0.15 attack speed no longer reads +0.2; messages after a fight share one toast.
+
+| Balance | Before | After |
+|---|---|---|
+| Bosses of acts 1, 2, 3 (`npm run gauntlet`) | 88, 41, 32% | 88, 41, 29% |
+| Dune Rider, Horse Lord, against cost peers (`npm run power`) | -0.10, 0.04 | -0.22, -0.08 |
+| Aquilifer, Spirit Caller | -0.21, 0.10 | -0.24, -0.06 |
+
+- **Faction bonuses** (`npm run factions`): within 0.2% a slot of before on the 35 tiers measured; the rest were not.
+- **Paid back**: Skull Seer 1690 health and 98 attack damage (was 1570, 92): -0.28, was -0.19 before the totem fix and -0.36 after it; Bhikkhu Monk 1470 health (was 1430), at the floor of the 2★ rares.
+- **Left alone, a design call**: in exact mirror fights the player's side wins about 57%, as it acts first.

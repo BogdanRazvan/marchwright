@@ -69,6 +69,7 @@ export {
   tollTo,
 } from './run/run';
 export {
+  battleBonus,
   bribePrice,
   choiceHidden,
   duelSide,
@@ -123,6 +124,7 @@ export {
   freeBenchIndex,
   cannonCell,
   cannonOf,
+  cannonBonus,
 } from './run/roster';
 export { autoPlace, generateEnemies } from './run/enemies';
 export { serializeSave, loadSave, NEWER, OUTDATED, type LoadResult } from './run/save';

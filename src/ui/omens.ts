@@ -5,7 +5,7 @@ export function omenText(ctx: GameCtx, o: Omen): string {
   const db = ctx.content.db;
   switch (o.kind) {
     case 'harder':
-      return `Your next ${o.on} fields a bigger team${o.gold > 0 || o.itemTier !== undefined ? `; win it for ${[o.gold > 0 ? `${o.gold} gold` : '', o.itemTier !== undefined ? 'an item' : ''].filter(Boolean).join(' and ')}` : ''}`;
+      return `Your next ${o.on} fields a better armed team${o.gold > 0 || o.itemTier !== undefined ? `; win it for ${[o.gold > 0 ? `${o.gold} gold` : '', o.itemTier !== undefined ? 'an item' : ''].filter(Boolean).join(' and ')}` : ''}`;
     case 'foeJoins':
       return `${db.units[o.unit]?.name ?? o.unit} joins the enemy in your next fight`;
     case 'tithe': {

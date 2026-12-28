@@ -129,6 +129,8 @@ export function applyMods(base: Stats, mods: readonly StatMods[], meleeRangeLock
   out.armorPen = Math.min(1, Math.max(0, out.armorPen));
   out.magicPen = Math.min(1, Math.max(0, out.magicPen));
   out.moveSpeed = Math.max(0, out.moveSpeed);
+  out.attackDamage = Math.max(0, out.attackDamage);
+  out.maxMana = Math.max(0, out.maxMana);
   return out;
 }
 
@@ -144,6 +146,7 @@ export function previewStats(
   const def = ix.db.units[defId];
   if (!def) return null;
   const mods: StatMods[] = [bonus];
+  if (def.passive?.stats) mods.push(def.passive.stats);
   for (const id of items) {
     const it = ix.db.items[id];
     if (it) mods.push(it.stats);

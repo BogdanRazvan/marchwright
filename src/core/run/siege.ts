@@ -16,7 +16,7 @@ import type { StatMods } from '../stats';
 import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
-import { generateEnemies, scalingBonus } from './enemies';
+import { enemyBonus, generateEnemies } from './enemies';
 import { battleBonus } from './places';
 import { itemAndUnit } from './prize';
 import { boardUnits } from './roster';
@@ -106,7 +106,7 @@ export function siegeRules(
   if (stage !== 'wall') return { stage };
   const act = ctx.content.db.acts[s.act];
   const n = s.map.nodes[node];
-  return wallRules(ctx, act && n ? scalingBonus(act, localFloor(ctx, act.id, n.floor)) : {});
+  return wallRules(ctx, act && n ? enemyBonus(ctx, act, localFloor(ctx, act.id, n.floor)) : {});
 }
 
 /** The wall's ladders, its two towers with the floor's enemy `bonus`, and your catapult (spec 0104). */

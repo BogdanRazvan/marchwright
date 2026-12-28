@@ -50,8 +50,10 @@ describe('a settled prisoner', () => {
     expect(useGame.getState().toast).toBeNull();
   });
 
-  it('tells a won fight from a lost one', () => {
+  it('tells a won fight from a lost one', async () => {
     for (const won of [true, false]) {
+      // What is said in one moment shares a toast: these are two.
+      await Promise.resolve();
       atPrisoner(0);
       const d = useGame.getState().dispatch;
       d({ type: 'eventChoose', index: 2 });

@@ -50,6 +50,14 @@ export function scalingBonus(act: ActDef, floor: number): StatMods {
   return pct === 0 ? {} : { pct: { maxHp: pct, attackDamage: pct } };
 }
 
+/** The floor's scaling and what the trial adds on top of it (spec 0162), `ownPct` for its kind of place. */
+export function enemyBonus(ctx: GameCtx, act: ActDef, floor: number, ownPct = 0): StatMods {
+  const base = scalingBonus(act, floor).pct?.maxHp ?? 0;
+  const tougher = (1 + ctx.config.run.enemyPct.all / 100) * (1 + ownPct / 100);
+  const pct = Math.round((100 + base) * tougher - 100);
+  return pct === 0 ? {} : { pct: { maxHp: pct, attackDamage: pct } };
+}
+
 /** What an item is for, by its stats: one item can serve more than one kind of unit. */
 function itemServes(ctx: GameCtx, id: ItemId, kind: 'tank' | 'caster' | 'damage'): boolean {
   const { flat = {}, pct = {} } = ctx.content.db.items[id]?.stats ?? {};
@@ -124,12 +132,9 @@ export function generateEnemies(
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
   const floor = localFloor(ctx, act.id, node.floor);
   // Trials toughen enemies on top of everything else (spec 0162).
-  const { all, elite: elitePct, boss: bossExtra } = ctx.config.run.enemyPct;
+  const { elite: elitePct, boss: bossExtra } = ctx.config.run.enemyPct;
   const own = node.type === 'elite' ? elitePct : node.type === 'boss' ? bossExtra : 0;
-  const tougher = (1 + all / 100) * (1 + own / 100);
-  const toughen = (pct: number): number => Math.round((100 + pct) * tougher - 100);
-  const bossPct = toughen(scalingBonus(act, floor).pct?.maxHp ?? 0);
-  const bonus: StatMods = bossPct === 0 ? {} : { pct: { maxHp: bossPct, attackDamage: bossPct } };
+  const bonus = enemyBonus(ctx, act, floor, own);
   const itemCount =
     (act.scaling.enemyItems[floor - 1] ?? 0) + (node.type === 'elite' ? act.scaling.eliteItems : 0);
   const itemTier = act.scaling.itemTier[floor - 1] ?? 1;

@@ -83,6 +83,7 @@ import {
   moveCannon,
   moveUnit,
   sellUnit,
+  sellValue,
 } from './roster';
 import {
   type ActionResult,
@@ -792,16 +793,16 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'battle':
     case 'elite':
     case 'boss': {
+      // The ferry (spec 0109): the next battle place is passed by, its fight event never met.
+      if (node.type === 'battle' && takeOmen(s, 'skip')) {
+        s.phase = { kind: 'event', node: id, event: SAILED_PAST, chosen: null };
+        return;
+      }
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
       // A traveler or the weather (spec 0095), never the kind met last.
       const fightEvent = rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent);
       if (fightEvent) s.lastFightEvent = fightEvent.kind;
-      // The ferry (spec 0109): the next battle place is passed by.
-      if (node.type === 'battle' && takeOmen(s, 'skip')) {
-        s.phase = { kind: 'event', node: id, event: SAILED_PAST, chosen: null };
-        return;
-      }
       const harder = node.type !== 'boss' ? heldOmen(s, 'harder', (o) => o.on === node.type && !o.at) : null;
       if (harder) markOmen(s, harder, id);
       const enemy =
@@ -1181,6 +1182,13 @@ function keepRow(ctx: GameCtx, s: Draft, floor: number): void {
   const row = s.recruitRow;
   if (!row) return;
   row.locked = false;
+  swapFinished(ctx, s, floor);
+}
+
+/** Cards on the row whose line you brought to 3★ since it was rolled go to other units. */
+function swapFinished(ctx: GameCtx, s: Draft, floor: number): void {
+  const row = s.recruitRow;
+  if (!row) return;
   const done = finishedLines(ctx, s);
   const stale = row.offers.filter((o) => !o.sold && done.has(o.id));
   if (!stale.length) return;
@@ -1453,8 +1461,7 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       if (!u) fail('No such unit');
       s.inventory.push(...u.items);
       s.units = s.units.filter((x) => x !== u);
-      if (o.kind === 'sellPicked')
-        s.gold += (ctx.content.db.units[u.def]?.cost ?? 1) * ctx.config.units.goldPerCost + o.bonus;
+      if (o.kind === 'sellPicked') s.gold += sellValue(ctx, u.def) + o.bonus;
       return;
     }
     case 'copyPicked': {
@@ -1548,12 +1555,16 @@ function omensOnEnemy(
     }
     return;
   }
-  const weak = heldOmen(s, 'bossHp');
-  if (!weak) return;
-  dropOmen(s, weak);
+  // Every curse laid on this act's boss, not only the first.
+  let pct = 0;
+  for (let weak = heldOmen(s, 'bossHp'); weak; weak = heldOmen(s, 'bossHp')) {
+    pct += weak.pct;
+    dropOmen(s, weak);
+  }
+  if (!pct) return;
   for (let i = 0; i < enemy.length; i++) {
     const e = enemy[i];
-    if (e) enemy[i] = { ...e, bonus: addMods(e.bonus ?? {}, { pct: { maxHp: -weak.pct } }) };
+    if (e) enemy[i] = { ...e, bonus: addMods(e.bonus ?? {}, { pct: { maxHp: -pct } }) };
   }
 }
 
@@ -1616,6 +1627,7 @@ function eventChallenge(
     chosen: true,
     back,
   });
+  swapFinished(ctx, s, node.floor);
 }
 
 /**
@@ -1681,6 +1693,7 @@ function placeFight(
         ? rolled.members
         : fail('Nothing to fight');
   s.phase = mut<Phase>({ kind: 'prepare', node: nodeId, enemy, attempt: 0, context, chosen: true, back });
+  swapFinished(ctx, s, node.floor);
 }
 
 export { availableNodes };

@@ -257,6 +257,7 @@ export function UnitTooltip({
   def,
   items = [],
   bonus = {},
+  fights = bonus,
   traits = [],
   inline = false,
   lineage,
@@ -266,6 +267,8 @@ export function UnitTooltip({
   def: UnitId;
   items?: readonly ItemId[];
   bonus?: StatMods;
+  /** All it fights with, when that is more than `bonus`: a wound, blessings, the warlord (`battleBonus`). */
+  fights?: StatMods;
   traits?: readonly ActiveTrait[];
   /** Shown in the page (the library), not in a floating tooltip: its style tags get their hints. */
   inline?: boolean;
@@ -282,7 +285,14 @@ export function UnitTooltip({
   // A wolf casts its line's wolf skill (spec 0121); the man's view names it below his own.
   const wolfSkill = d.passive?.wolf?.ability ? ctx.content.db.abilities[d.passive.wolf.ability] : undefined;
   const ab = (w && wolfSkill) || ctx.content.db.abilities[d.ability];
-  const base = previewStats(ctx.content, ctx.config, def, items, w ? addMods(bonus, w.stats) : bonus, traits);
+  const base = previewStats(
+    ctx.content,
+    ctx.config,
+    def,
+    items,
+    w ? addMods(fights, w.stats) : fights,
+    traits,
+  );
   // A wolf fights in reach (as `recompute` sets it in battle).
   const s = base && w ? { ...base, range: 1, minRange: 0 } : base;
   const bonusLines = formatMods(bonus);

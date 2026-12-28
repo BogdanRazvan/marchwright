@@ -859,7 +859,7 @@ export const forgedItems = [
             {
               target: {
                 kind: 'area',
-                center: 'currentTarget',
+                center: 'eventTarget',
                 radius: 1,
                 team: 'enemies',
                 includeCenter: false,

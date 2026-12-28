@@ -125,6 +125,7 @@ function withFreshSeed(action: PlayerAction): PlayerAction {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+let toastLines: readonly string[] = [];
 
 /** A run and the numbers it plays with, always set together. */
 const playing = (run: RunState | null): Pick<GameStore, 'run' | 'ctx'> => ({
@@ -509,8 +510,11 @@ export const useGame = create<GameStore>((set, get) => ({
 
   showToast(toast) {
     clearTimeout(toastTimer);
-    set({ toast });
-    if (toast) toastTimer = setTimeout(() => set({ toast: null }), 2600);
+    // Several things said in the same moment, as after a won fight: one toast with all of them.
+    toastLines = toast ? [...toastLines, toast] : [];
+    queueMicrotask(() => (toastLines = []));
+    set({ toast: toast && toastLines.join(' · ') });
+    if (toast) toastTimer = setTimeout(() => set({ toast: null }), 2600 + 1200 * (toastLines.length - 1));
   },
 }));
 

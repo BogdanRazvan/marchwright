@@ -61,7 +61,7 @@ interface StatusInst {
   readonly id: StatusId;
   until: number | null;
   charges: number | null;
-  readonly stats: StatMods | undefined;
+  stats: StatMods | undefined;
   source: BattleUid;
   regs: TriggerReg[];
   /** The buff it came from, for its rules (spec 0166). */
@@ -94,6 +94,7 @@ interface Dot {
   readonly source: Unit;
   perPulse: number;
   until: number;
+  nextPulse: number;
 }
 
 /** One stack of an ailment (spec 0055): its applier and half its damage per second. */
@@ -554,9 +555,30 @@ interface PendingHit {
   readonly extra: boolean;
   /** A capture (spec 0127): the first attack after a piece move. */
   readonly capture?: boolean;
+  /** A healer's swing at an ally. */
+  readonly heals?: boolean;
 }
 
 const MAX_DEPTH = 3;
+
+/** How much a buff changes, whichever way: to tell the stronger of two with the same id. */
+const strength = (mods: StatMods | undefined): number =>
+  [mods?.flat, mods?.pct].reduce(
+    (n, part) => n + Object.values(part ?? {}).reduce((sum, v) => sum + Math.abs(v), 0),
+    0,
+  );
+
+/** `x` with every number that differs by star settled at `level`. */
+function atStar<T>(x: T, level: number): T {
+  if (Array.isArray(x))
+    return (
+      x.length > 0 && x.every((v) => typeof v === 'number')
+        ? atLevel(x, level)
+        : x.map((v: unknown) => atStar(v, level))
+    ) as T;
+  if (typeof x !== 'object' || x === null) return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, atStar(v, level)])) as T;
+}
 
 /** The Chess Court's moves (spec 0127): a knight's eight jumps, the four diagonals and the four straight lines. */
 const KNIGHT_JUMPS: readonly (readonly [number, number])[] = [
@@ -1571,10 +1593,10 @@ class Battle {
     if (u.piece !== 'pawn' || !pct || !u.alive) return;
     if (u.cell.y !== (u.team === 'player' ? 0 : BOARD_H - 1)) return;
     u.piece = 'queen';
-    const before = u.stats.maxHp;
+    const before = this.maxHp(u);
     u.permMods.push({ pct: { maxHp: pct, attackDamage: pct } });
     this.recompute(u);
-    u.hp = Math.min(u.stats.maxHp, u.hp + Math.max(0, u.stats.maxHp - before));
+    u.hp = Math.min(this.maxHp(u), u.hp + Math.max(0, this.maxHp(u) - before));
     this.callPawn(u);
     this.emit({
       type: 'statusApplied',
@@ -1757,7 +1779,7 @@ class Battle {
     this.sleepEnded(u);
     const echoes = [...u.echoes];
     u.echoes.clear();
-    for (const [by, amount] of echoes) if (u.alive) this.damage(by, u, amount, 'true', 'ability', MAX_DEPTH);
+    for (const [by, amount] of echoes) if (u.alive) this.damage(by, u, amount, 'true', 'trait', MAX_DEPTH);
   }
 
   /**
@@ -1801,7 +1823,7 @@ class Battle {
     const share = Math.min(maxPct / 100, gap);
     if (share <= 0) return;
     this.heal(owner, ally, this.maxHp(ally) * share);
-    this.damage(owner, foe, this.maxHp(foe) * share, 'true', 'ability', MAX_DEPTH);
+    this.damage(owner, foe, this.maxHp(foe) * share, 'true', 'trait', MAX_DEPTH);
   }
 
   /** The first of `owner`'s team to die returns beside it, once a fight (spec 0166, the Storyteller). */
@@ -2096,7 +2118,10 @@ class Battle {
       origin,
       count: 0,
       fired: false,
-      nextTick: te.intervalSec ? this.sec(te.intervalSec) : 0,
+      // A unit called mid fight pulses as it lands, then every interval: never once for each it missed.
+      nextTick: te.intervalSec
+        ? this.tick + (this.tick > 0 && origin.kind !== 'status' ? 1 : this.sec(te.intervalSec))
+        : 0,
       seen: new Map(),
       lastTarget: null,
       readyAt: 0,
@@ -2105,7 +2130,8 @@ class Battle {
 
   // ---------- stats ----------
 
-  recompute(u: Unit): void {
+  /** Every modifier on `u` now. */
+  modsOf(u: Unit): StatMods[] {
     const mods: StatMods[] = [...u.permMods];
     for (const s of u.statuses) if (s.stats) mods.push(s.stats);
     const rules = this.ctx.config.ailments;
@@ -2126,7 +2152,17 @@ class Battle {
         });
       }
     }
-    u.stats = applyMods(u.base, mods, u.meleeLocked);
+    return mods;
+  }
+
+  /** The flat modifier that moves `u`'s final `k` by `delta`: its percent bonuses scale a flat one too. */
+  flatFor(u: Unit, k: StatKey, delta: number): number {
+    const scale = 1 + this.modsOf(u).reduce((n, m) => n + (m.pct?.[k] ?? 0), 0) / 100;
+    return scale > 0 ? delta / scale : 0;
+  }
+
+  recompute(u: Unit): void {
+    u.stats = applyMods(u.base, this.modsOf(u), u.meleeLocked);
     // A wolf fights up close, whatever its items say (spec 0120).
     if (u.wolf || u.statuses.some((s) => s.spec?.shortSight)) u.stats = { ...u.stats, range: 1, minRange: 0 };
     u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
@@ -2441,14 +2477,18 @@ class Battle {
         // A last stand (spec 0046) holds the clock: it waits, nothing ticks.
         if (this.untouchable(u) && d.until > t) {
           d.until += 1;
+          d.nextPulse += 1;
           continue;
+        }
+        // Its last half second counts: 40 a second for 3 seconds is 120.
+        if (t >= d.nextPulse && u.alive) {
+          d.nextPulse += pulse;
+          this.heal(d.source, u, d.perPulse);
         }
         if (t >= d.until) {
           u.dots.splice(u.dots.indexOf(d), 1);
           this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: d.id });
-          continue;
         }
-        if (t % pulse === 0 && u.alive) this.heal(d.source, u, d.perPulse);
       }
       // ailments (spec 0055)
       let thawed = false;
@@ -2460,16 +2500,16 @@ class Battle {
           pile.nextPulse += 1;
           continue;
         }
-        if (t >= pile.until) {
-          delete u.piles[el];
-          thawed = true;
-          this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: el });
-          continue;
-        }
         if (t >= pile.nextPulse && u.alive) {
           pile.nextPulse += pulse;
           // A hex (spec 0115) deals nothing of its own: no pulse to run.
           if (el !== 'hex') this.pulsePile(u, el, pile);
+        }
+        // After its last pulse, unless that killed the bearer, or stood it up again without the pile.
+        if (t >= pile.until && u.piles[el] === pile) {
+          delete u.piles[el];
+          thawed = true;
+          this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: el });
         }
       }
       if (thawed && u.alive) this.recompute(u);
@@ -2620,7 +2660,9 @@ class Battle {
       if (!h.target.alive || !h.attacker.alive) continue;
       // A blow in flight at a unit lifted after a catch (spec 0044) comes to nothing.
       if (this.lifted(h.target) || this.lifted(h.attacker)) continue;
-      if (h.target.team === h.attacker.team) {
+      // One of the two changed sides with the blow in the air (a charm): it comes to nothing.
+      if ((h.target.team === h.attacker.team) !== (h.heals ?? false)) continue;
+      if (h.heals) {
         // A healer's attack (targeting 'allies') mends its ally instead of striking.
         this.heal(h.attacker, h.target, h.attacker.stats.attackDamage / this.ctx.config.battle.attackTempo);
         continue;
@@ -2840,11 +2882,19 @@ class Battle {
     u.stunUntil = later(u.stunUntil);
     u.rootUntil = later(u.rootUntil);
     u.stealthUntil = later(u.stealthUntil);
+    u.silenceUntil = later(u.silenceUntil);
+    u.sleepUntil = later(u.sleepUntil);
+    u.fadeAt = later(u.fadeAt);
+    if (u.twin) u.twin.until = later(u.twin.until);
     u.readyAt = later(u.readyAt);
     u.busyUntil = later(u.busyUntil);
     if (u.taunt) u.taunt.until = later(u.taunt.until);
     for (const s of u.statuses) if (s.until !== null) s.until = later(s.until);
-    for (const d of u.dots) d.until = later(d.until);
+    for (const d of u.dots)
+      if (d.until > t) {
+        d.until += 1;
+        d.nextPulse += 1;
+      }
     for (const el of AILMENT_ELEMENTS) {
       const pile = u.piles[el];
       if (pile && pile.until > t) {
@@ -3421,7 +3471,7 @@ class Battle {
       ? [...h.dealers].filter((o) => o.alive && o.team !== u.team && !this.lifted(o))
       : this.enemiesOf(u).filter((o) => !this.lifted(o) && cheb(o.cell, u.cell) <= 1);
     const each = (h.amount * (h.spec.aroundPct ?? 0)) / 100 / Math.max(1, foes.length);
-    for (const o of foes) if (o.alive) this.damage(u, o, each, 'true', 'ability', MAX_DEPTH);
+    for (const o of foes) if (o.alive) this.damage(u, o, each, 'true', 'trait', MAX_DEPTH);
     const by = h.by.team === u.team ? null : h.by;
     this.damage(by, u, (h.amount * h.spec.selfPct) / 100, 'true', 'dot', MAX_DEPTH);
     this.releasing = false;
@@ -3725,7 +3775,10 @@ class Battle {
   pileLeft(u: Unit, el: AilmentElement): number {
     const pile = u.piles[el];
     if (!pile) return 0;
-    const pulses = Math.max(0, Math.ceil((pile.until - Math.max(this.tick, pile.nextPulse)) / this.sec(0.5)));
+    const pulses = Math.max(
+      0,
+      Math.floor((pile.until - Math.max(this.tick, pile.nextPulse)) / this.sec(0.5)) + 1,
+    );
     return pile.stacks.reduce((n, s) => n + s.perPulse, 0) * pulses;
   }
 
@@ -3802,6 +3855,7 @@ class Battle {
         extra: false,
         // Every third hit captures too (spec 0127).
         capture: u.capture || (this.isMember(u) && (u.attacks + 1) % CAPTURE_EVERY === 0),
+        heals: target.team === u.team,
       });
     }
     u.capture = false;
@@ -4320,7 +4374,8 @@ class Battle {
       case 'strongestAwake':
         return (
           pick(sel.team)
-            .filter((u) => !this.asleep(u))
+            // A buff for the next attack is lost on an ally that never makes one (the King).
+            .filter((u) => !this.asleep(u) && !(sel.team === 'allies' && u.def.passive?.piece?.noAttack))
             // An enemy boss last: this picks whom to put to sleep, and a boss is up again at once.
             .sort(
               (a, b) =>
@@ -4460,6 +4515,7 @@ class Battle {
             source: owner,
             perPulse,
             until,
+            nextPulse: t + this.sec(0.5),
           });
         this.emit({
           type: 'statusApplied',
@@ -4677,7 +4733,13 @@ class Battle {
         return 0;
       case 'extraAttack':
         if (target.alive && owner.alive && !owner.def.passive?.piece?.noAttack)
-          this.pending.push({ at: t + 1, attacker: owner, target, extra: true });
+          this.pending.push({
+            at: t + 1,
+            attacker: owner,
+            target,
+            extra: true,
+            heals: target.team === owner.team,
+          });
         return 0;
       case 'revive':
         if (target.hp <= 0) target.hp = Math.max(1, Math.round((this.maxHp(target) * e.hpPct) / 100));
@@ -5847,10 +5909,11 @@ class Battle {
       existing.charges = spec.charges ?? null;
       // A rule that belongs to its caster goes to the newest one; a mark keeps the rules it had (spec 0166).
       if (spec.healsCaster) existing.source = owner.uid;
-      if (spec.shortSight || spec.passes) {
-        existing.spec = { ...existing.spec, ...spec };
-        this.recompute(target);
-      }
+      if (spec.shortSight || spec.passes) existing.spec = { ...existing.spec, ...spec };
+      // The stronger of two (one line at two stars shares its buffs' ids).
+      const stronger = strength(spec.stats) > strength(existing.stats);
+      if (stronger) existing.stats = spec.stats;
+      if (stronger || spec.shortSight || spec.passes) this.recompute(target);
     } else {
       const inst: StatusInst = {
         id: spec.id,
@@ -5861,7 +5924,10 @@ class Battle {
         regs: [],
         spec,
       };
-      inst.regs = (spec.triggers ?? []).map((te) => this.reg(te, { kind: 'status', status: inst }));
+      // Its numbers are its caster's: they would be read at the bearer's star otherwise.
+      inst.regs = (spec.triggers ?? []).map((te) =>
+        this.reg(atStar(te, owner.level), { kind: 'status', status: inst }),
+      );
       target.statuses.push(inst);
       target.regs.push(...inst.regs);
       this.recompute(target);
@@ -5910,7 +5976,7 @@ class Battle {
     this.applyBuff(owner, owner, {
       id: 'stolen_strength',
       stacking: 'stack',
-      stats: { flat: { attackDamage: taken } },
+      stats: { flat: { attackDamage: this.flatFor(owner, 'attackDamage', taken) } },
     });
     const share = owner.def.passive?.strengthShare;
     if (share === undefined) return;
@@ -5920,7 +5986,7 @@ class Battle {
         this.applyBuff(owner, a, {
           id: 'stolen_strength',
           stacking: 'stack',
-          stats: { flat: { attackDamage: flat } },
+          stats: { flat: { attackDamage: this.flatFor(a, 'attackDamage', flat) } },
         });
   }
 
@@ -5943,14 +6009,15 @@ class Battle {
       this.recompute(owner);
     }
     const flat: Partial<Record<StatKey, number>> = {};
+    const taken: Partial<Record<StatKey, number>> = {};
     for (const k of ['attackDamage', 'attackSpeed', 'armor', 'magicResist'] as const) {
       const gap = target.stats[k] - owner.stats[k];
-      if (gap > 0) flat[k] = gap;
+      if (gap <= 0) continue;
+      flat[k] = this.flatFor(owner, k, gap);
+      taken[k] = this.flatFor(target, k, -gap);
     }
     this.applyBuff(target, owner, { id: 'mimic', durationSec: sec, stacking: 'refresh', stats: { flat } });
     if (!steals) return;
-    const taken: Partial<Record<StatKey, number>> = {};
-    for (const k of Object.keys(flat) as StatKey[]) taken[k] = -(flat[k] ?? 0);
     this.applyBuff(owner, target, {
       id: 'copied_out',
       durationSec: sec,
@@ -6142,7 +6209,12 @@ class Battle {
       id: 'rewritten',
       durationSec: sec,
       stacking: 'refresh',
-      stats: { flat: { attackDamage: armor - ad, armor: ad - armor } },
+      stats: {
+        flat: {
+          attackDamage: this.flatFor(target, 'attackDamage', armor - ad),
+          armor: this.flatFor(target, 'armor', ad - armor),
+        },
+      },
     });
   }
 
@@ -6156,6 +6228,7 @@ class Battle {
       home: target.charm?.home ?? target.team,
       ...(killerSec > 0 ? { killer: { by: owner, sec: killerSec } } : {}),
     };
+    this.passTeamOnce(target);
     target.team = owner.team;
     this.turned(target);
     this.emit({
@@ -6259,7 +6332,9 @@ class Battle {
       const left = s.until === null ? undefined : Math.max(1, s.until - this.tick) / this.tps;
       this.applyBuff(owner, owner, {
         id: s.id,
-        stacking: 'refresh',
+        // Each stack is a buff of its own: taken one by one, or all but one would be lost.
+        stacking: s.spec?.stacking === 'stack' ? 'stack' : 'refresh',
+        ...(s.spec?.maxStacks !== undefined ? { maxStacks: s.spec.maxStacks } : {}),
         ...(s.stats ? { stats: s.stats } : {}),
         ...(left !== undefined ? { durationSec: left } : {}),
         ...(s.charges !== null ? { charges: s.charges } : {}),
@@ -6498,6 +6573,8 @@ class Battle {
         if (part > 0) {
           rolled -= part;
           this.damage(src, paladin, part, type, 'shared', depth + 1);
+          // What the paladin's side sent back may have reached the target first.
+          if (!target.alive) return { dealt: 0, dodged: false };
         }
       }
     }
@@ -6537,10 +6614,12 @@ class Battle {
       cause !== 'chained'
     )
       dmg -= target.stats.damageReductionFlat;
+    // Held damage landing on the one who held it: all that follows was counted when the blow was kept.
+    const landed = this.releasing && cause === 'dot';
     // A hex (spec 0115): every source hits harder, after armor, resists and flat reduction.
-    if (target.stats.damageTakenMult !== 1) dmg *= Math.max(0, target.stats.damageTakenMult);
+    if (target.stats.damageTakenMult !== 1 && !landed) dmg *= Math.max(0, target.stats.damageTakenMult);
     // Shield Wall (spec 0116): less for each living ally standing next to it at the moment of the hit.
-    if (target.stats.wallPct > 0) {
+    if (target.stats.wallPct > 0 && !landed) {
       const n = Math.min(
         Math.max(0, Math.round(target.stats.wallCap)),
         this.alliesAround(target, target.team, target),
@@ -6615,7 +6694,7 @@ class Battle {
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
     if (!hold) target.dmgTaken += dmg;
     // Held damage was credited to whoever dealt it; letting go of it earns nobody more.
-    if (src && !(this.releasing && cause === 'dot')) src.dmgDealt += dmg;
+    if (src && !landed) src.dmgDealt += dmg;
     this.emit({
       type: 'damage',
       tick: t,
@@ -6627,6 +6706,7 @@ class Battle {
       cause,
       hp: Math.max(0, target.hp),
       ...(crit ? { crit: true as const } : {}),
+      ...(hold ? { held: 'kept' as const } : landed ? { held: 'landed' as const } : {}),
     });
     if (caughtBy) this.catchUnit(caughtBy, target);
     // Drain (spec 0050): a basic attack heals its attacker, twice as much on a target under half health.
@@ -6854,7 +6934,8 @@ class Battle {
     const out = u.def.passive?.eject;
     const cell = out && this.freeNear(u.cell);
     if (!out || !cell) return;
-    const pilot = this.makeUnit(u.team, { def: out.unit, items: [], cell }, u.summoned);
+    // A charm ends with the machine: its pilot is back on his own side.
+    const pilot = this.makeUnit(u.charm?.home ?? u.team, { def: out.unit, items: [], cell }, u.summoned);
     this.takeOver(u, pilot);
     pilot.machine = u.def.id;
     pilot.readyAt = this.tick + this.sec(0.5);
@@ -6872,7 +6953,11 @@ class Battle {
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: null, left: true });
     for (const b of this.bombs.filter((x) => x.on === u)) this.burstBomb(b);
     const cell = this.freeNear(u.cell) ?? u.cell;
-    const m = this.makeUnit(u.team, { def: def.id, items: [], cell, hpPct: spec.hpPct }, u.summoned);
+    const m = this.makeUnit(
+      u.charm?.home ?? u.team,
+      { def: def.id, items: [], cell, hpPct: spec.hpPct },
+      u.summoned,
+    );
     this.takeOver(u, m);
     m.rebuiltOnce = true;
   }
@@ -7142,10 +7227,14 @@ class Battle {
   /** A team-wide trait trigger (teamOnce) outlives its host: it moves, timer and all, to the first living ally. */
   passTeamOnce(u: Unit): void {
     const once = u.regs.filter((r) => r.te.teamOnce);
-    if (!once.length) return;
-    const heir = this.alliesOf(u).sort((a, b) => a.uid - b.uid)[0];
+    // It stays its own side's: never handed on by, or to, a unit that fights for the other.
+    if (!once.length || u.charm) return;
+    const heir = this.alliesOf(u)
+      .filter((a) => a !== u && !a.charm)
+      .sort((a, b) => a.uid - b.uid)[0];
+    if (!heir) return;
     u.regs = u.regs.filter((r) => !r.te.teamOnce);
-    if (heir) heir.regs.push(...once);
+    heir.regs.push(...once);
   }
 
   /** A spreading pile leaves its fallen bearer for the bearer's nearest living ally, at a fresh timer. */
@@ -7304,7 +7393,8 @@ class Battle {
     whole = false,
   ): void {
     const held = target.shields.some((s) => s.amount > 0 && (s.until === null || this.tick < s.until));
-    const amount = held && !whole ? Math.round(raw * this.ctx.config.battle.shieldOnShieldMult) : raw;
+    const amount =
+      held && !whole ? Math.round(raw * this.ctx.config.battle.shieldOnShieldMult) : Math.round(raw);
     if (amount <= 0) return;
     target.shields.push({ amount, until, caster: src, onBreak });
     const total = target.shields.reduce((sum, s) => sum + s.amount, 0);
@@ -7312,7 +7402,8 @@ class Battle {
   }
 
   heal(src: Unit, target: Unit, raw: number, taken = false, shared = false): void {
-    if (!target.alive) return;
+    // Nor one at no health: a heal its killing blow set off would undo the blow.
+    if (!target.alive || target.hp <= 0) return;
     // Twin Light (spec 0166): its twin is healed too.
     const twin = shared || taken ? null : target.twin;
     // One who is falling this moment gets nothing: a heal would stand him up again.

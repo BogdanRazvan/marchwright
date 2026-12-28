@@ -1029,7 +1029,7 @@ describe("the Iron Praetor's skills (AC-8)", () => {
     const [near, far] = eventsOf(r, 'unitSpawned')
       .filter((e) => e.def === 't_striker')
       .map((e) => e.uid);
-    const extra = eventsOf(r, 'damage').filter((e) => e.cause === 'attack' && e.tick === use.tick + 1);
+    const extra = eventsOf(r, 'damage').filter((e) => e.cause === 'attack' && e.tick === use.tick + 2);
     expect(extra.map((e) => e.source)).toEqual([near]);
     expect(extra.map((e) => e.source)).not.toContain(far);
   });

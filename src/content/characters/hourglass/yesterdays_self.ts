@@ -115,6 +115,7 @@ export default defineCharacter({
         {
           trigger: 'onAttackHit',
           everyN: 2,
+          ownBlows: true,
           steps: [
             {
               target: {

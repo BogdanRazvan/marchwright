@@ -11,7 +11,7 @@ import type { MapNode } from '../map/types';
 import { createRng, hashSeed } from '../rng';
 import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 import { localFloor } from './acts';
-import { scalingBonus } from './enemies';
+import { enemyBonus, scalingBonus } from './enemies';
 
 export type FightEventKind = 'traveler' | Weather;
 export const FIGHT_EVENT_KINDS: readonly FightEventKind[] = ['traveler', 'storm', 'wind', 'rain'];
@@ -102,6 +102,7 @@ export function travelerSetup(
   const used = new Set(taken.map((t) => t.cell.y * BOARD_W + t.cell.x));
   const cell = freeCell(team, def.stats.range, terrain, used);
   if (!cell) return null;
-  const bonus = scalingBonus(act, localFloor(ctx, act.id, floor));
+  const at = localFloor(ctx, act.id, floor);
+  const bonus = team === 'enemy' ? enemyBonus(ctx, act, at) : scalingBonus(act, at);
   return { def: unit, items: [], cell, traveler: true, ...(bonus.pct ? { bonus } : {}) };
 }

@@ -37,7 +37,8 @@ export function dailyScore(
   run: RunState,
 ): { readonly total: number; readonly floor: number; readonly lines: readonly ScoreLine[] } {
   const per = ctx.config.daily.score;
-  const floor = run.map.nodes[run.path[run.path.length - 1] ?? '']?.floor ?? 0;
+  // Before the first step of an act the path is empty: the floors of the acts before it still count.
+  const floor = run.map.nodes[run.path[run.path.length - 1] ?? '']?.floor ?? (run.map.firstFloor ?? 1) - 1;
   const won = run.phase.kind === 'ended' && run.phase.outcome === 'victory';
   const line = (label: string, count: number, each: number): ScoreLine => ({
     label,

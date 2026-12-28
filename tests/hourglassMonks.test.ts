@@ -224,7 +224,7 @@ describe('what each star adds (spec 0166)', () => {
     const at = statuses(r, me, 'held_time')[0]!.untilTick!;
     const back = (uid: number) =>
       eventsOf(r, 'damage').some(
-        (d) => d.source === me && d.target === uid && d.tick === at && d.cause === 'ability',
+        (d) => d.source === me && d.target === uid && d.tick === at && d.cause === 'trait',
       );
     expect(back(archer!)).toBe(true);
     expect(back(idle!)).toBe(false);

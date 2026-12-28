@@ -552,14 +552,14 @@ describe('evolution', () => {
     expect(err(innWith(s, 'monk'), { type: 'innBuy', index: 0 })).toMatch(/Bench is full/);
   });
 
-  it('selling refunds gold by cost and returns items', () => {
+  it('selling refunds gold by cost, never more than the copies cost, and returns items', () => {
     const s = ok(
       withRoster([unit('marshal', bench(0), { items: ['whetstone'] }), unit('squire', bench(1))]),
       { type: 'sellUnit', uid: 1 },
     );
     expect(s.gold).toBe(
       ctx.config.run.startingGold +
-        Math.max(1, Math.round(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
+        Math.max(1, Math.round(3 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
     );
     expect(s.inventory).toEqual(['whetstone']);
   });
