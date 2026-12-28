@@ -6895,3 +6895,16 @@ report counts held damage once; +0.15 attack speed no longer reads +0.2; message
 - **Paid back**: Skull Seer 1690 health and 98 attack damage (was 1570, 92): -0.28, was -0.19 before the totem fix and -0.36 after it; Bhikkhu Monk 1470 health (was 1430), at the floor of the 2★ rares.
 - **Left alone, a design call**: in exact mirror fights the player's side wins about 57%, as it acts first.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: Chess Court up very slightly (2026-12-28)
+
+Asked for by the user. Captures deal 163, 168, 168% more damage at two, four and six members (was 155, 160, 160). Nothing else changed.
+
+| Fights won, every pair of factions (34,200 matches, ±1) | Before | After |
+|---|---|---|
+| Chess Court | 43.9% | 45.1% |
+| The same at 1, 2, 3★ | 47, 41, 43% | 49, 42, 44% |
+
+- **Bonus budget** (`npm run factions`): 4.8, 3.4 and 5.0% a slot at two, four and six, all inside.
+- **Difficulty** (`npm run gauntlet`): 88, 42, 31% against the bosses of acts 1, 2, 3 (was 88, 41, 29).
+- The match model and the bank of even matches were rebuilt.

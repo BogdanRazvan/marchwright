@@ -35,9 +35,9 @@ describe('the Chess Court trait', () => {
     expect(level(SIX.slice(0, 4))).toBe(1);
     expect(level(SIX)).toBe(2);
     expect(trait.map((t) => t.chess)).toEqual([
-      { capturePct: 155 },
-      { capturePct: 160, checkStunSec: 0.35 },
-      { capturePct: 160, checkStunSec: 0.35, royalPct: 3 },
+      { capturePct: 163 },
+      { capturePct: 168, checkStunSec: 0.35 },
+      { capturePct: 168, checkStunSec: 0.35, royalPct: 3 },
     ]);
   });
 
@@ -72,13 +72,13 @@ describe('the Chess Court trait', () => {
     const two = fight([setup('court_knight', 3, 6, noCast), ...idle(['rook'])], enemy);
     const k = uidOf(two, 'court_knight');
     const [first, second] = hits(two, k);
-    expect(first!.amount / second!.amount).toBeCloseTo(2.55, 1);
+    expect(first!.amount / second!.amount).toBeCloseTo(1 + trait[0]!.chess!.capturePct / 100, 1);
     const dummy = uidOf(two, 't_dummy', 'enemy');
     expect(statuses(two, dummy, 'stun')).toHaveLength(0);
     const four = fight([setup('court_knight', 3, 6, noCast), ...idle(['rook', 'bishop', 'prince'])], enemy);
     const k4 = uidOf(four, 'court_knight');
     const [f4, s4] = hits(four, k4);
-    expect(f4!.amount / s4!.amount).toBeCloseTo(2.6, 1);
+    expect(f4!.amount / s4!.amount).toBeCloseTo(1 + trait[1]!.chess!.capturePct / 100, 1);
     const stun = statuses(four, uidOf(four, 't_dummy', 'enemy'), 'stun');
     // The first hit stuns, the second doesn't, the third does again.
     const h4 = hits(four, k4);
