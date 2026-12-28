@@ -6969,3 +6969,35 @@ visit, and you may walk away. He no longer sells, reforges or takes items apart.
 
 - The bot always trades, and heads for a smithy whenever it owns an item to better (it needed more than 15 gold before).
 - Both runs were made on the same copy of the code, with the combat changes in progress that day in it.
+
+## Change: debuffs multiply on what is left (2026-12-28)
+
+Asked for by the user. Different debuffs on one stat used to add up: 10% less and 25% less made 35% less. Now each takes its share of what is
+left: 90%, then 25% of that, so 67.5% remains (`pctScale` in `src/core/units.ts`).
+
+- **Stacks of one debuff** (a pile of frost, drowsiness) still add up with each other, then multiply with the rest. The same debuff from two units refreshes, as before.
+- **Buffs** add up first, then the debuffs cut the total. Taking less damage (the Legion's Testudo) is a buff, so it still adds up.
+- **Chances to miss** combine the same way: 30% and 40% miss 58%, not 70%.
+- **Checkmate** still takes back exactly the royal bonus.
+
+Too many units slowed attacks, so four lines got a debuff of their own:
+
+| Unit | Was | Now |
+|---|---|---|
+| Yokozuna (Rikishi line), stomp | 25% slower attacks | 25% less attack damage |
+| Gorebelly, Mountainhide (Pit Brute line), Bellow | 30% slower moves, 20% slower attacks | 30% slower moves, 20% less attack damage |
+| Moon Priestess, Moonlight | 25% slower attacks for 3s | 50% less healing and shields for 5s |
+| Dune Warden, Sandstorm Lord (Sand Warden line), shooters into the wall | 30% slower attacks for 3s | 30 less armor for 3s |
+
+Bellow's debuff shared the id `cowed` with Alpha's Roar, so one replaced the other. It is `browbeaten` now.
+
+| Balance | Before | After |
+|---|---|---|
+| Bosses of acts 1, 2, 3 (`npm run gauntlet`) | 90, 42, 36% | 90, 43, 37% |
+| Moon Priestess, against cost peers (`npm run power`) | -0.15 | -0.18 |
+| Yokozuna | 0.17 | 0.13 |
+| Gorebelly, Mountainhide | 0.15, 0.13 | 0.14, 0.11 |
+| Dune Warden, Sandstorm Lord | -0.17, -0.19 | -0.20, -0.23 |
+
+- **Faction bonuses** (`npm run factions`): within 0.3% a slot of before on the 20 tiers measured (the rest were not), before the last tuning (armor 20, not 30).
+- The match model and the bank of even matches were rebuilt.

@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'moonlight',
       name: 'Moonlight',
       description:
-        'Heals the most hurt ally for [heal:{0.0}]. The nearest enemy within {1.target.radius} cells of that ally [weak:attacks {-1.0.buff.stats.pct.attackSpeed}% slower] for [time:{1.0.buff.durationSec}s].',
+        'Heals the most hurt ally for [heal:{0.0}]. The nearest enemy within {1.target.radius} cells of that ally [weak:gets {-1.0.buff.stats.pct.healingTakenMult}% less healing and shields] for [time:{1.0.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
@@ -106,9 +106,9 @@ export default defineCharacter({
               type: 'buff',
               buff: {
                 id: 'moonstruck',
-                durationSec: 3,
+                durationSec: 5,
                 stacking: 'refresh',
-                stats: { pct: { attackSpeed: -25 } },
+                stats: { pct: { healingTakenMult: -50 } },
               },
             },
           ],

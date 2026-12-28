@@ -184,9 +184,9 @@ describe('the Sand Warden line', () => {
     ).toBe(true);
   });
 
-  it('Dune Warden: the shooter it stops slows down; the Sandstorm Lord walls the whole row', () => {
+  it('Dune Warden: the shooter it stops loses armor; the Sandstorm Lord walls the whole row', () => {
     const r = walled('dune_warden');
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'sand_slow')).toBe(true);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'sandblasted')).toBe(true);
     expect(eventsOf(walled('sandstorm_lord'), 'wallRaised')[0]?.cells).toHaveLength(8);
   });
 });

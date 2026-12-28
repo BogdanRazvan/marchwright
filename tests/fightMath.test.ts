@@ -39,6 +39,55 @@ describe('fight arithmetic', () => {
     expect(s.maxMana).toBe(0);
   });
 
+  it('different debuffs multiply on what is left, stacks of one add up, and raises add up first', () => {
+    const base = { ...baseStats(ctx.config, { ...testUnits.t_caster! }), attackDamage: 100 };
+    const ad = (...mods: Parameters<typeof applyMods>[1]): number =>
+      applyMods(base, mods, false).attackDamage;
+    const cut = (pct: number, source?: string) => ({
+      pct: { attackDamage: -pct },
+      ...(source ? { source } : {}),
+    });
+    expect(ad(cut(10, 'a'), cut(25, 'b'))).toBeCloseTo(67.5);
+    expect(ad(cut(25, 'b'), cut(10, 'a'))).toBeCloseTo(67.5);
+    expect(ad(cut(10, 'a'), cut(10, 'a'), cut(25, 'b'))).toBeCloseTo(60);
+    expect(ad(cut(10), cut(10))).toBeCloseTo(81);
+    expect(ad({ pct: { attackDamage: 30 } }, cut(50, 'a'), { pct: { attackDamage: 20 } })).toBeCloseTo(75);
+    // Taking less damage is a buff: it adds up.
+    expect(
+      applyMods(base, [{ pct: { damageTakenMult: -50 } }, { pct: { damageTakenMult: -25 } }], false)
+        .damageTakenMult,
+    ).toBeCloseTo(0.25);
+    // A lost royal bonus is taken back, not cut.
+    expect(ad({ pct: { attackDamage: 20 } }, { ...cut(20), undo: true })).toBeCloseTo(100);
+  });
+
+  it('different chances to miss combine, stacks of one add up', () => {
+    const base = baseStats(ctx.config, { ...testUnits.t_caster! });
+    const miss = (v: number, source: string) => ({ flat: { missChance: v }, source });
+    expect(applyMods(base, [], false).missChance).toBe(0);
+    expect(applyMods(base, [miss(0.3, 'a'), miss(0.4, 'b')], false).missChance).toBeCloseTo(0.58);
+    expect(applyMods(base, [miss(0.3, 'a'), miss(0.3, 'a')], false).missChance).toBeCloseTo(0.6);
+  });
+
+  it('in a fight, two debuffs multiply', () => {
+    const debuff = (id: string, pct: number) => ({
+      type: 'buff' as const,
+      buff: { id, stacking: 'refresh' as const, stats: { pct: { attackDamage: -pct } } },
+    });
+    const c = withGear({
+      stats: {},
+      triggers: [
+        {
+          trigger: 'onBattleStart',
+          steps: [{ target: { kind: 'self' }, effects: [debuff('t_ten', 10), debuff('t_quarter', 25)] }],
+        },
+      ],
+    });
+    const r = battle([setup('t_striker', 3, 4, { items: ['t_gear'] })], [setup('t_striker', 3, 3)], 1, c);
+    const log = r.statLog.filter((s) => s.uid === uidOf(r, 't_striker')).map((s) => s.stats.attackDamage);
+    expect(Math.min(...log) / log[0]!).toBeCloseTo(0.675);
+  });
+
   it('a shield is a whole number, so what it takes and lets through are too', () => {
     const c = withGear({
       stats: {},

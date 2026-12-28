@@ -103,10 +103,19 @@ export type BaseStats = Pick<
   Partial<Stats>;
 
 /**
- * Modifiers. Final stat = (base + sum(flat)) * (1 + sum(pct) / 100).
+ * Modifiers. Final stat = (base + sum(flat)) * (1 + sum(raises) / 100) * each cut's (1 - cut / 100): percent
+ * raises add up, percent debuffs each take their share of what is left (`pctScale` in units.ts).
  * Items use flat; traits mostly use pct.
  */
 export interface StatMods {
   readonly flat?: Partial<Readonly<Stats>>;
   readonly pct?: Partial<Readonly<Stats>>;
+}
+
+/** Modifiers on a unit in a fight. */
+export interface FightMods extends StatMods {
+  /** Cuts from one source, like the stacks of one debuff, add up before they multiply with the others. */
+  readonly source?: string;
+  /** Takes back a raise the unit was given: it leaves the sum of raises, it is not a cut. */
+  readonly undo?: true;
 }

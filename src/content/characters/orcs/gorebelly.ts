@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Pit Brute, a step up (spec 0117): his bellow cows them. */
+/** The Pit Brute, a step up (spec 0117): his bellow takes the heart out of their blows. */
 export default defineCharacter({
   id: 'gorebelly',
   name: 'Gorebelly',
@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'bellow_gorebelly',
       name: 'Bellow',
       description:
-        'Enemies within {0.target.radius} cells must [stun:attack him for {0.0}s], but [weak:move {-0.1.buff.stats.pct.moveSpeed}% and attack {-0.1.buff.stats.pct.attackSpeed}% slower]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max HP] per enemy for [time:{1.0.durationSec}s].',
+        'Foes within {0.target.radius} cells must [stun:attack him for {0.0}s], but [weak:move {-0.1.buff.stats.pct.moveSpeed}% slower with {-0.1.buff.stats.pct.attackDamage}% less attack damage]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max HP] per enemy for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -115,12 +115,12 @@ export default defineCharacter({
             {
               type: 'buff',
               buff: {
-                id: 'cowed',
+                id: 'browbeaten',
                 durationSec: 2,
                 stats: {
                   pct: {
                     moveSpeed: -30,
-                    attackSpeed: -20,
+                    attackDamage: -20,
                   },
                 },
                 stacking: 'refresh',

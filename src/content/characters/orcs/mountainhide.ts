@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'bellow_mountainhide',
       name: 'Bellow',
       description:
-        'Enemies within {0.target.radius} cells [stun:must attack him for {0.0}s], but move [weak:{-0.1.buff.stats.pct.moveSpeed}%], attack [weak:{-0.1.buff.stats.pct.attackSpeed}% slower]. He gains [buff:{2.0.buff.stacks} rage stacks] and a [time:{1.0.durationSec}s] [shield:shield of {1.0.amount.pct.value}% max HP per enemy].',
+        'Foes within {0.target.radius} cells [stun:must attack him for {0.0}s] with [weak:{-0.1.buff.stats.pct.moveSpeed}% less move speed, {-0.1.buff.stats.pct.attackDamage}% less attack damage]. Gains [buff:{2.0.buff.stacks} rage] and a [time:{1.0.durationSec}s] [shield:shield of {1.0.amount.pct.value}% max HP per enemy].',
       steps: [
         {
           target: {
@@ -121,12 +121,12 @@ export default defineCharacter({
             {
               type: 'buff',
               buff: {
-                id: 'cowed',
+                id: 'browbeaten',
                 durationSec: 2,
                 stats: {
                   pct: {
                     moveSpeed: -30,
-                    attackSpeed: -20,
+                    attackDamage: -20,
                   },
                 },
                 stacking: 'refresh',

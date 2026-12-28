@@ -70,7 +70,7 @@ describe('Yokozuna', () => {
   it('Shiko: stomps the enemies next to it on an interval', () => {
     const r = battle([setup('yokozuna', 3, 3, tough)], [setup('t_dummy', 3, 4)]);
     const dummy = uidOf(r, 't_dummy', 'enemy');
-    const slows = eventsOf(r, 'statusApplied').filter((e) => e.status === 'shiko_slow' && e.uid === dummy);
+    const slows = eventsOf(r, 'statusApplied').filter((e) => e.status === 'shaken' && e.uid === dummy);
     expect(slows.length).toBeGreaterThanOrEqual(2);
   });
 

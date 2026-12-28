@@ -1,7 +1,7 @@
 import type { GameConfig, TraitRule } from './config/types';
 import type { ContentIndex, TraitDef, TraitThreshold, UnitDef } from './defs';
 import type { TraitId, UnitId } from './ids';
-import type { StatMods, Stats } from './stats';
+import type { FightMods, StatMods, Stats } from './stats';
 import { BOARD_H, BOARD_W } from './board';
 
 /** A unit's worth in recruit points: its cost. Used for budgets, selling and the bot. */
@@ -101,19 +101,58 @@ export function traitEffectsFor(
   return out;
 }
 
-/** Apply mods: (base + flat) * (1 + pct/100). */
-export function applyMods(base: Stats, mods: readonly StatMods[], meleeRangeLocked: boolean): Stats {
+/** What is left after every cut (0..1 each): cuts of one source add up, different ones multiply. */
+function leftAfter(cuts: readonly { source: string | undefined; cut: number }[]): number {
+  let left = 1;
+  cuts.forEach((c, i) => {
+    if (c.source === undefined) left *= Math.max(0, 1 - c.cut);
+    else if (cuts.findIndex((o) => o.source === c.source) === i) {
+      let sum = 0;
+      for (const o of cuts) if (o.source === c.source) sum += o.cut;
+      left *= Math.max(0, 1 - sum);
+    }
+  });
+  return left;
+}
+
+/** Stats a unit gains from when they are cut: those cuts are buffs, so they add up like raises. */
+const CUT_HELPS: ReadonlySet<keyof Stats> = new Set([
+  'damageTakenMult',
+  'damageTakenFromOthers',
+  'decayPct',
+  'maxMana',
+]);
+
+/** What the percent modifiers multiply `k` by: raises add up, then each cut takes its share of what is left. */
+export function pctScale(mods: readonly FightMods[], k: keyof Stats): number {
+  let up = 0;
+  let cuts: { source: string | undefined; cut: number }[] | null = null;
+  for (const m of mods) {
+    const v = m.pct?.[k];
+    if (!v) continue;
+    if (v > 0 || m.undo || CUT_HELPS.has(k)) up += v;
+    else (cuts ??= []).push({ source: m.source, cut: -v / 100 });
+  }
+  return Math.max(0, 1 + up / 100) * (cuts ? leftAfter(cuts) : 1);
+}
+
+/** Different misses are rolled as if one after the other: 30% and 40% miss 58%, never 70%. */
+function missOf(base: number, mods: readonly FightMods[]): number {
+  const cuts = [{ source: undefined as string | undefined, cut: base }];
+  for (const m of mods) if (m.flat?.missChance) cuts.push({ source: m.source, cut: m.flat.missChance });
+  return 1 - leftAfter(cuts);
+}
+
+/** Apply mods: (base + flat) * `pctScale`. */
+export function applyMods(base: Stats, mods: readonly FightMods[], meleeRangeLocked: boolean): Stats {
   const out = { ...base };
   const keys = Object.keys(base) as (keyof Stats)[];
   for (const k of keys) {
     let flat = 0;
-    let pct = 0;
-    for (const m of mods) {
-      flat += m.flat?.[k] ?? 0;
-      pct += m.pct?.[k] ?? 0;
-    }
-    out[k] = (base[k] + flat) * (1 + pct / 100);
+    for (const m of mods) flat += m.flat?.[k] ?? 0;
+    out[k] = (base[k] + flat) * pctScale(mods, k);
   }
+  out.missChance = missOf(base.missChance, mods);
   if (meleeRangeLocked) out.range = base.range;
   // Range never reaches past the board (spec 0045), and nothing changes the closest it can reach.
   out.range = Math.min(Math.max(BOARD_W, BOARD_H), Math.max(1, Math.round(out.range)));

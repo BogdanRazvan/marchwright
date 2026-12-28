@@ -20,8 +20,16 @@ import { weaker } from '../effects/weaker';
 import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
 import { createRng, type Rng } from '../rng';
 import { atLevel, scaleMods } from '../scalar';
-import type { StatKey, StatMods, Stats } from '../stats';
-import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
+import type { FightMods, StatKey, StatMods, Stats } from '../stats';
+import {
+  type ActiveTrait,
+  applyMods,
+  baseStats,
+  isRanged,
+  pctScale,
+  teamTraits,
+  traitEffectsFor,
+} from '../units';
 import type {
   Battery,
   BattleEvent,
@@ -156,7 +164,7 @@ interface Unit {
   readonly items: readonly ItemId[];
   readonly base: Stats;
   /** Grows once mid fight: a wolf form's stats join (spec 0120). */
-  readonly permMods: StatMods[];
+  readonly permMods: FightMods[];
   /** Turned into its wolf form this fight (spec 0120): range 1, never turns back. */
   wolf: boolean;
   /** Mirrors left (spec 0123): each sends the next enemy skill that would hurt it back at the caster. */
@@ -1619,7 +1627,7 @@ class Battle {
     c.fallen = true;
     for (const o of this.units)
       if (o.alive && o !== u && o.team === u.team && o.def.faction === c.faction) {
-        o.permMods.push({ pct: { maxHp: -c.royalPct, attackDamage: -c.royalPct } });
+        o.permMods.push({ undo: true, pct: { maxHp: -c.royalPct, attackDamage: -c.royalPct } });
         this.recompute(o);
         this.emit({
           type: 'statusApplied',
@@ -1933,7 +1941,7 @@ class Battle {
     for (const s of ability.steps)
       for (const e of s.effects) if (e.type === 'restore') this.restoreSec = Math.max(this.restoreSec, e.sec);
     const base = baseStats(this.ctx.config, def);
-    const permMods: StatMods[] = [];
+    const permMods: FightMods[] = [];
     const regs: TriggerReg[] = [];
     if (setup.bonus) permMods.push(setup.bonus);
     // A gale (spec 0095): everyone walks slower.
@@ -2122,20 +2130,22 @@ class Battle {
   // ---------- stats ----------
 
   /** Every modifier on `u` now. */
-  modsOf(u: Unit): StatMods[] {
-    const mods: StatMods[] = [...u.permMods];
-    for (const s of u.statuses) if (s.stats) mods.push(s.stats);
+  modsOf(u: Unit): FightMods[] {
+    const mods: FightMods[] = [...u.permMods];
+    // Named by their status, so stacks of one debuff add up and different debuffs multiply.
+    for (const s of u.statuses) if (s.stats) mods.push({ ...s.stats, source: s.id });
     const rules = this.ctx.config.ailments;
     for (const el of AILMENT_ELEMENTS) {
       const n = u.piles[el]?.stacks.length ?? 0;
       const per = rules[el].perStack;
       if (n > 0 && (per.attackSpeed !== 0 || per.moveSpeed !== 0))
-        mods.push({ pct: { attackSpeed: per.attackSpeed * n, moveSpeed: per.moveSpeed * n } });
+        mods.push({ source: el, pct: { attackSpeed: per.attackSpeed * n, moveSpeed: per.moveSpeed * n } });
       if (n > 0 && (per.healingTakenPct || per.damageTakenPct)) {
         // A hex counts as its hexers' tier says (spec 0115): the hexers are the other team.
         const k =
           el === 'hex' ? (this.hexRule[u.team === 'player' ? 'enemy' : 'player']?.rule.perStackMult ?? 1) : 1;
         mods.push({
+          source: el,
           pct: {
             healingTakenMult: (per.healingTakenPct ?? 0) * n * k,
             damageTakenMult: (per.damageTakenPct ?? 0) * n * k,
@@ -2148,7 +2158,7 @@ class Battle {
 
   /** The flat modifier that moves `u`'s final `k` by `delta`: its percent bonuses scale a flat one too. */
   flatFor(u: Unit, k: StatKey, delta: number): number {
-    const scale = 1 + this.modsOf(u).reduce((n, m) => n + (m.pct?.[k] ?? 0), 0) / 100;
+    const scale = pctScale(this.modsOf(u), k);
     return scale > 0 ? delta / scale : 0;
   }
 

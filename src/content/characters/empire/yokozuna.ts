@@ -103,9 +103,9 @@ export default defineCharacter({
     passive: {
       id: 'shiko',
       name: 'Shiko',
-      role: 'Stamps the ground and slows the foes around him.',
+      role: 'Stamps the ground and takes the weight out of his foes’ blows.',
       description:
-        'Every {0.intervalSec}s, enemies next to him take [dmg:{0.0.0} damage] and attack [weak:{-0.0.1.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.1}s].',
+        'Every {0.intervalSec}s, enemies next to him take [dmg:{0.0.0} damage] and deal [weak:{-0.0.1.buff.stats.pct.attackDamage}% less attack damage] for [time:{0.0.1}s].',
       triggers: [
         {
           trigger: 'onInterval',
@@ -118,10 +118,10 @@ export default defineCharacter({
                 {
                   type: 'buff',
                   buff: {
-                    id: 'shiko_slow',
+                    id: 'shaken',
                     durationSec: 3,
                     stacking: 'refresh',
-                    stats: { pct: { attackSpeed: -25 } },
+                    stats: { pct: { attackDamage: -25 } },
                   },
                 },
               ],

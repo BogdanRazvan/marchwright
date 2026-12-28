@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Sand Warden's second star (spec 0114): whoever shoots into his wall slows down. */
+/** The Sand Warden's second star (spec 0114): whoever shoots into his wall has the armor blasted off. */
 export default defineCharacter({
   id: 'dune_warden',
   name: 'Dune Warden',
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'sand_wall_dune_warden',
       name: 'Sand Wall',
       description:
-        'Raises a sand wall {0.0.width} cells wide in front of him for [time:{0.0}s]. It [shield:stops enemy ranged attacks], not skills, and the shooter [weak:attacks {-0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.onBlock.0}s].',
+        'Raises a sand wall {0.0.width} cells wide in front of him for [time:{0.0}s]. It [shield:stops enemy ranged attacks], not skills, and the shooter [weak:loses {-0.0.onBlock.0.buff.stats.flat.armor} armor] for [time:{0.0.onBlock.0}s].',
       steps: [
         {
           target: { kind: 'self' },
@@ -91,9 +91,9 @@ export default defineCharacter({
                 {
                   type: 'buff',
                   buff: {
-                    id: 'sand_slow',
+                    id: 'sandblasted',
                     durationSec: 3,
-                    stats: { pct: { attackSpeed: -30 } },
+                    stats: { flat: { armor: -30 } },
                     stacking: 'refresh',
                   },
                 },
