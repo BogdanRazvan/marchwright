@@ -6605,3 +6605,18 @@ drawn show at once. `tests/stillPortraits.test.ts` covers the budget.
 Asked for by the user. Up to three workers (`src/ui/still.worker.ts`, `src/ui/stillPool.ts`) build the still portraits: those on screen first, then on down the list from there, then what is above. Each is painted as soon as it
 is built, so scrolling finds it ready. In a production build the first screen is filled after 1 s and all 387 portraits after 10 s. The workers start for 12 or more unbuilt stills and stop after 10 s with nothing to do; until they
 have loaded, or if one breaks, the page draws what is on screen itself.
+
+## Change: no 3★ enemies in act 1 (2026-12-28)
+
+Asked for by the user, who met a 3★ Daimyo in a floor 8 elite and lost: that fight, replayed 60 times, is never won. Act 1's `threeStarCap` allowed one 3★ from floor 7 and two from floor 12; it is now 0 on every floor, elites, sieges
+and encounters included. The Ashen Marshal's second 2★ Longbowmen is a 1★ Foot Archer. The inn's board slot costs 9 gold (was 11, and 7 before that).
+
+| Fights won, 60 new fights per warband | Before | After |
+|---|---|---|
+| The user's last runs, elites on floors 7 to 11 (2 warbands) | 30% | 53% |
+| Their battles on floors 7 to 11 and 12 to 14 | 28%, 25% | 38%, 42% |
+| Ashen Marshal, against two middling warbands | 5%, 45% | 32%, 72% |
+| Act 1 bosses in `npm run gauntlet`: Marshal, Hollow King, Masterless Blade | 79, 88, 90% | 90, 88, 90% |
+
+- Middling warbands now meet about the same odds at all three bosses. Strong ones win 85 to 100%, above the 80% aimed at. Ordinary battles from floor 7 are still harder than the bosses.
+- The slot at 9 gold was not measured: 7 gave +10 points of runs won and 11 gave +4.

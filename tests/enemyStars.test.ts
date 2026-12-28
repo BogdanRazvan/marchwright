@@ -34,6 +34,11 @@ describe('enemy star caps', () => {
       }
   });
 
+  it("act 1 fields no 3★ unit, nor do its bosses' escorts", () => {
+    expect(act1.scaling.threeStarCap).toEqual(Array(act1.map.floors).fill(0));
+    for (const b of act1.bosses) expect(b.escort.filter((id) => stars(id) >= 3)).toEqual([]);
+  });
+
   it('act 2 stays inside its 3★ cap, and its elites field more 3★ than its battles', () => {
     const act2 = ctx.content.db.acts[1]!;
     const bonus = act2.scaling.eliteThreeStarBonus ?? 0;

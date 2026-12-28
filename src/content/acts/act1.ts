@@ -76,7 +76,8 @@ export const act1: ActDef = {
   bosses: [
     {
       unit: 'ashen_marshal',
-      escort: ['marshal', 'marshal', 'longbowmen', 'longbowmen', 'priest', 'chunin'],
+      // 2026-12-28: a 1★ Foot Archer for the second Longbowmen, as middling warbands all but always lost here.
+      escort: ['marshal', 'marshal', 'longbowmen', 'foot_archer', 'priest', 'chunin'],
       items: ['titan_heart'],
       relic: 'cinder_standard',
     },
@@ -164,7 +165,9 @@ export const act1: ActDef = {
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two
     // sooner from floor 4 (a run with a 3★ by floor 7 won every fight); floor 2 stays 1★ only.
     evolvedCap: [0, 0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 6, 7],
-    threeStarCap: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 3],
+    // 2026-12-28, the user's ask: no 3★ enemy in act 1 (was one from floor 7, two from 12). A 3★ Daimyo in a floor 8
+    // elite beat the user's warband in every replay; they come from act 2 on.
+    threeStarCap: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     eliteEvolvedBonus: 1,
   },
 };

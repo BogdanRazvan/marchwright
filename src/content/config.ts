@@ -277,8 +277,8 @@ export const config: GameConfig = {
       componentPrice: 5,
       items: 1,
       itemPrice: 12,
-      // 2026-12-28: was 7, which every run bought: it added 10 points of runs won, 4 at this price.
-      slotPrice: 11,
+      // 2026-12-28: 7 was bought by every run (+10 points of runs won), 11 felt too dear to the user (+4).
+      slotPrice: 9,
     },
     // Spec 0161: components, one tier 2 item and, from act 2, one tier 3 item.
     smithy: {
