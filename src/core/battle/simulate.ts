@@ -7370,7 +7370,13 @@ class Battle {
         if (r.te.allyFaction !== undefined && pc.eventTarget?.def.faction !== r.te.allyFaction) continue;
         const hit = pc.eventTarget;
         const dragon = r.te.orDragon && !!hit && this.eggs[u.team]?.dragon === hit;
-        if (r.te.allyEgg && !dragon && !(hit && this.isEgg(hit))) continue;
+        const shooter =
+          r.te.orShooter &&
+          !!hit &&
+          hit.stats.range > 1 &&
+          !!pc.eventSource &&
+          pc.eventSource.stats.range <= 1;
+        if (r.te.allyEgg && !dragon && !shooter && !(hit && this.isEgg(hit))) continue;
       }
       if (trigger === 'onAllyDeath' && r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget)))
         continue;

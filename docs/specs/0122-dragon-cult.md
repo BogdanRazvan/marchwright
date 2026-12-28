@@ -96,3 +96,5 @@ Asked for by the user, so the cultists are worth fielding without the egg. The n
 
 - **AC-3**: once the egg has hatched, everything that would feed it (casts, `feedEgg`, `drainMana` with `feed`) gives the dragon that mana instead.
 - **Devotion** (Acolyte line) also heals the most hurt ally. **Kindled** and **Wyrm Bond** give part of their attack speed from the start of the fight, with or without the egg.
+- Later that day, the other three passives: **Sworn to the Egg** also answers a melee enemy that strikes a ranged ally (`orShooter`), **Shinies** also takes mana from the enemy hit, and **Dragon's Hoard** also gives mana, at each
+  of his casts, to the ally with the most.

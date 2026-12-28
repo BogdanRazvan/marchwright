@@ -110,9 +110,9 @@ export default defineCharacter({
     passive: {
       id: 'shinies',
       name: 'Shinies',
-      role: 'Steals for the egg.',
+      role: 'Steals mana.',
       description:
-        'Each of its hits gives the egg or dragon {0.0.0.amount} mana, and its death {1.0.0.amount}.',
+        'Each of its hits takes {0.1.0.amount} mana from the enemy and gives the egg or dragon {0.0.0.amount}. Its death gives them {1.0.0.amount}.',
       triggers: [
         {
           trigger: 'onAttackHit',
@@ -128,6 +128,7 @@ export default defineCharacter({
                 },
               ],
             },
+            { target: { kind: 'eventTarget' }, effects: [{ type: 'drainMana', amount: 2 }] },
           ],
         },
         {

@@ -6785,3 +6785,23 @@ cultists won 7% of their fights.
 - **Bonus budget** (`npm run factions`): 4.2, 5.1 and 5.2% a slot at two, four and six, all inside for the first time (was 2.9, 5.6 and 5.9).
 - **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: the Dragon Cult's other three passives work without the egg (2026-12-28)
+
+Asked for by the user, without making the faction overpowered: the Scale Guard, the kobolds and the Hoard Keeper get a use of their own, and the dragons pay for it.
+
+- **Scale Guard line**: also leaps at a melee enemy that strikes a ranged ally (new filter `orShooter` on `onAllyAttacked`), with the same damage, taunt and 4 second wait.
+- **Kobolds**: each hit also takes 2 mana from the enemy it lands on.
+- **Hoard Keeper line**: each of his casts gives 8, 10, 12 mana to the ally with the most.
+- **Paid for by the dragons**: Drake 960 health and 55 attack damage (was 1080, 62), Great Dragon 1130 and 63 (was 1250, 70). Without that the Cult won 57%.
+
+| Fights won | Before | After |
+|---|---|---|
+| Every pair of factions (34,200 matches, ±1) | 54.4% | 54.6% |
+| The same at 1, 2, 3★ | 58, 54, 52% | 58, 54, 52% |
+| Teams of 6 with 2, 4, 6 cultists (2,400 fights each, ±2) | 36, 56, 67% | 37, 56, 67% |
+| The same without the egg | 21, 19, 11% | 22, 22, 14% |
+
+- **Bonus budget** (`npm run factions`): 4.4, 4.7 and 4.9% a slot at two, four and six, all inside. The rarity ladder holds.
+- **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3.
+- The match model and the bank of even matches were rebuilt.

@@ -124,12 +124,21 @@ export default defineCharacter({
     passive: {
       id: 'dragons_hoard',
       name: "Dragon's Hoard",
-      role: 'Gilds the dragon.',
+      role: 'Shares the mana, gilds the dragon.',
       description:
-        'If he is alive when the egg hatches, the dragon gets [buff:{hoard.pct}% more health and attack damage].',
-      hoard: {
-        pct: 15,
-      },
+        'Each of his casts gives {0.0.0} mana to the ally with the most. A dragon that hatches while he lives gets [buff:{hoard.pct}% more health and attack damage].',
+      hoard: { pct: 15 },
+      triggers: [
+        {
+          trigger: 'onCast',
+          steps: [
+            {
+              target: { kind: 'mostMana', team: 'allies' },
+              effects: [{ type: 'gainMana', amount: { flat: 8 } }],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: ['gold_warden'],

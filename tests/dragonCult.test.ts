@@ -5,6 +5,7 @@ import { BOARD_H } from '../src/core/board';
 import { ctx, eventsOf, setup, uidOf } from './helpers';
 
 /** The Dragon Cult (spec 0122): the egg, its hatching, and each line's skill and passive, in battle. */
+const tps = ctx.config.battle.ticksPerSecond;
 const still = { bonus: { flat: { moveSpeed: -100 } } };
 /** Never casts, never hits: a cultist that only stands there. */
 const quiet = { bonus: { flat: { moveSpeed: -100, maxMana: 100000, attackDamage: -100000 } } };
@@ -151,6 +152,44 @@ describe('the lines', () => {
       const heals = eventsOf(r, 'heal').filter((h) => h.tick === died && h.source === uidOf(r, 'acolyte'));
       expect(heals.map((h) => h.target)).toEqual([uidOf(r, 'acolyte')]);
     }
+  });
+
+  it('Sworn to the Egg also guards a ranged ally from a melee enemy, never from a ranged one', () => {
+    const struck = (foe: BattleUnitSetup) => {
+      const r = fight([setup('scale_guard', 6, 4, noCast), setup('t_archer', 0, 4, quiet)], [foe]);
+      return eventsOf(r, 'damage').some((d) => d.source === uidOf(r, 'scale_guard') && d.tick < 5 * tps);
+    };
+    expect(struck(setup('t_striker', 0, 3, still))).toBe(true);
+    expect(struck(setup('t_archer', 0, 1, { bonus: { flat: { moveSpeed: -100, range: 10 } } }))).toBe(false);
+  });
+
+  it("a kobold's hits take mana from the enemy, without an egg too", () => {
+    const foe = setup('t_caster', 3, 3, {
+      bonus: { flat: { ...still.bonus.flat, startingMana: 40, manaRegen: -100 } },
+    });
+    const r = fight([setup('kobold_digger', 3, 5, quiet)], [foe]);
+    const kobold = spawned(r, 'kobold')[0]!.uid;
+    const hit = eventsOf(r, 'damage').find((d) => d.source === kobold)!.tick;
+    const mana = eventsOf(r, 'mana').filter((m) => m.uid === uidOf(r, 't_caster', 'enemy'));
+    const at = mana.findIndex((m) => m.tick === hit);
+    expect(mana[at]!.mana).toBe((mana[at - 1]?.mana ?? 40) - 2);
+  });
+
+  it("the Hoard Keeper's cast gives mana to the ally with the most, without an egg too", () => {
+    const slow = { bonus: { flat: { moveSpeed: -100, attackDamage: -100000, manaRegen: -100 } } };
+    const r = fight(
+      [
+        setup('hoard_keeper', 3, 5, caster),
+        setup('t_caster', 1, 7, { bonus: { flat: { ...slow.bonus.flat, startingMana: 20 } } }),
+        setup('t_caster', 5, 7, slow),
+      ],
+      [dummy()],
+    );
+    const at = casts(r, 'hoard_keeper')[0]!.tick;
+    const [full, empty] = eventsOf(r, 'unitSpawned').filter((e) => e.def === 't_caster');
+    const given = eventsOf(r, 'mana').filter((m) => m.tick === at);
+    expect(given.some((m) => m.uid === full!.uid && m.mana >= 28)).toBe(true);
+    expect(given.some((m) => m.uid === empty!.uid)).toBe(false);
   });
 
   it('once the dragon is out, what would feed the egg gives it mana', () => {

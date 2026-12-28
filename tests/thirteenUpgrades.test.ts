@@ -180,7 +180,7 @@ describe('the 13 upgrades', () => {
       const r = battle(
         [
           at(id, 0, 4, { ...mute, maxHp: -500 }),
-          at('scale_guard', 7, 7, mute),
+          at('hoard_keeper', 7, 7, mute),
           at('wyvern_rider', 6, 7, mute),
           setup('t_dummy', 5, 4, { hpPct: 50, bonus: { flat: still } }),
         ],

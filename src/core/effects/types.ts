@@ -847,6 +847,8 @@ export interface TriggeredEffect {
   readonly allyEgg?: boolean;
   /** With `allyEgg` on onAllyAttacked: the dragon it hatched into counts too (spec 0166). */
   readonly orDragon?: true;
+  /** With `allyEgg` on onAllyAttacked: a ranged ally struck by a melee enemy counts too (the Scale Guard). */
+  readonly orShooter?: true;
   /** onAllyHit filter: only the blows of units the owner summoned (spec 0166, the Index Dragon). */
   readonly bySummon?: true;
   /** onAllyAttacked filter: only when the ally hit is of this faction (spec 0166). */

@@ -117,9 +117,9 @@ export default defineCharacter({
     passive: {
       id: 'dragons_hoard',
       name: "Dragon's Hoard",
-      role: 'Gilds the dragon.',
+      role: 'Shares the mana, gilds the dragon.',
       description:
-        'If he is alive when the egg hatches, the dragon gets [buff:{hoard.pct}% more health and attack damage]. If the egg breaks, each cultist gains {0.0.0.pct}% of the mana it held.',
+        'Casts give the ally with most mana {1.0.0} more. The dragon hatches with [buff:{hoard.pct}% more health and attack damage]. A broken egg gives cultists {0.0.0.pct}% of its mana.',
       hoard: { pct: 40 },
       triggers: [
         {
@@ -129,6 +129,15 @@ export default defineCharacter({
             {
               target: { kind: 'all', team: 'allies', faction: 'cult' },
               effects: [{ type: 'inheritMana', pct: 40 }],
+            },
+          ],
+        },
+        {
+          trigger: 'onCast',
+          steps: [
+            {
+              target: { kind: 'mostMana', team: 'allies' },
+              effects: [{ type: 'gainMana', amount: { flat: 12 } }],
             },
           ],
         },

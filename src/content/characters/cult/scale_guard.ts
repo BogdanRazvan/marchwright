@@ -149,13 +149,14 @@ export default defineCharacter({
     passive: {
       id: 'sworn_to_the_egg',
       name: 'Sworn to the Egg',
-      role: 'Never lets the egg be touched.',
+      role: 'Guards the egg and the back row.',
       description:
-        'When an enemy attacks the egg, he leaps at that enemy and hits it for [dmg:{0.0.1}]. This happens at most once every [time:{0.cooldownSec}s].',
+        'When an enemy attacks the egg, or a melee enemy a ranged ally, he leaps at it for [dmg:{0.0.1}], at most once every [time:{0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onAllyAttacked',
           allyEgg: true,
+          orShooter: true,
           cooldownSec: 4,
           steps: [
             {
