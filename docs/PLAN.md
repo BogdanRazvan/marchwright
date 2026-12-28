@@ -6894,3 +6894,4 @@ report counts held damage once; +0.15 attack speed no longer reads +0.2; message
 - **Faction bonuses** (`npm run factions`): within 0.2% a slot of before on the 35 tiers measured; the rest were not.
 - **Paid back**: Skull Seer 1690 health and 98 attack damage (was 1570, 92): -0.28, was -0.19 before the totem fix and -0.36 after it; Bhikkhu Monk 1470 health (was 1430), at the floor of the 2★ rares.
 - **Left alone, a design call**: in exact mirror fights the player's side wins about 57%, as it acts first.
+- The match model and the bank of even matches were rebuilt.
