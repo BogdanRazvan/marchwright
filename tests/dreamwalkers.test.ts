@@ -40,8 +40,8 @@ describe('the Dreamwalkers trait', () => {
     expect(level(SIX.slice(0, 5))).toBe(0);
     expect(level(SIX)).toBe(1);
     expect(trait.map((t) => t.dream)).toEqual([
-      { openSleepSec: 3.5, openCount: 1, vsSleepersPct: 40 },
-      { openSleepSec: 3.5, openCount: 2, wakeStunSec: 0.25, vsSleepersPct: 40 },
+      { openSleepSec: 3.5, openCount: 1, vsSleepersPct: 46 },
+      { openSleepSec: 3.5, openCount: 2, wakeStunSec: 0.25, vsSleepersPct: 46 },
     ]);
   });
 

@@ -6647,3 +6647,28 @@ not harder than floor 7. Lowering `battleBudget`, even by a quarter, changed nex
 Asked for by the user, now that the library has pages. A page draws its portraits together (`atOnce` in `attachSprite`) instead of one after another. On its own that froze every new page for about a second, so the workers build the
 other pages meanwhile, the next one first (`buildAhead`): turning a page takes about 20 ms. The first page still takes about a second to open, and so does a page turned to before it is ready (about half a second). The Factions tab,
 which lists every unit, still fills in from the background.
+
+## Change: six weak factions buffed slightly (2026-12-28)
+
+Asked for by the user, with "very minor buffs": the Dragon Cult, Unlit, Dreamwalkers, Chess Court, Bramble Pact and Moonbound won the fewest fights when every pair of factions was tested.
+
+- **Dragon Cult**: units +4% health and attack damage (the Gold Warden +1.5% attack damage). The egg is unchanged, as four and six cultists are already over budget.
+- **Unlit**: units +2%, and an attack from stealth deals 75% more (was 68).
+- **Dreamwalkers**: units +2%, and members deal 46% more to sleepers (was 40).
+- **Chess Court**: units +2%. Captures stay as they were: 160 and 166% changed nothing measurable.
+- **Bramble Pact**: roots for 1.4s and 1.5s at two and six (was 1.3, 1.4), bleed 15 and 16% of the hit (was 13, 14).
+- **Moonbound**: units +3%, except the Moon Priestess (1★), who would have broken the rarity ladder. The moonrise is unchanged, as six are already over budget.
+
+| Fights won, teams of 8 from two factions, equal cost, no items (34,200 matches, each from both sides, ±1) | Before | After | After at 1, 2, 3★ |
+|---|---|---|---|
+| Dragon Cult | 46.8% | 49.2% | 53, 48, 46% |
+| Unlit | 45.9% | 48.1% | 48, 50, 47% |
+| Dreamwalkers | 45.1% | 47.5% | 45, 47, 50% |
+| Chess Court | 43.9% | 45.2% | 48, 43, 45% |
+| Bramble Pact | 43.6% | 45.3% | 49, 44, 44% |
+| Moonbound | 38.5% | 41.0% | 45, 42, 37% |
+
+- **Bonus budget** (`npm run factions`): Unlit 5.9%, Dreamwalkers 3.9 and 5.4%, Chess 4.9, 3.2 and 4.8%, Bramble 4.2 and 5.1%, all inside. Cult 2 reads 2.9% (was 3.1, band from 3) with its bonus unchanged; Cult 4 and 6 and
+  Moonbound 6 stay over, as before.
+- **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 89, 42, 37% > 89, 42, 40%.
+- The match model and the bank of even matches were rebuilt.
