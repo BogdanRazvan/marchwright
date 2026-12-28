@@ -66,14 +66,14 @@ export default defineCharacter({
       id: 'volley_wraith',
       name: 'Volley of Bones',
       description:
-        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each and marks them for [time:{0.0}s]. His skeleton archers (max {maxRisen} summons at once) shoot along with him.',
-      maxRisen: 3,
+        'Shoots the {0.target.max} nearest enemies with [dmg:his normal attack], marks them for [time:{0.0}s] and deals [poison:{0.2.perSec}] for [time:{0.2.durationSec}s]. His skeleton archers shoot along with him.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
-            { type: 'damage', damageType: 'physical', amount: { flat: 290 } },
+            { type: 'extraAttack' },
+            { type: 'ailment', element: 'poison', dps: { flat: 18 }, stacks: 3 },
           ],
         },
         { target: { kind: 'self' }, effects: [{ type: 'volleyAlong' }] },
@@ -84,8 +84,13 @@ export default defineCharacter({
       name: 'Grave Mark',
       role: 'Every enemy he marks is a skeleton waiting to happen.',
       description:
-        'His attacks mark enemies for [time:{0.0.0}s]. Marked ones (not summoned) that die rise as his archers (max {graveMark.maxRisen} summons at once) and shoot marked enemies first.',
-      graveMark: { unit: 'risen_archer', maxRisen: 3, hunt: true },
+        'His attacks mark enemies for [time:{0.0.0}s]. Marked ones (not summoned) that die rise as his archers (max {graveMark.maxRisen} summons at once). Their hits deal [poison:{graveMark.arrows.perSec}] for [time:{graveMark.arrows.durationSec}s].',
+      graveMark: {
+        unit: 'risen_archer',
+        maxRisen: 3,
+        hunt: true,
+        arrows: { type: 'ailment', element: 'poison', dps: { flat: 18 } },
+      },
       triggers: [
         {
           trigger: 'onAttackHit',

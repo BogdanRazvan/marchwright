@@ -7315,7 +7315,19 @@ export class Battle {
       const cap = Math.round(atLevel(gm.maxRisen, archer.level));
       if (this.units.filter((o) => o.alive && o.riser === archer).length < cap) {
         const s = this.raise(archer.team, gm.unit, u.cell, u, archer);
-        if (s) s.riser = archer;
+        if (s) {
+          s.riser = archer;
+          if (gm.arrows)
+            s.regs.push(
+              this.reg(
+                {
+                  trigger: 'onAttackHit',
+                  steps: [{ target: { kind: 'eventTarget' }, effects: [gm.arrows] }],
+                },
+                { kind: 'passive' },
+              ),
+            );
+        }
       }
     }
     // Grave Robber: every Gravedigger near the death raises a minion beside it.

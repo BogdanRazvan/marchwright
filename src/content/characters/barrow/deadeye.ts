@@ -66,14 +66,14 @@ export default defineCharacter({
       id: 'volley_deadeye',
       name: 'Volley of Bones',
       description:
-        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each. Any (not summoned) that die within [time:{0.0}s] rise as his skeleton archers (max {maxRisen} summons at once).',
-      maxRisen: 2,
+        'Shoots the {0.target.max} nearest enemies with [dmg:his normal attack], marks them for [time:{0.0}s] and deals [poison:{0.2.perSec}] for [time:{0.2.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
-            { type: 'damage', damageType: 'physical', amount: { flat: 130 } },
+            { type: 'extraAttack' },
+            { type: 'ailment', element: 'poison', dps: { flat: 14 }, stacks: 2 },
           ],
         },
       ],

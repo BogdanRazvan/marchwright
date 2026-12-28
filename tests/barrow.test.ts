@@ -196,16 +196,47 @@ describe('Dig at the limit (spec 0133)', () => {
 });
 
 describe('Grave Mark', () => {
-  it("Volley of Bones' text names the same limit Grave Mark keeps", () => {
-    const limits = ['bone_archer', 'deadeye', 'wraith_archer'].map((id) => {
-      const u = ctx.content.db.units[id]!;
-      return [u.passive!.graveMark!.maxRisen, ctx.content.db.abilities[u.ability]!.maxRisen];
-    });
-    expect(limits).toEqual([
-      [1, 1],
-      [2, 2],
-      [3, 3],
-    ]);
+  it('Volley of Bones shoots three enemies with his normal attack, marks and poisons them, more with each star', () => {
+    for (const [id, stacks] of [
+      ['bone_archer', 1],
+      ['deadeye', 2],
+      ['wraith_archer', 3],
+    ] as const) {
+      const r = battle(
+        [setup(id, 3, 7, { bonus: { flat: { startingMana: 70, moveSpeed: -100 } } })],
+        [1, 2, 4, 5].map((x) => setup('t_dummy', x, 0, still)),
+      );
+      const me = uidOf(r, id);
+      const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === me)!.tick;
+      const soon = (e: { tick: number }) => e.tick >= cast && e.tick <= cast + 15;
+      const marked = eventsOf(r, 'statusApplied').filter(
+        (e) => soon(e) && e.source === me && e.status === 'grave_mark',
+      );
+      expect(new Set(marked.map((e) => e.uid)).size, id).toBe(3);
+      const attacks = eventsOf(r, 'damage').filter((e) => soon(e) && e.source === me && e.cause === 'attack');
+      expect(new Set(attacks.map((e) => e.target)).size, id).toBe(3);
+      const [, , poison] = ctx.content.db.abilities[ctx.content.db.units[id]!.ability]!.steps[0]!.effects;
+      expect(poison).toMatchObject({ type: 'ailment', element: 'poison', stacks });
+    }
+  });
+
+  it('only the skeleton archers of a Wraith Archer poison what they hit', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 6, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } })],
+        [
+          setup('t_frail', 3, 3, { bonus: { flat: { moveSpeed: -100, maxHp: 1000 } } }),
+          setup('t_dummy', 3, 1, { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } }),
+        ],
+      );
+      const bones = eventsOf(r, 'unitSpawned')
+        .filter((s) => s.def === 'risen_archer')
+        .map((s) => s.uid);
+      expect(bones.length).toBeGreaterThan(0);
+      return eventsOf(r, 'damage').some((e) => bones.includes(e.source ?? -1) && e.damageType === 'magic');
+    };
+    expect(run('wraith_archer')).toBe(true);
+    expect(run('deadeye')).toBe(false);
   });
 
   // One volley at the start hits all three; with extra health they survive it, and allies finish them off.

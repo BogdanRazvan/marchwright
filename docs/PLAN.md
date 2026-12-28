@@ -7063,6 +7063,25 @@ out of reach now walks to that enemy for up to 3 seconds; before, it picked the 
 Asked for by the user. Times such as "Every 5s" are now marked `[time:…]` on every character, faction bonus, item and boss skill, as most already
 were. `tests/skillText.test.ts` enforces it. Text only.
 
+## Change: Volley of Bones shoots and poisons (2026-12-28)
+
+Asked for by the user. The Bone Archer line's active shoots the 3 nearest enemies with his normal attack (an `extraAttack`, so on-hit effects count),
+marks them and poisons them: 1, 2 and 3 stacks at 1★, 2★ and 3★ (12, 14 and 18 poison/s each). It dealt a flat 70, 130 and 290 before.
+At 3★ the skeleton archers he raises poison with every hit, 1 stack (`graveMark.arrows`). The first 3★ poison, 26, made him too strong (0.27).
+
+| Against cost peers (`npm run power`) | Before | After |
+|---|---|---|
+| Bone Archer | -0.09 | -0.04 |
+| Deadeye | -0.25 | 0.07 |
+| Wraith Archer | -0.21 | 0.15 |
+
+| Step (`npm run stars`) | Before | After |
+|---|---|---|
+| Bone Archer to Deadeye | +302% | +283% |
+| Deadeye to Wraith Archer | +211% | +197% |
+
+The match model and the bank of even matches were rebuilt.
+
 ## Change: Offering heals the team instead of shielding one ally (2026-12-28)
 
 Asked for by the user, for more variety than shields. The Bone Priest line heals 30 / 35 / 55% of the victim's max health, shared among the

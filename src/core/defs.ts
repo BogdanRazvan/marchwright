@@ -140,7 +140,13 @@ export interface PassiveDef {
    * on its side, at most `maxRisen` of them alive at once.
    */
   /** `hunt` (spec 0166, Deadeye): the skeletons it raised go for enemies with its mark first. */
-  readonly graveMark?: { readonly unit: UnitId; readonly maxRisen: Scalar; readonly hunt?: true };
+  /** `arrows` (the Wraith Archer): every basic attack of the skeletons it raised also does this to its target. */
+  readonly graveMark?: {
+    readonly unit: UnitId;
+    readonly maxRisen: Scalar;
+    readonly hunt?: true;
+    readonly arrows?: Effect;
+  };
   /**
    * Grave Robber (spec 0050, the Gravedigger): a non summon death within `radius` raises `unit` beside the
    * dead, at most `maxMinions` of its own alive at once; its `summon` of that unit obeys the same cap.
@@ -278,8 +284,6 @@ export interface AbilityDef {
   readonly everyAttacks?: number;
   /** Cast at most this many times a battle. */
   readonly maxCasts?: number;
-  /** For the text only: the passive's Grave Mark limit (`graveMark.maxRisen`), which is the one that counts. */
-  readonly maxRisen?: number;
 }
 
 export interface TraitThreshold {
