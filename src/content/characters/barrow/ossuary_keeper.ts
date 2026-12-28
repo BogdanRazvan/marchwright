@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'dig_keeper',
       name: 'Dig',
       description:
-        'Digs up {0.0.count} skeleton minions nearby. For each over his limit of {0.0.max}, his most hurt one bursts first: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
+        'Digs up {0.0.count} skeleton minions nearby. For each over his limit of {0.0.max}, his most hurt old one bursts to make room: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
       // The cap is Grave Robber's; `max` repeats it so the text can name it.
       steps: [
         {

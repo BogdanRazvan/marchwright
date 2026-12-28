@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'dig_collector',
       name: 'Dig',
       description:
-        'Digs up a skeleton minion nearby to fight for him. If he has {0.0.max} already, the most hurt bursts first: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
+        'Digs up a skeleton minion to fight for him. If he already has {0.0.max}, the most hurt old one bursts to make room: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
       // The cap is Grave Robber's; `max` repeats it so the text can name it.
       steps: [
         {

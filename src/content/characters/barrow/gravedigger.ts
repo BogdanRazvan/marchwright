@@ -65,7 +65,7 @@ export default defineCharacter({
       id: 'dig',
       name: 'Dig',
       description:
-        'Digs up a skeleton minion nearby to fight for him. If he has one already, it bursts first: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
+        'Digs up a skeleton minion to fight for him. If he already has one, the old skeleton bursts to make room: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
       steps: [
         {
           target: { kind: 'self' },
