@@ -14,7 +14,7 @@ const ail = (
 ): Effect => ({
   type: 'ailment',
   element,
-  dps: { flat: dps },
+  ...(element === 'poison' ? {} : { dps: { flat: dps } }),
   ...extra,
 });
 /** A passive that puts `effect` on the attack target on every hit (or only the first). */
@@ -53,7 +53,8 @@ const units: UnitDef[] = [
   unit('a_fire_strong', {}, onHit(ail('fire', 50))),
   unit('a_frost6', {}, onHit(ail('frost', 0, { stacks: 6 }), true)),
   unit('a_bleed', { range: 8 }, onHit(ail('bleed', 20), true)),
-  unit('a_plague', { attackDamage: 50, attackSpeed: 0.1 }, onHit(ail('poison', 100, { burst: 1 }))),
+  unit('a_plague', { attackDamage: 50, attackSpeed: 0.1 }, onHit(ail('poison', 0, { stacks: 4, burst: 1 }))),
+  unit('a_venom', {}, onHit(ail('poison', 0, { stacks: 8 }))),
   unit('a_chill2', { attackDamage: 100, vsChilledPct: 100 }, onHit(ail('frost', 0, { stacks: 2 }), true)),
   unit('a_chill3', { attackDamage: 100, vsChilledPct: 100 }, onHit(ail('frost', 0, { stacks: 3 }), true)),
   unit('a_target', { maxHp: 100000, attackDamage: 0, magicResist: 0, range: 1, moveSpeed: 0 }),
@@ -162,6 +163,17 @@ describe('stacking ailments', () => {
     const deaths = eventsOf(r, 'unitDied').filter((d) => d.tick < sec(9));
     expect(deaths.length).toBe(2);
     expect(eventsOf(r, 'plagueBurst').filter((b) => b.tick < sec(9)).length).toBe(1);
+  });
+
+  it('poison deals 25 a second a stack, holds 20, and ends 4 seconds after the last one', () => {
+    const r = run([setup('a_venom', 3, 6)], [setup('a_target', 3, 1)]);
+    const target = uidOf(r, 'a_target', 'enemy');
+    const got = eventsOf(r, 'statusApplied').filter((e) => e.uid === target && e.status === 'poison');
+    for (const e of got) {
+      expect(e.damagePerSec).toBe(e.stacks! * 25);
+      expect(e.untilTick).toBe(e.tick + sec(4));
+    }
+    expect(got.slice(0, 4).map((e) => e.stacks)).toEqual([8, 16, 20, 20]);
   });
 
   it('only the four elements are applied by any content', () => {

@@ -32,9 +32,12 @@ const perSecIn = (v: unknown, level: number): string[] => {
   const own: string[] = [];
   if ('type' in v && v.type === 'ailment') {
     const e = v as Extract<Effect, { type: 'ailment' }>;
-    const total = atLevel(e.dps.flat ?? e.dps.pct?.value ?? 0, level) * atLevel(e.stacks ?? 1, level);
+    const stacks = atLevel(e.stacks ?? 1, level);
+    const total = atLevel(e.dps?.flat ?? e.dps?.pct?.value ?? 0, level) * stacks;
     const word = e.element === 'fire' ? 'burn' : e.element;
-    if (total > 0) own.push(`[${word}:${total}${e.dps.pct ? '%' : ''} ${word}/s]`);
+    // Poison's damage is fixed: a text says how many stacks.
+    if (e.element === 'poison') own.push(`[poison:${stacks} poison stack${stacks === 1 ? '' : 's'}]`);
+    if (total > 0) own.push(`[${word}:${total}${e.dps?.pct ? '%' : ''} ${word}/s]`);
   }
   return [...own, ...Object.values(v).flatMap((x) => perSecIn(x, level))];
 };

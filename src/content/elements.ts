@@ -8,7 +8,7 @@ import type { Scalar } from '../core/ids';
  *
  *   fire   magic damage, 5 stacks
  *   frost  magic damage, 6 stacks, each slows attack and movement
- *   poison magic damage, 12 stacks, each slows a little
+ *   poison magic damage, 20 stacks, each slows a little; every stack deals the same fixed damage (config)
  *   bleed  physical damage, 5 stacks, double while the target is on the move
  */
 
@@ -37,7 +37,8 @@ export const spreadingFire = (dps: Scalar, stacks?: Scalar): Effect => ({
   spreads: true,
 });
 
-export const poison = (dps: Scalar, stacks?: Scalar): Effect => ailment('poison', dps, stacks);
+/** `stacks` per application; poison's damage is fixed in config. */
+export const poison = (stacks: Scalar = 1): Effect => ({ type: 'ailment', element: 'poison', stacks });
 
 export const frost = (dps: Scalar, stacks?: Scalar): Effect => ailment('frost', dps, stacks);
 

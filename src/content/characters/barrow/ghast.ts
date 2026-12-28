@@ -115,7 +115,7 @@ export default defineCharacter({
         sec: 2,
         hpPct: 40,
         look: 'pile',
-        rot: { type: 'ailment', element: 'poison', dps: { flat: 40 } },
+        rot: { type: 'ailment', element: 'poison', stacks: 2 },
       },
     },
   },

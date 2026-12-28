@@ -129,6 +129,8 @@ interface Pile {
   burst: number;
   /** Its bearer passes copies on each time it casts, too (spec 0166). */
   coughs: boolean;
+  /** Each stack, old or new, deals at least this a pulse (`worsen`). */
+  floor: number;
 }
 
 interface Shield {
@@ -3039,7 +3041,15 @@ export class Battle {
     let pile = target.piles[el];
     const before = pile?.stacks.length ?? 0;
     if (!pile) {
-      pile = { stacks: [], until, nextPulse: t + this.sec(0.5), spreads: false, burst: 0, coughs: false };
+      pile = {
+        stacks: [],
+        until,
+        nextPulse: t + this.sec(0.5),
+        spreads: false,
+        burst: 0,
+        coughs: false,
+        floor: 0,
+      };
       target.piles[el] = pile;
     }
     pile.until = until;
@@ -3048,7 +3058,9 @@ export class Battle {
       pile.burst = Math.max(pile.burst, opts.burst);
       pile.coughs ||= opts.coughs ?? false;
     }
-    for (const { source, perPulse } of adds) {
+    for (const add of adds) {
+      const { source } = add;
+      const perPulse = Math.max(add.perPulse, pile.floor);
       const stack: Stack = { source, perPulse, copied: opts.copied, seq: this.stackSeq++ };
       if (pile.stacks.length < rule.cap) {
         pile.stacks.push(stack);
@@ -3063,17 +3075,30 @@ export class Battle {
       const w = pile.stacks[weak];
       if (w && perPulse > w.perPulse) pile.stacks[weak] = stack;
     }
+    this.emitPile(target, el, pile, first.source);
+    if (pile.stacks.length !== before) this.recompute(target);
+  }
+
+  /** Every stack on `target` deals at least `perPulse` from now on (Plague Flask), and so does each new one. */
+  worsenPile(source: Unit, target: Unit, el: AilmentElement, perPulse: number): void {
+    const pile = target.piles[el];
+    if (!pile) return;
+    pile.floor = Math.max(pile.floor, perPulse);
+    pile.stacks = pile.stacks.map((s) => ({ ...s, perPulse: Math.max(s.perPulse, pile.floor) }));
+    this.emitPile(target, el, pile, source);
+  }
+
+  emitPile(target: Unit, el: AilmentElement, pile: Pile, source: Unit): void {
     this.emit({
       type: 'statusApplied',
-      tick: t,
+      tick: this.tick,
       uid: target.uid,
       status: el,
-      untilTick: until,
-      source: first.source.uid,
+      untilTick: pile.until,
+      source: source.uid,
       stacks: pile.stacks.length,
       damagePerSec: pile.stacks.reduce((sum, s) => sum + s.perPulse, 0) * 2,
     });
-    if (pile.stacks.length !== before) this.recompute(target);
   }
 
   /** Drop every ailment on `u` (death, a revive, a collapse), with an end event per pile. */
@@ -4688,7 +4713,8 @@ export class Battle {
         return 0;
       case 'ailment': {
         if (!target.alive) return 0;
-        const dps = this.amount(owner, target, e.dps, pc, prevDamage);
+        const fixed = this.ctx.config.ailments[e.element].dps;
+        const dps = fixed ?? (e.dps ? this.amount(owner, target, e.dps, pc, prevDamage) : 0);
         const n = Math.max(1, Math.round(atLevel(e.stacks ?? 1, owner.level)));
         const adds = Array.from({ length: n }, () => ({ source: owner, perPulse: dps * 0.5 }));
         this.addStacks(target, e.element, adds, {
@@ -4783,6 +4809,9 @@ export class Battle {
             steps: e.steps,
             depth: pc.depth,
           };
+        return 0;
+      case 'worsen':
+        if (target.alive) this.worsenPile(owner, target, e.element, atLevel(e.perStack, owner.level) * 0.5);
         return 0;
       case 'passPile': {
         // A skill has no event: it spreads what its target carries.

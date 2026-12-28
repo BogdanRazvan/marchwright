@@ -42,7 +42,7 @@ describe('Northmen trait', () => {
     for (const th of ctx.content.db.traits.northmen!.thresholds) {
       const e = th.triggers![0]!.steps[0]!.effects[0]!;
       if (e.type !== 'ailment') throw new Error('no frost');
-      const dps = e.dps.flat as readonly number[];
+      const dps = e.dps!.flat as readonly number[];
       expect(dps).toHaveLength(3);
       expect(dps[1]).toBeGreaterThan(dps[0]!);
       expect(dps[2]).toBeGreaterThan(dps[1]!);

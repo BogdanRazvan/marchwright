@@ -47,7 +47,7 @@ const abilities: AbilityDef[] = [
   ability('t_root', on(tgt, { type: 'root', durationSec: 3 })),
   ability('t_push', on(tgt, { type: 'knockback', cells: 2 })),
   ability('t_bleed', on(tgt, bleed(50), { type: 'knockback', cells: 2 })),
-  ability('t_poison', on(tgt, poison(10, 12))),
+  ability('t_poison', on(tgt, poison(12))),
   ability('t_frost', on(tgt, frost(10, 6))),
   ability('t_turret_idle', on({ kind: 'self' }, { type: 'gainMana', amount: { flat: 0 } })),
   ability('t_build', on({ kind: 'self' }, { type: 'summon', unit: 't_turret', count: 2 })),

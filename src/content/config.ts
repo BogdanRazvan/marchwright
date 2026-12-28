@@ -87,7 +87,14 @@ export const config: GameConfig = {
       perStack: { attackSpeed: -5, moveSpeed: -8 },
       chilledAt: 3,
     },
-    poison: { cap: 12, durationSec: 4, damageType: 'magic', perStack: { attackSpeed: -1, moveSpeed: -3 } },
+    // Fixed damage (2026-12-28): every stack deals the same, whoever added it.
+    poison: {
+      cap: 20,
+      durationSec: 4,
+      dps: 25,
+      damageType: 'magic',
+      perStack: { attackSpeed: -1, moveSpeed: -3 },
+    },
     bleed: {
       cap: 5,
       durationSec: 4,

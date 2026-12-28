@@ -75,13 +75,13 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2060, // health
+    maxHp: 1560, // health
     armor: 24, // reduces physical damage (basic attacks, bleed)
     magicResist: 36, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 163, // per basic attack
-    attackSpeed: 0.8, // attacks per second
+    attackDamage: 80, // per basic attack
+    attackSpeed: 1, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
@@ -91,13 +91,13 @@ export default defineCharacter({
       id: 'plague_flask_plague_lord',
       name: 'Plague Flask',
       description:
-        'Hits his target for [magic:{0.0} magic damage] and [poison:{0.1.perSec}] for [time:{0.1.durationSec}s]. Then all its poison spreads to enemies within {1.target.radius} cells of it.',
+        'Adds [poison:{0.0.perSec}] to his target. Every stack on it now deals [poison:{0.1} poison/s], not {ailment.poison.dps}. Then all its poison spreads to enemies within {1.target.radius} cells.',
       steps: [
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'magic', amount: { flat: 380 } },
-            { type: 'ailment', element: 'poison', dps: { flat: 32 }, stacks: 2, burst: 1, coughs: true },
+            { type: 'ailment', element: 'poison', stacks: 2, burst: 1, coughs: true },
+            { type: 'worsen', element: 'poison', perStack: 35 },
           ],
         },
         {
@@ -111,18 +111,19 @@ export default defineCharacter({
       name: 'Corpse Burst',
       role: 'Every corpse he poisons poisons the next.',
       description:
-        'His attacks add [poison:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s], up to {0.0.0.cap} stacks. A cast or death passes it on, and the dead leave a [time:{1.0.0}s] cloud: [poison:{1.0.0.effects.0.perSec}].',
+        'His attacks add [poison:{0.0.0.perSec}] to the target and enemies next to it. A cast or death passes it on, and the dead leave a [time:{1.0.0}s] cloud: [poison:{1.0.0.effects.0.perSec}].',
       triggers: [
         {
           trigger: 'onAttackHit',
           steps: [
             {
               target: {
-                kind: 'eventTarget',
+                kind: 'area',
+                center: 'eventTarget',
+                radius: 1,
+                team: 'enemies',
               },
-              effects: [
-                { type: 'ailment', element: 'poison', dps: { flat: 32 }, stacks: 2, burst: 1, coughs: true },
-              ],
+              effects: [{ type: 'ailment', element: 'poison', burst: 1, coughs: true }],
             },
           ],
         },
@@ -139,7 +140,7 @@ export default defineCharacter({
                   radius: 1,
                   pulses: 3,
                   everySec: 1,
-                  effects: [{ type: 'ailment', element: 'poison', dps: { flat: 32 } }],
+                  effects: [{ type: 'ailment', element: 'poison' }],
                 },
               ],
             },

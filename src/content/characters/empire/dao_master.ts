@@ -117,7 +117,7 @@ export default defineCharacter({
             {
               target: { kind: 'all', team: 'enemies' },
               pickOne: true,
-              effects: [poison(55), frost(35), fire(70)],
+              effects: [poison(2), frost(35), fire(70)],
             },
           ],
         },

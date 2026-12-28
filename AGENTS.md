@@ -134,7 +134,10 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   into a description by hand.
 - Every time in a text is marked, `[time:{0.intervalSec}s]`, so it shows bold with the timer icon.
 - Ailment damage reads one way everywhere: `[frost:{0.1.perSec}] for [time:{0.1.durationSec}s]` gives "40 frost/s for 3s"
-  (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
+  (`burn` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
+- Poison's damage is fixed: every stack deals `ailments.poison.dps` (25 a second), 20 stacks at most, all gone 4s after the last one. A source says
+  only how many `stacks` it adds, and the same token reads "2 poison stacks". Balance a poisoner by its stacks and its other stats. Plague Flask's
+  `worsen` raises every stack on its target to 35.
 - An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No
   text outside the fight names a boss's skills. The boss floor is the last entry of the act's tables; tune with `npm run gauntlet`.
 - Units walk in straight steps only and block each other: take steps from `WALK_STEPS` (`src/core/terrain.ts`), never a diagonal.

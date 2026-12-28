@@ -55,7 +55,7 @@ export default defineCharacter({
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 299, // per basic attack
+    attackDamage: 275, // per basic attack
     attackSpeed: 0.9, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -73,7 +73,7 @@ export default defineCharacter({
           effects: [
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
             { type: 'extraAttack' },
-            { type: 'ailment', element: 'poison', dps: { flat: 18 }, stacks: 3 },
+            { type: 'ailment', element: 'poison', stacks: 3 },
           ],
         },
         { target: { kind: 'self' }, effects: [{ type: 'volleyAlong' }] },
@@ -84,12 +84,12 @@ export default defineCharacter({
       name: 'Grave Mark',
       role: 'Every enemy he marks is a skeleton waiting to happen.',
       description:
-        'His attacks mark enemies for [time:{0.0.0}s]. Marked ones (not summoned) that die rise as his archers (max {graveMark.maxRisen} summons at once). Their hits deal [poison:{graveMark.arrows.perSec}] for [time:{graveMark.arrows.durationSec}s].',
+        'His attacks mark enemies for [time:{0.0.0}s]. Marked ones (not summoned) that die rise as his archers (max {graveMark.maxRisen} summons at once). Their hits add [poison:{graveMark.arrows.perSec}].',
       graveMark: {
         unit: 'risen_archer',
         maxRisen: 3,
         hunt: true,
-        arrows: { type: 'ailment', element: 'poison', dps: { flat: 18 } },
+        arrows: { type: 'ailment', element: 'poison' },
       },
       triggers: [
         {

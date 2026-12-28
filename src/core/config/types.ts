@@ -661,6 +661,8 @@ export interface AilmentRule {
   /** Every application resets the pile to this length; when it runs out, every stack drops. */
   readonly durationSec: number;
   readonly damageType: DamageType;
+  /** Poison: what every stack deals a second, whoever added it; its effects say stacks only. */
+  readonly dps?: number;
   /** Each stack's slow, in percent (negative). */
   readonly perStack: {
     readonly attackSpeed: number;

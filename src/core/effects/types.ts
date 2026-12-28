@@ -310,6 +310,11 @@ export type Effect =
     }
   /** The target's ailments (burn, frost, poison, bleed, hex) end now (spec 0166, the Archbishop). */
   | { readonly type: 'cleanse' }
+  /**
+   * Plague Flask: every stack of this ailment on the target, whoever added it, and every one it gets before the ailment
+   * ends deals `perStack` a second. Copies that spread from it keep that damage.
+   */
+  | { readonly type: 'worsen'; readonly element: AilmentElement; readonly perStack: Scalar }
   /** A buff on the target ends now, all its stacks (spec 0166). */
   | { readonly type: 'endBuff'; readonly id: StatusId }
   /** The owner's allies within `radius` cells of it that can reach the target attack it now (spec 0166, the King). */
@@ -372,13 +377,13 @@ export type Effect =
   | { readonly type: 'buff'; readonly buff: BuffSpec }
   /**
    * A stacking ailment (spec 0055): adds `stacks` (default 1) to the target's shared pile of this
-   * element. Each stack deals `dps` and credits the applier; the
+   * element. Each stack deals `dps` (poison: always the rule's own `dps`, so the effect has none) and credits the applier; the
    * element's cap, length, damage type and slow come from config `ailments`.
    */
   | {
       readonly type: 'ailment';
       readonly element: AilmentElement;
-      readonly dps: Amount;
+      readonly dps?: Amount;
       readonly stacks?: Scalar;
       /** When the unit dies with it, its stacks jump to that unit's nearest ally, at a fresh timer. */
       readonly spreads?: boolean;

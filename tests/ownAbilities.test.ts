@@ -126,22 +126,17 @@ describe('abilities of their own', () => {
     expect(sick('plague_lord')).toBe(3);
   });
 
-  it('Plague Flask: a target it kills spreads its poison once, by dying', () => {
-    // At one of these healths it is the flask that kills, with poison from his attacks already on the target.
-    const spreads = Array.from({ length: 30 }, (_, i) => 200 + i * 25).flatMap((hp) => {
-      const r = battle(
-        [at('plague_bearer', 3, 6, still)],
-        [at('t_dummy', 3, 3, { ...still, maxHp: hp - 100000 }), at('t_dummy', 4, 2, tough)],
-      );
-      const [target, neighbour] = enemies(r);
-      const died = eventsOf(r, 'unitDied').find((e) => e.uid === target)!;
-      const byFlask = eventsOf(r, 'abilityCast').some((c) => c.tick === died.tick);
-      return byFlask
-        ? [on(r, 'poison').filter((e) => e.uid === neighbour && e.tick === died.tick).length]
-        : [];
-    });
-    expect(spreads.length).toBeGreaterThan(0);
-    expect(new Set(spreads)).toEqual(new Set([1]));
+  it('Plague Flask: deals no damage itself; every stack on the target then deals 35 a second, spread copies too', () => {
+    for (const id of ['plague_bearer', 'pestilent', 'plague_lord']) {
+      const r = battle([at(id, 3, 6, ready)], [at('t_dummy', 3, 3, tough), at('t_dummy', 4, 2, tough)]);
+      const tick = first(r, id);
+      expect(eventsOf(r, 'damage').some((e) => e.tick === tick && e.cause === 'ability')).toBe(false);
+      const at35 = on(r, 'poison').filter((e) => e.tick === tick);
+      for (const uid of enemies(r).slice(0, 2)) {
+        const last = at35.filter((e) => e.uid === uid).at(-1)!;
+        expect(last.damagePerSec, id).toBe(last.stacks! * 35);
+      }
+    }
   });
 
   it('Human Cannonball: never lands on an enemy he cannot see', () => {

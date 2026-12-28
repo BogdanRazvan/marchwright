@@ -73,7 +73,7 @@ export default defineCharacter({
           effects: [
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
             { type: 'extraAttack' },
-            { type: 'ailment', element: 'poison', dps: { flat: 14 }, stacks: 2 },
+            { type: 'ailment', element: 'poison', stacks: 2 },
           ],
         },
       ],

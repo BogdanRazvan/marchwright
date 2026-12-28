@@ -117,7 +117,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
-          effects: [{ type: 'ailment', element: 'poison', dps: { flat: 15 }, stacks: 3, burst: 1 }],
+          effects: [{ type: 'ailment', element: 'poison', stacks: 2, burst: 1 }],
         },
       ],
     },

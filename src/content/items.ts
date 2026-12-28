@@ -519,17 +519,16 @@ export const combinedItems = [
     'venom_vial',
     'Venom Vial',
     ['mana_vial', 'hawk_lens'],
-    'Attacks add [poison:{0.0.0.perSec} of attack damage] for [time:{0.0.0.durationSec}s].',
+    'Every {0.everyN}nd attack adds [poison:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s].',
     {
       triggers: [
         {
           trigger: 'onAttackHit',
+          everyN: 2,
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                { type: 'ailment', element: 'poison', dps: { pct: { of: 'selfAttackDamage', value: 6 } } },
-              ],
+              effects: [{ type: 'ailment', element: 'poison' }],
             },
           ],
         },
@@ -1033,12 +1032,13 @@ export const forgedItems = [
     'plague_censer',
     'Plague Censer',
     ['venom_vial', 'mana_vial'],
-    'Attacks add [poison:{0.0.0.perSec} of attack damage] for [time:{0.0.0.durationSec}s]. When a poisoned enemy dies, its poison passes to the ally nearest it.',
+    'Every {0.everyN}nd attack adds [poison:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s]. When a poisoned enemy dies, its poison passes to the ally nearest it.',
     {
-      stats: { flat: { attackDamage: 8 } },
+      stats: { flat: { attackDamage: 20 } },
       triggers: [
         {
           trigger: 'onAttackHit',
+          everyN: 2,
           steps: [
             {
               target: { kind: 'eventTarget' },
@@ -1046,8 +1046,6 @@ export const forgedItems = [
                 {
                   type: 'ailment',
                   element: 'poison',
-                  dps: { pct: { of: 'selfAttackDamage', value: 7 } },
-                  stacks: 2,
                   spreads: true,
                 },
               ],
@@ -1335,11 +1333,12 @@ export const forgedItems = [
     'hydra_fang',
     'Hydra Fang',
     ['plague_censer', 'twinstrike'],
-    'Attacks also bite the {0.0.target.count} enemies nearest the target for {0.0.0}. All three get [poison:{0.0.1.perSec} of attack damage] for [time:{0.0.1.durationSec}s], which passes on when they die.',
+    'Every {0.everyN}nd attack also bites the {0.0.target.count} enemies nearest the target for {0.0.0}. All three get [poison:{0.0.1.perSec}] for [time:{0.0.1.durationSec}s], which passes on when they die.',
     {
       triggers: [
         {
           trigger: 'onAttackHit',
+          everyN: 2,
           steps: [
             {
               target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 2 },
@@ -1348,8 +1347,6 @@ export const forgedItems = [
                 {
                   type: 'ailment',
                   element: 'poison',
-                  dps: { pct: { of: 'selfAttackDamage', value: 4 } },
-                  stacks: 2,
                   spreads: true,
                 },
               ],
@@ -1360,8 +1357,6 @@ export const forgedItems = [
                 {
                   type: 'ailment',
                   element: 'poison',
-                  dps: { pct: { of: 'selfAttackDamage', value: 4 } },
-                  stacks: 2,
                   spreads: true,
                 },
               ],

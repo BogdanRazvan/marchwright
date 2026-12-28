@@ -75,13 +75,13 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1510, // health
+    maxHp: 940, // health
     armor: 18, // reduces physical damage (basic attacks, bleed)
     magicResist: 28, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 111, // per basic attack
-    attackSpeed: 0.8, // attacks per second
+    attackDamage: 42, // per basic attack
+    attackSpeed: 0.95, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
@@ -91,13 +91,13 @@ export default defineCharacter({
       id: 'plague_flask_pestilent',
       name: 'Plague Flask',
       description:
-        'Hits his target for [magic:{0.0} magic damage] and [poison:{0.1.perSec}] for [time:{0.1.durationSec}s]. Then all its poison spreads to enemies next to it.',
+        'Adds [poison:{0.0.perSec}] to his target. Every stack on it now deals [poison:{0.1} poison/s], not {ailment.poison.dps}. Then all its poison spreads to enemies next to it.',
       steps: [
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'magic', amount: { flat: 190 } },
-            { type: 'ailment', element: 'poison', dps: { flat: 17 }, stacks: 2, burst: 1, coughs: true },
+            { type: 'ailment', element: 'poison', stacks: 2, burst: 1, coughs: true },
+            { type: 'worsen', element: 'poison', perStack: 35 },
           ],
         },
         {
@@ -111,7 +111,7 @@ export default defineCharacter({
       name: 'Corpse Burst',
       role: 'Every corpse he poisons poisons the next.',
       description:
-        'His attacks add [poison:{0.0.0.perSec}] ({0.0.0.stacks} stack, up to {0.0.0.cap}) for [time:{0.0.0.durationSec}s]. An enemy he poisoned passes its stacks to enemies next to it when it casts or dies.',
+        'His attacks add [poison:{0.0.0.perSec}] (up to {0.0.0.cap}) for [time:{0.0.0.durationSec}s]. An enemy he poisoned passes its stacks to enemies next to it when it casts or dies.',
       triggers: [
         {
           trigger: 'onAttackHit',
@@ -120,7 +120,7 @@ export default defineCharacter({
               target: {
                 kind: 'eventTarget',
               },
-              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 17 }, burst: 1, coughs: true }],
+              effects: [{ type: 'ailment', element: 'poison', burst: 1, coughs: true }],
             },
           ],
         },

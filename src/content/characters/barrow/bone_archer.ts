@@ -73,7 +73,7 @@ export default defineCharacter({
             // The mark first, so those the shot kills can rise too.
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
             { type: 'extraAttack' },
-            { type: 'ailment', element: 'poison', dps: { flat: 12 }, stacks: 1 },
+            { type: 'ailment', element: 'poison', stacks: 1 },
           ],
         },
       ],

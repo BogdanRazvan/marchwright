@@ -15,7 +15,7 @@ import { atLevel } from './scalar';
  *   {0.0.loneAmount}   the same against a target with no ally next to it (loneBonusPct added)
  *   {0.0.lowHpAmount}  a damage effect's full amount against a target under half health (lowHpBonusPct added, a share to the whole percent)
  *   {0.0.perSec}  an ailment effect's damage, the one way every text says it: "40 frost/s", or "40% burn/s" when it
- *              is a share (all the stacks it adds together: 2 stacks of 20 -> 40)
+ *              is a share (all the stacks it adds together: 2 stacks of 20 -> 40); poison: "2 poison stacks"
  *
  * Shorthands (leading numbers): on an ability `{s}` = steps.s and `{s.e}` = steps.s.effects.e;
  * on an item or trait threshold `{t}` = triggers.t, `{t.s}` = triggers.t.steps.s and
@@ -77,10 +77,15 @@ export function formatAmount(a: Amount, o: TextOpts): string {
   return parts.join(' ');
 }
 
-/** An ailment's damage a second, all the stacks it adds together: "40 frost/s", "40% burn/s". */
+/**
+ * An ailment's damage a second, all the stacks it adds together: "40 frost/s", "40% burn/s". Poison's damage is
+ * fixed, so it says its stacks: "2 poison stacks".
+ */
 function ailmentPerSec(e: Extract<Effect, { type: 'ailment' }>, o: TextOpts): string {
   const stacks = atLevel(e.stacks ?? 1, o.level);
-  const { flat, pct } = e.dps;
+  if (o.ailments[e.element].dps !== undefined)
+    return `${round1(stacks)} ${AILMENT_WORD[e.element]} stack${stacks === 1 ? '' : 's'}`;
+  const { flat, pct } = e.dps ?? {};
   const parts = [
     ...(flat !== undefined ? [round1(atLevel(flat, o.level) * stacks)] : []),
     ...(pct ? [`${round1(atLevel(pct.value, o.level) * stacks)}%`] : []),
@@ -102,7 +107,9 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'decoy':
       return round1(atLevel(e.durationSec, o.level));
     case 'ailment':
-      return formatAmount(e.dps, o);
+      return e.dps ? formatAmount(e.dps, o) : round1(atLevel(e.stacks ?? 1, o.level));
+    case 'worsen':
+      return round1(atLevel(e.perStack, o.level));
     case 'hot':
       return formatAmount(e.hps, o);
     case 'block':

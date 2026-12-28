@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 702, // health
+    maxHp: 630, // health
     armor: 10, // reduces physical damage (basic attacks, bleed)
     magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 44, // per basic attack: most of his damage is the poison
+    attackDamage: 14, // per basic attack: most of his damage is the poison
     attackSpeed: 0.85, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -86,7 +86,7 @@ export default defineCharacter({
             { type: 'root', durationSec: 2.5 },
             // The mark Venom Thorns looks for, as long as the root.
             { type: 'buff', buff: { id: 'entangled', durationSec: 2.5, stacking: 'refresh' } },
-            { type: 'ailment', element: 'poison', dps: { flat: 9 }, stacks: 3 },
+            { type: 'ailment', element: 'poison', stacks: 1 },
           ],
         },
       ],
@@ -103,7 +103,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 9 } }],
+              effects: [{ type: 'ailment', element: 'poison' }],
             },
           ],
         },
@@ -113,7 +113,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 9 }, stacks: 2 }],
+              effects: [{ type: 'ailment', element: 'poison', stacks: 1 }],
             },
           ],
         },

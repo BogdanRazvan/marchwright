@@ -82,7 +82,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
-          effects: [poison(60)],
+          effects: [poison(2)],
         },
       ],
     },

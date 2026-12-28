@@ -78,7 +78,7 @@ describe('Thornweaver', () => {
     expect(poison.some((e) => e.tick === cast.tick)).toBe(true);
   });
 
-  it('poisons an entangled enemy three times as fast', () => {
+  it('poisons an entangled enemy twice as fast', () => {
     const { r, me, poison } = run();
     const root = eventsOf(r, 'statusApplied').find((e) => e.status === 'root')!;
     const hit = eventsOf(r, 'damage').find(
@@ -87,7 +87,7 @@ describe('Thornweaver', () => {
     expect(hit.tick).toBeLessThan(root.untilTick!);
     const at = (tick: number) => poison.filter((e) => e.tick === tick).at(-1)!.stacks!;
     const before = poison.filter((e) => e.tick < hit.tick).at(-1)!.stacks!;
-    expect(at(hit.tick) - before).toBe(3);
+    expect(at(hit.tick) - before).toBe(2);
   });
 });
 

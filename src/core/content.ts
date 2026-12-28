@@ -61,6 +61,11 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
           p.push(`${where}: step ${i} summon has full but no max`);
         if (e.type === 'ailment' && e.stacks !== undefined && !(atLevel(e.stacks, 1) >= 1))
           p.push(`${where}: step ${i} stacks must be at least 1`);
+        // Hex deals nothing and poison's damage is fixed in config: neither names one.
+        if (e.type === 'ailment' && e.element === 'poison' && e.dps !== undefined)
+          p.push(`${where}: step ${i} gives poison its own damage; every stack deals the config's`);
+        if (e.type === 'ailment' && e.element !== 'poison' && e.element !== 'hex' && e.dps === undefined)
+          p.push(`${where}: step ${i} ${e.element} has no damage`);
         if (e.type === 'block' && !(atLevel(e.attacks, 1) >= 1))
           p.push(`${where}: step ${i} blocks no attacks`);
         if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
