@@ -1,4 +1,5 @@
 import type { TraitDef, TraitThreshold } from '../core/defs';
+import risenGuard from './characters/barrow/risen_guard';
 import { gods } from './gods';
 import type { Effect, TargetSelector, TriggeredEffect } from '../core/effects/types';
 import type { StatMods } from '../core/stats';
@@ -148,6 +149,8 @@ const CALL_TEXT =
  * Their own stats are fixed, so without this they swamp a 1★ fight and fade in a 3★ one.
  */
 const SKELETON_PCT = [60, 210, 530];
+/** The guard and the archer crumble alike (`tests/barrow.test.ts`). */
+const SKELETON_DECAY = `Skeletons lose [dmg:${risenGuard.abilities.passive?.stats?.flat?.decayPct}% of their max HP] every second.`;
 
 export const traits: Record<string, TraitDef> = {
   templars: {
@@ -210,15 +213,13 @@ export const traits: Record<string, TraitDef> = {
       tier({
         count: 3,
         appliesTo: 'allAllies',
-        description:
-          'Unrest: each fight, the first of your units to die rises as a skeleton: a guard if it was melee, an archer if it was ranged. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage.',
+        description: `Unrest: each fight, the first of your units to die rises as a skeleton: a guard if it was melee, an archer if it was ranged. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage. ${SKELETON_DECAY}`,
         rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: SKELETON_PCT },
       }),
       tier({
         count: 6,
         appliesTo: 'allAllies',
-        description:
-          'Unrest: each fight, the first {rise.count} of your units to die rise as skeletons. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage.',
+        description: `Unrest: each fight, the first {rise.count} of your units to die rise as skeletons. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage. ${SKELETON_DECAY}`,
         rise: { count: 4, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: SKELETON_PCT },
       }),
     ],

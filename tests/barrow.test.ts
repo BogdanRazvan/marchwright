@@ -276,6 +276,14 @@ describe('Grave Mark', () => {
 });
 
 describe('Decay', () => {
+  it('both faction tiers say how fast their skeletons crumble', () => {
+    for (const t of ctx.content.db.traits.barrow!.thresholds)
+      for (const id of [t.rise!.guard, t.rise!.archer])
+        expect(t.description).toContain(
+          `lose [dmg:${ctx.content.db.units[id]!.passive!.stats!.flat!.decayPct}% of their max HP] every second`,
+        );
+  });
+
   it('a risen skeleton crumbles: 5% of its max health a second, with nobody hitting it', () => {
     const r = battle([setup('risen_guard', 0, 7, still)], [setup('t_dummy', 7, 0, still)]);
     const me = uidOf(r, 'risen_guard');
