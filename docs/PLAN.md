@@ -6741,3 +6741,18 @@ Asked for by the user, after the Shield Wall cut: all 18 Legion units have 3% le
 - **Bonus budget** (`npm run factions`): 4.3% a slot, inside.
 - **Difficulty** (`npm run gauntlet`, both with the bosses' new resistance to control): the user's warbands against the bosses of acts 1, 2, 3: 89, 43, 32% > 88, 42, 32%.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: the Eastern Dynasty's 1★ units buffed slightly (2026-12-28)
+
+Asked for by the user: at 1★ the Dynasty won the fewest fights of any faction. Genin, Ashigaru, Ofuda Scribe and Rikishi have 5% more health and attack damage; the Dao Initiate, the strongest 1★ of his rarity, and the
+Samanera Monk, whose 2★ is barely the upgrade it must be, 2% more. Their 2★ and 3★ are unchanged.
+
+| Fights won at 1★ (every pair of factions, 11,400 matches, ±1) | Before | After |
+|---|---|---|
+| Eastern Dynasty | 38% | 43% |
+
+- Still the lowest at 1★, now close to the Dreamwalkers (44%) and the Barrow Host (45%).
+- The rarity ladder and the star steps hold.
+- **Bonus budget** (`npm run factions`): 4.8% a slot at three, inside; 3.7% at six, under the band from 4, as before.
+- **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 88, 42, 32% > 88, 41, 32%.
+- The match model and the bank of even matches were rebuilt.
