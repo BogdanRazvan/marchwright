@@ -200,7 +200,7 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
-  // The Barrow Host (spec 0050): deep, 3+ and 7+. The dead rise.
+  // The Barrow Host (spec 0050): deep, 3+ and 6+. The dead rise.
   barrow: {
     id: 'barrow',
     kind: 'faction',
@@ -215,7 +215,7 @@ export const traits: Record<string, TraitDef> = {
         rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: SKELETON_PCT },
       }),
       tier({
-        count: 7,
+        count: 6,
         appliesTo: 'allAllies',
         description:
           'Unrest: each fight, the first {rise.count} of your units to die rise as skeletons. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage.',

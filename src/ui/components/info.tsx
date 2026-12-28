@@ -754,8 +754,8 @@ export function TraitChips({
 }
 
 /**
- * A trait's units as dots under its chip, in one cluster per tier: the Barrow Host (3 and 7) shows
- * three dots, a slash, then four more. Filled dots are units on the board. Units past the top tier
+ * A trait's units as dots under its chip, in one cluster per tier: the Barrow Host (3 and 6) shows
+ * three dots, a slash, then three more. Filled dots are units on the board. Units past the top tier
  * draw no dots, which would read as one more tier; only a trait that breaks on extra units (an
  * exact count, like the Eastern Dynasty) names them, as "+1".
  */

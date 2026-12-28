@@ -1,7 +1,7 @@
 # 0050. The Barrow Host faction
 
 **Date**: 2026-12-02
-**Status**: Accepted
+**Status**: Accepted. Amended 2026-12-28: the top tier is 6+, not 7+ (`docs/PLAN.md`).
 
 ## Summary
 

@@ -7045,3 +7045,9 @@ What each god is worth: win rate points gained by a random team of eight 3★ un
 
 Asked for by the user. Every skill and item with a cap on its summons says it one way, "(max 2 summons at once)", in place of "at most",
 "up to" and "if he already has". `tests/skillText.test.ts` enforces it. Text only: no cap changed.
+
+## Change: the Barrow Host's top tier needs 6, not 7 (2026-12-28)
+
+Asked for by the user: 7 was out of reach in most runs. Over 100,000 run pools, 7 different Barrow lines were in the pool in 6.6% of runs
+(26% of those with the faction); 6 are in 15.7% (62%). The bonus itself is unchanged. Balance not measured yet, by the user's choice:
+run `npm run factions` before tuning it.
