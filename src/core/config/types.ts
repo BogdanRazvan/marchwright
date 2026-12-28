@@ -387,15 +387,8 @@ export interface GameConfig {
       /** Gold price of the one board slot each inn sells. */
       readonly slotPrice: number;
     };
-    /** Spec 0161: the smithy. Index = item tier - 1 in every list. */
-    readonly smithy: {
-      /** How many items of each tier it sells, by act (the last row for later acts). */
-      readonly stock: readonly (readonly number[])[];
-      readonly prices: readonly number[];
-      readonly reforgePrices: readonly number[];
-      /** Reforges a visit. */
-      readonly reforges: number;
-    };
+    /** Spec 0172: how many items one tier higher a smith lets you pick from. */
+    readonly smithy: { readonly choices: number };
     /** Spec 0106: a treasure chest rolls a rarity, then offers items of that rarity or a gold pile. */
     readonly treasure: {
       /** Chance weight of each chest rarity, index = item tier - 1 (common, rare, unique, legendary). */

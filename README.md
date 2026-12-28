@@ -231,8 +231,8 @@ Winning a run opens Trial 1, and winning at your highest opens the next (spec 01
 
 ### Where items come from
 
-Treasure, inns, the smithy (it sells items, reforges one into another of its tier, and takes one
-apart), a pick of three after an elite, every second won battle, a 3★ unit's trophy, bosses, sites,
+Treasure, inns, the smithy (it trades one of your items, picked at random, for your pick of
+three a tier higher), a pick of three after an elite, every second won battle, a 3★ unit's trophy, bosses, sites,
 events, quests and detours. Their numbers are in `src/content/config.ts` (`economy`, `places`).
 
 ### Adding an event

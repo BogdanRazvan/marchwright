@@ -282,16 +282,8 @@ export const config: GameConfig = {
       // 2026-12-28: 7 was bought by every run (+10 points of runs won), 11 felt too dear to the user (+4).
       slotPrice: 9,
     },
-    // Spec 0161: components, one tier 2 item and, from act 2, one tier 3 item.
-    smithy: {
-      stock: [
-        [3, 1],
-        [3, 1, 1],
-      ],
-      prices: [4, 9, 20],
-      reforgePrices: [2, 4, 7, 10],
-      reforges: 2,
-    },
+    // Spec 0172: one of your items, for one of these, a tier higher.
+    smithy: { choices: 3 },
     // Spec 0106: the chest's rarity (common, rare, unique, legendary), then 3 items of it or its gold pile.
     treasure: { rarityWeights: [55, 30, 12, 3], gold: [5, 10, 18, 30], choices: 3 },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },

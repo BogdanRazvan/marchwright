@@ -269,7 +269,7 @@ const NODE_PREF: readonly NodeType[] = [
   'treasure',
   'inn',
   'battle',
-  // After a battle, whose gold is worth more to the bot than what a smith sells (spec 0161).
+  // After a battle, whose gold is worth more to the bot than a better item (spec 0161).
   'smithy',
   'hoard',
   'event',
@@ -453,24 +453,10 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     }
     case 'spoils':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: bestItem(ctx, s, ph.items) }));
-    case 'smithy': {
-      // Spec 0161: the dearest item it can pay for with some gold left for recruits, then on.
-      const open = ph.offers
-        .map((o, i) => ({ o, i }))
-        .filter(({ o }) => !o.sold && s.gold - o.price >= GOLD_LEFT)
-        .sort((a, b) => b.o.price - a.o.price || a.i - b.i);
-      const top = open.filter(({ o }) => o.price === open[0]?.o.price);
-      const pick =
-        top[
-          bestItem(
-            ctx,
-            s,
-            top.map(({ o }) => o.id),
-          )
-        ];
-      if (!pick) return act(ctx, equipGreedy(ctx, s), { type: 'leaveNode' });
-      return act(ctx, s, { type: 'smithyBuy', index: pick.i });
-    }
+    case 'smithy':
+      // Spec 0172: a better item for nothing, so it always trades.
+      if (!ph.offers.length) return act(ctx, equipGreedy(ctx, s), { type: 'leaveNode' });
+      return equipGreedy(ctx, act(ctx, s, { type: 'smithyTrade', index: bestItem(ctx, s, ph.offers) }));
     case 'treasure':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
     case 'actCleared':

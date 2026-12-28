@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, loadSave, newRun, reforgePrice, serializeSave } from '../src/core';
-import type { ItemRef, OwnedUnit, Phase, PlayerAction, RunState } from '../src/core';
+import { applyAction, loadSave, newRun, serializeSave } from '../src/core';
+import type { OwnedUnit, Phase, PlayerAction, RunState } from '../src/core';
 import { ctx } from './helpers';
 
-/** Spec 0161: the smithy, an elite's spoils and the 3★ trophy. */
-const cfg = ctx.config.places.smithy;
+/** Specs 0161, 0172: the smithy, an elite's spoils and the 3★ trophy. */
 const unit = (uid: number, def: string, items: string[] = [], x = uid): OwnedUnit => ({
   uid,
   def,
@@ -51,65 +50,78 @@ const phase = <K extends Phase['kind']>(s: RunState, k: K): Extract<Phase, { kin
   if (s.phase.kind !== k) throw new Error(`in ${s.phase.kind}, not ${k}`);
   return s.phase as Extract<Phase, { kind: K }>;
 };
-const bench = (index: number): ItemRef => ({ kind: 'bench', index });
 const tier = (id: string) => ctx.content.db.items[id]!.tier;
 
-describe('the smithy', () => {
-  it('sells what its act stocks, once each', () => {
-    let s = smithy();
-    const { offers } = phase(s, 'smithy');
-    expect(offers.map((o) => tier(o.id))).toEqual([1, 1, 1, 2]);
-    s = ok(s, { type: 'smithyBuy', index: 3 });
-    expect(s.gold).toBe(60 - cfg.prices[1]!);
-    expect(s.inventory).toEqual([offers[3]!.id]);
-    expect(no(s, { type: 'smithyBuy', index: 3 })).not.toBe('');
-    expect(no({ ...s, gold: 0 }, { type: 'smithyBuy', index: 0 })).not.toBe('');
-    const later = phase(smithy({ act: 1 }), 'smithy').offers;
-    expect(later.map((o) => tier(o.id))).toEqual([1, 1, 1, 2, 3]);
+describe('the smithy (spec 0172)', () => {
+  it('asks for one of your items and shows three different ones a tier higher', () => {
+    const s = smithy({ units: [unit(1, 'squire', ['giantslayer'])] });
+    const { ask, offers } = phase(s, 'smithy');
+    expect(ask).toEqual({ id: 'giantslayer', at: { kind: 'unit', uid: 1, index: 0 } });
+    expect(new Set(offers).size).toBe(ctx.config.places.smithy.choices);
+    expect(offers.map(tier)).toEqual([3, 3, 3]);
   });
 
-  it('reforges into another item of the tier, in place, and only so often', () => {
-    let s = smithy({ units: [unit(1, 'squire', ['giantslayer'])], inventory: ['whetstone', 'whetstone'] });
-    s = ok(s, { type: 'smithyReforge', item: { kind: 'unit', uid: 1, index: 0 } });
-    const got = s.units[0]!.items[0]!;
-    expect(got).not.toBe('giantslayer');
-    expect(tier(got)).toBe(2);
-    expect(s.gold).toBe(60 - reforgePrice(ctx, 'giantslayer'));
-    s = ok(s, { type: 'smithyReforge', item: bench(1) });
-    expect(s.inventory[0]).toBe('whetstone');
-    expect(s.inventory[1]).not.toBe('whetstone');
-    expect(phase(s, 'smithy').reforges).toBe(cfg.reforges - 2);
-    expect(no(s, { type: 'smithyReforge', item: bench(0) })).toContain('done');
+  it('swaps it in place for the one picked, for no gold, and is done', () => {
+    const at = smithy({ units: [unit(1, 'squire', ['giantslayer'])] });
+    const s = ok(at, { type: 'smithyTrade', index: 1 });
+    expect(s.units[0]!.items).toEqual([phase(at, 'smithy').offers[1]]);
+    expect(s.inventory).toEqual([]);
+    expect(s.gold).toBe(at.gold);
+    expect(s.phase.kind).toBe('map');
+    expect(no(s, { type: 'smithyTrade', index: 0 })).not.toBe('');
+    const loose = smithy({ inventory: ['whetstone'] });
+    expect(ok(loose, { type: 'smithyTrade', index: 0 }).inventory).toEqual([
+      phase(loose, 'smithy').offers[0],
+    ]);
   });
 
-  it('takes an item apart into its parts, for free', () => {
-    const s = ok(smithy({ inventory: ['briar_bastion'] }), { type: 'smithySplit', item: bench(0) });
-    expect([...s.inventory].sort()).toEqual(['heartstone', 'iron_plate', 'thorn_gauntlet']);
-    expect(s.gold).toBe(60);
-    expect(no(s, { type: 'smithySplit', item: bench(s.inventory.indexOf('heartstone')) })).toContain(
-      'no parts',
-    );
+  it('asks at random, over loose and carried items', () => {
+    const asked = new Set<string>();
+    for (let k = 1; k <= 40; k++) {
+      const { rng } = newRun(ctx, k);
+      const s = smithy({
+        rng,
+        inventory: ['whetstone', 'cinder_standard'],
+        units: [unit(1, 'squire', ['giantslayer', 'kingsfall'])],
+      });
+      asked.add(phase(s, 'smithy').ask!.id);
+    }
+    // Never the relic, nor the Legendary: nothing is better.
+    expect([...asked].sort()).toEqual(['giantslayer', 'whetstone']);
   });
 
-  it('leaves relics alone', () => {
-    const s = smithy({ inventory: ['cinder_standard'] });
-    expect(no(s, { type: 'smithyReforge', item: bench(0) })).toContain('relic');
-    expect(no(s, { type: 'smithySplit', item: bench(0) })).toContain('relic');
+  it('asks for nothing when no item can be bettered, and lets you go', () => {
+    const s = smithy({ inventory: ['cinder_standard', 'kingsfall'] });
+    expect(phase(s, 'smithy')).toMatchObject({ ask: null, offers: [] });
+    expect(no(s, { type: 'smithyTrade', index: 0 })).not.toBe('');
+    expect(ok(s, { type: 'leaveNode' }).phase.kind).toBe('map');
   });
 
-  it('refuses its work anywhere else, and items that are not there', () => {
+  it('can be refused: nothing is lost', () => {
+    const s = smithy({ inventory: ['whetstone'] });
+    expect(no(s, { type: 'smithyTrade', index: 3 })).not.toBe('');
+    expect(ok(s, { type: 'leaveNode' }).inventory).toEqual(['whetstone']);
+  });
+
+  it('finds the item when it changed hands, and has no trade once it is gone', () => {
+    const s = smithy({ units: [unit(1, 'squire', ['giantslayer'])] });
+    const moved = ok(s, { type: 'unequipItem', uid: 1, itemIndex: 0 });
+    expect(tier(ok(moved, { type: 'smithyTrade', index: 0 }).inventory[0]!)).toBe(3);
+    expect(no({ ...moved, inventory: [] }, { type: 'smithyTrade', index: 0 })).toContain('no longer');
+  });
+
+  it('comes back the same from a save; a save from the old smithy goes on from the map', () => {
     const s = smithy({ inventory: ['giantslayer'] });
-    expect(no(s, { type: 'smithyReforge', item: bench(9) })).not.toBe('');
-    expect(no(s, { type: 'smithySplit', item: { kind: 'unit', uid: 99, index: 0 } })).not.toBe('');
-    const map = ok(s, { type: 'leaveNode' });
-    expect(no(map, { type: 'smithyReforge', item: bench(0) })).not.toBe('');
-    expect(no(map, { type: 'smithySplit', item: bench(0) })).not.toBe('');
-  });
-
-  it('comes back the same from a save', () => {
-    const s = ok(smithy({ inventory: ['giantslayer'] }), { type: 'smithyReforge', item: bench(0) });
     const back = loadSave(ctx, serializeSave(s, 1));
     expect(back.ok && back.run).toEqual(s);
+    const old = {
+      ...s,
+      phase: { kind: 'smithy', node: 'x', offers: [], reforges: 2 },
+    } as unknown as RunState;
+    const opened = loadSave(ctx, serializeSave(old, 1));
+    expect(opened.ok && opened.run.phase).toEqual({ kind: 'map' });
+    const bad = { ...s, phase: { ...s.phase, offers: ['nothing'] } } as RunState;
+    expect(loadSave(ctx, serializeSave(bad, 1)).ok).toBe(false);
   });
 });
 

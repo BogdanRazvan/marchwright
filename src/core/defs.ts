@@ -655,7 +655,7 @@ export type NodeType =
   | 'boss'
   // Spec 0099: an inn on a fixed floor: meals, two hires, items and a board slot for sale. No fight.
   | 'inn'
-  // Spec 0161: a smithy: items for sale, and work on the ones you own. No fight.
+  // Spec 0161: a smithy: trades one of your items for a better one (spec 0172). No fight.
   | 'smithy'
   // Spec 0059 places, each built by its own step (weight 0 until then).
   | 'quest'

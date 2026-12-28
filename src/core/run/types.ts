@@ -459,13 +459,12 @@ export type Phase =
       readonly offers: readonly Offer[];
       readonly slot: { readonly price: number; readonly sold: boolean };
     }
-  /** A smithy (spec 0161): items for sale, reforges left, and the smith's last piece of work. */
+  /** A smithy (spec 0172): the item of yours he asks for (null: none he can better), and what he gives for it. */
   | {
       readonly kind: 'smithy';
       readonly node: NodeId;
-      readonly offers: readonly Offer[];
-      readonly reforges: number;
-      readonly worked?: { readonly from: ItemId; readonly into: readonly ItemId[] };
+      readonly ask: { readonly id: ItemId; readonly at: ItemRef } | null;
+      readonly offers: readonly ItemId[];
     }
   /** An elite's spoils (spec 0161): take one of these items. */
   | { readonly kind: 'spoils'; readonly node: NodeId; readonly items: readonly ItemId[] }
@@ -651,10 +650,8 @@ export type PlayerAction =
   | { readonly type: 'innEat'; readonly meals: number }
   | { readonly type: 'innBuy'; readonly index: number }
   | { readonly type: 'innSlot' }
-  /** Spec 0161: buy one of the smithy's items, reforge an item you own, or take a made one apart. */
-  | { readonly type: 'smithyBuy'; readonly index: number }
-  | { readonly type: 'smithyReforge'; readonly item: ItemRef }
-  | { readonly type: 'smithySplit'; readonly item: ItemRef }
+  /** Spec 0172: give the item the smith asks for, for one of his. */
+  | { readonly type: 'smithyTrade'; readonly index: number }
   /**
    * `uid`: the unit a place choice is made with (spec 0059); `uids` when it is made with several (a band's
    * team duel, spec 0087).

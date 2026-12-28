@@ -6955,3 +6955,17 @@ a unit walks around them or waits, and two units touching at a corner no longer 
 Asked for by the user. The enemy half of the Castle Rampart stands 1.5 cells above yours (was 0.5), and the ladders are as tall as the wall and
 rise past its merlons, with more rungs. The arrow towers, curtain wall, back towers and keep went up by the same 1 cell, so the castle keeps its
 shape above the wall walk. Looks only: climbing takes as long as before.
+
+## Change: the smithy trades up (2026-12-28)
+
+Asked for by the user (spec 0172). The smith asks for one of your items at random and shows three a tier higher; you pick one. Free, once a
+visit, and you may walk away. He no longer sells, reforges or takes items apart. A relic or a Legendary is never asked for.
+
+| 1,500 player bot runs (±2.6) | Before | After |
+|---|---|---|
+| Runs won | 49.1% | 51.4% |
+| Acts 1, 2, 3 cleared, of those that reached them | 76, 88, 73% | 77, 89, 75% |
+| Items held at the end, in commons | 23.3 | 24.2 |
+
+- The bot always trades, and heads for a smithy whenever it owns an item to better (it needed more than 15 gold before).
+- Both runs were made on the same copy of the code, with the combat changes in progress that day in it.

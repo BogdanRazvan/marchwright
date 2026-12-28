@@ -64,6 +64,7 @@ import {
   isCaster,
 } from '../core';
 import { openLines } from '../core/run/offers';
+import { hasTrade } from '../core/run/smithy';
 import { botStep, type BotLog } from './bot';
 
 /** Rule 6: items are bought only while holding more than this. */
@@ -647,7 +648,7 @@ function placeWorth(ctx: GameCtx, s: RunState, n: MapNode): number {
     case 'inn':
       return 10;
     case 'smithy':
-      return s.gold > ITEM_GOLD ? 9 : 2;
+      return hasTrade(ctx, s) ? 9 : 2;
     case 'hoard':
       return 10;
     case 'rest':
@@ -883,10 +884,14 @@ export function playerStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return inn(ctx, s, log);
     case 'spoils':
       return act(ctx, s, { type: 'pickItem', index: bestItem(ctx, s, ph.items) });
-    case 'smithy': {
-      const item = itemToBuy(ctx, s, ph.offers);
-      return act(ctx, s, item !== null ? { type: 'smithyBuy', index: item } : { type: 'leaveNode' });
-    }
+    case 'smithy':
+      return act(
+        ctx,
+        s,
+        ph.offers.length
+          ? { type: 'smithyTrade', index: bestItem(ctx, s, ph.offers) }
+          : { type: 'leaveNode' },
+      );
     case 'treasure': {
       // The gold while a slot is still to be bought with it, the item after that.
       const price = nextSlotPrice(ctx, s);

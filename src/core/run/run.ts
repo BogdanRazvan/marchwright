@@ -70,7 +70,7 @@ import {
   rollUnitOffer,
 } from './offers';
 import { drawRunPool } from './pool';
-import { rollSmithy, smithyReforge, smithySplit } from './smithy';
+import { rollSmithy, smithyTrade } from './smithy';
 import {
   acquire,
   boardUnits,
@@ -567,22 +567,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
     }
 
-    // The smithy (spec 0161): buy, reforge, take apart, any number of things a visit.
-    case 'smithyBuy': {
-      if (ph.kind !== 'smithy') fail('Not at a smithy');
-      const offer = ph.offers[a.index];
-      if (!offer || offer.sold) fail('Not for sale');
-      if (s.gold < offer.price) fail('Not enough gold');
-      s.inventory.push(offer.id);
-      s.gold -= offer.price;
-      offer.sold = true;
-      return;
-    }
-    case 'smithyReforge':
-      smithyReforge(ctx, s, a.item);
-      return;
-    case 'smithySplit':
-      smithySplit(ctx, s, a.item);
+    case 'smithyTrade':
+      smithyTrade(ctx, s, a.index);
       return;
 
     case 'restChoose': {
@@ -860,12 +846,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       });
       return;
     case 'smithy':
-      s.phase = mut<Phase>({
-        kind: 'smithy',
-        node: id,
-        offers: stream(s, 'offers', (r) => rollSmithy(ctx, s.act, r)),
-        reforges: ctx.config.places.smithy.reforges,
-      });
+      s.phase = mut<Phase>({ kind: 'smithy', node: id, ...rollSmithy(ctx, s) });
       return;
     case 'detour':
       enterDetour(ctx, s, id);

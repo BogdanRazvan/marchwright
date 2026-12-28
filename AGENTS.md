@@ -143,7 +143,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Classes (specs 0030, 0169): Vanguard, Blade, Mystic, Herald, Marksman. Mystics and Heralds are the casters: ask `isCaster(def)`
   (`src/core/units.ts`), never `class === 'mystic'`. A Herald's bonus never heals, shields or gives mana.
 - Every pair of components makes one tier 2 item (spec 0161): a new component needs a recipe with each other one. Item effects are shares
-  of a stat, never flat damage, and relics are never rolled, reforged or taken apart.
+  of a stat, never flat damage, and relics are never rolled or traded at a smithy.
 - Trials (spec 0162) are config patches in `src/content/trials.ts`, each a handicap for the player alone. Read numbers a trial may change from the
   store's `ctx` (`useGame()`), never from `gameCtx`, and spread `fightTrial(ctx)` into every new `BattleInput`.
 - Warlords (spec 0163, `src/content/warlords.ts`) are patches over the trial's, plus fight `triggers` and a `traits` rule. Get a run's

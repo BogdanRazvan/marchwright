@@ -99,18 +99,18 @@ describe('the player bot', () => {
   }, 60_000);
 
   it('buys items only with more than 15 gold (rule 6)', () => {
-    const smithy = (gold: number): RunState =>
+    const inn = (gold: number): RunState =>
       at(
         {
-          kind: 'smithy',
+          kind: 'inn',
           node: 'x',
-          reforges: 0,
           offers: [{ kind: 'item', id: 'whetstone', price: 4, sold: false }],
+          slot: { price: 9, sold: true },
         },
         { gold, units: three },
       );
-    expect(playerStep(ctx, smithy(ITEM_GOLD), log()).inventory).toEqual([]);
-    expect(playerStep(ctx, smithy(ITEM_GOLD + 1), log()).inventory).toEqual(['whetstone']);
+    expect(playerStep(ctx, inn(ITEM_GOLD), log()).inventory).toEqual([]);
+    expect(playerStep(ctx, inn(ITEM_GOLD + 1), log()).inventory).toEqual(['whetstone']);
   });
 
   it('eats at an inn only when nearly dead and rich (rule 7)', () => {

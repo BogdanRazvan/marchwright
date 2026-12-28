@@ -66,6 +66,7 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
     return { ok: false, reason: 'invalid save: daily' };
   const own = forRun(ctx, { trial: n, ...(led !== undefined ? { warlord: led } : {}) });
   upgradeOldSiege(own, run);
+  leaveOldSmithy(run);
   const problem = checkRun(own, run);
   if (problem) return { ok: false, reason: `invalid save: ${problem}` };
   return { ok: true, run: run as RunState, savedAt: raw.savedAt, from };
@@ -91,6 +92,12 @@ function upgradeOldSiege(ctx: GameCtx, run: unknown): void {
   if (typeof run.gold === 'number') run.gold += up.gold;
   if (ph.kind === 'siege') run.phase = { kind: 'siege', ...up.siege };
   else ph.siege = up.siege;
+}
+
+/** A save made in the smithy that sold and reforged (spec 0161) carries on from the map, past it. */
+function leaveOldSmithy(run: unknown): void {
+  if (isObj(run) && isObj(run.phase) && run.phase.kind === 'smithy' && 'reforges' in run.phase)
+    run.phase = { kind: 'map' };
 }
 
 const PHASES = new Set([
@@ -281,21 +288,13 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (typeof t.rarity !== 'number' || typeof t.gold !== 'number' || !Array.isArray(t.items))
       return 'treasure';
   }
-  // Spec 0161: a smithy's offers, an elite's spoils, the trophies of this act.
+  // Specs 0161, 0172: a smithy's trade, an elite's spoils, the trophies of this act.
   const isItem = (i: unknown): boolean => typeof i === 'string' && !!ctx.content.db.items[i];
   if (isObj(v.phase) && v.phase.kind === 'smithy') {
-    const t = v.phase;
-    if (
-      !Array.isArray(t.offers) ||
-      t.offers.some((o) => !isObj(o) || !isItem(o.id) || typeof o.price !== 'number')
-    )
-      return 'smithy';
-    if (typeof t.reforges !== 'number') return 'smithy reforges';
-    if (t.worked !== undefined) {
-      const w = t.worked;
-      if (!isObj(w) || !isItem(w.from) || !Array.isArray(w.into) || !w.into.every(isItem))
-        return 'smithy work';
-    }
+    const { ask, offers } = v.phase;
+    if (!Array.isArray(offers) || !offers.every(isItem)) return 'smithy';
+    if (ask !== null && !(isObj(ask) && isItem(ask.id) && isObj(ask.at) && offers.length))
+      return 'smithy ask';
   }
   if (isObj(v.phase) && v.phase.kind === 'spoils') {
     const items = v.phase.items;

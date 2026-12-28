@@ -397,6 +397,10 @@ export const useGame = create<GameStore>((set, get) => ({
       (u) => u.wounded !== undefined && run.units.find((x) => x.uid === u.uid)?.wounded === undefined,
     );
     if (hurt) get().showToast(`${name(hurt.def)} is wounded`);
+    if (action.type === 'smithyTrade' && run.phase.kind === 'smithy' && run.phase.ask) {
+      const item = (id: string): string => ctx.content.db.items[id]?.name ?? id;
+      get().showToast(`${item(run.phase.ask.id)} traded for ${item(run.phase.offers[action.index] ?? '')}`);
+    }
     // What the beaten enemy left: a traveler's purse, an item (an elite, or every second battle), or both.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle') {
       const { traveler, item, promised } = run.phase.reward;
