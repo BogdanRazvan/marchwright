@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'count_sheep_ram_of_dreams',
       name: 'Count Sheep',
       description:
-        'Calls {0.0.count} dream sheep, up to {0.0.max} at once. His target takes [magic:{1.0}], and all his sheep jump at it, each knocking it back {1.1.effects.0.cells} cell.',
+        'Calls {0.0.count} dream sheep (max {0.0.max} summons at once). His target takes [magic:{1.0}], and all his sheep jump at it, each knocking it back {1.1.effects.0.cells} cell.',
       steps: [
         { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'dream_sheep', count: 1, max: 3 }] },
         {

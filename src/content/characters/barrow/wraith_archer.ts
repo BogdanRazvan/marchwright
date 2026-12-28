@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'volley_wraith',
       name: 'Volley of Bones',
       description:
-        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each and marks them for [time:{0.0}s]. His skeleton archers, {maxRisen} at most, shoot along with him.',
+        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each and marks them for [time:{0.0}s]. His skeleton archers (max {maxRisen} summons at once) shoot along with him.',
       maxRisen: 3,
       steps: [
         {
@@ -84,7 +84,7 @@ export default defineCharacter({
       name: 'Grave Mark',
       role: 'Every enemy he marks is a skeleton waiting to happen.',
       description:
-        'His attacks mark enemies for [time:{0.0.0}s]. A marked enemy (not a summoned one) that dies rises as his archer, {graveMark.maxRisen} at most. They shoot marked enemies first.',
+        'His attacks mark enemies for [time:{0.0.0}s]. Marked ones (not summoned) that die rise as his archers (max {graveMark.maxRisen} summons at once) and shoot marked enemies first.',
       graveMark: { unit: 'risen_archer', maxRisen: 3, hunt: true },
       triggers: [
         {

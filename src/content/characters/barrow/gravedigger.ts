@@ -65,11 +65,13 @@ export default defineCharacter({
       id: 'dig',
       name: 'Dig',
       description:
-        'Digs up a skeleton minion to fight for him. If he already has one, the old skeleton bursts to make room: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
+        'Digs up a skeleton minion to fight for him (max {0.0.max} summon at once). At the max, the old one bursts: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
       steps: [
         {
           target: { kind: 'self' },
-          effects: [{ type: 'summon', unit: 'risen_minion', count: 1, burst: { damage: 50, radius: 1 } }],
+          effects: [
+            { type: 'summon', unit: 'risen_minion', count: 1, max: 1, burst: { damage: 50, radius: 1 } },
+          ],
         },
       ],
     },
@@ -78,7 +80,7 @@ export default defineCharacter({
       name: 'Grave Robber',
       role: 'Every death near him is another body for the Host.',
       description:
-        'When a friend or foe (not a summoned one) dies within {graveRobber.radius} cells, a skeleton minion rises to fight for him. He cannot raise another while it lives.',
+        'When a friend or foe (not summoned) dies within {graveRobber.radius} cells, a skeleton minion rises to fight for him (max {graveRobber.maxMinions} summon at once).',
       graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 1 },
     },
   },

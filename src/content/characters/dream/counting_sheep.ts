@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'count_sheep',
       name: 'Count Sheep',
       description:
-        'Calls {0.0.count} dream sheep to fight for him, up to {0.0.max} at once. Each sheep slows the enemies next to it. Does nothing if {0.0.max} already stand.',
+        'Calls {0.0.count} dream sheep to fight for him (max {0.0.max} summons at once). Each sheep slows the enemies next to it.',
       steps: [
         {
           target: {

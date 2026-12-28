@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'paper_worm',
       name: 'Paper Worm',
       description:
-        'Folds {0.0.count} paper worm to fight for him and steal enemy buffs. If he already has {0.0.max}, it gets a [shield:shield worth {0.0.full.0.amount.pct.value}% of its max HP] for [time:{0.0.full.0.durationSec}s] instead.',
+        'Folds {0.0.count} paper worm to fight and steal enemy buffs (max {0.0.max} summon at once). At the max, it gets a [shield:shield worth {0.0.full.0.amount.pct.value}% of its max HP] for [time:{0.0.full.0.durationSec}s] instead.',
       steps: [
         {
           target: { kind: 'self' },

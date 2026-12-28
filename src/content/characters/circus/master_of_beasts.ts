@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'whip_crack_master_of_beasts',
       name: 'Whip Crack',
       description:
-        'Calls his great lion and bear if either is gone. Each leaps at his target for [dmg:{2.0.effects.0.amount.pct.value}% of its own attack damage] and [stun:stuns it for {2.0.effects.1}s].',
+        'Calls his great lion and bear (max {0.0.max} of each at once). Each leaps at his target for [dmg:{2.0.effects.0.amount.pct.value}% of its own attack damage] and [stun:stuns it for {2.0.effects.1}s].',
       steps: [
         {
           target: {

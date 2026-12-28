@@ -1013,7 +1013,7 @@ export const forgedItems = [
     'gravecallers_horn',
     "Gravecaller's Horn",
     ['phoenix_feather', 'iron_plate'],
-    'When an enemy dies within {0.within} cells, a Risen Guard rises to fight beside the bearer. It cannot raise a third while {0.0.0.max} stand.',
+    'When an enemy dies within {0.within} cells, a Risen Guard rises to fight beside the bearer (max {0.0.0.max} summons at once).',
     {
       triggers: [
         {

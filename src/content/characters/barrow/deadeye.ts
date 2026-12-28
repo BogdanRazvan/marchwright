@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'volley_deadeye',
       name: 'Volley of Bones',
       description:
-        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each. Any (not summoned) that die within [time:{0.0}s] rise as his skeleton archers. Only {maxRisen} can live at once.',
+        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each. Any (not summoned) that die within [time:{0.0}s] rise as his skeleton archers (max {maxRisen} summons at once).',
       maxRisen: 2,
       steps: [
         {
@@ -83,7 +83,7 @@ export default defineCharacter({
       name: 'Grave Mark',
       role: 'Every enemy he marks is a skeleton waiting to happen.',
       description:
-        'His attacks mark enemies for [time:{0.0.0}s]. A marked enemy (not a summoned one) that dies rises as his archer, {graveMark.maxRisen} at most. They shoot marked enemies first.',
+        'His attacks mark enemies for [time:{0.0.0}s]. Marked ones (not summoned) that die rise as his archers (max {graveMark.maxRisen} summons at once) and shoot marked enemies first.',
       graveMark: { unit: 'risen_archer', maxRisen: 2, hunt: true },
       triggers: [
         {

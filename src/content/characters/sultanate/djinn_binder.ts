@@ -75,7 +75,8 @@ export default defineCharacter({
     cast: {
       id: 'bind_djinn',
       name: 'Bind',
-      description: 'Binds a djinn to fight for him. While it lives, he [heal:heals it to full] instead.',
+      description:
+        'Binds a djinn to fight for him (max {0.0.max} summon at once). While it lives, he [heal:heals it to full] instead.',
       steps: [
         {
           target: { kind: 'self' },

@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'black_cat_mother',
       name: 'Black Cat',
       description:
-        'Calls black cats until she has {0.0.max}. They leap at the most hexed enemy, which [stun:must attack a cat for {1.0.effects.0.durationSec}s], and she curses it for [magic:{1.1}].',
+        'Calls black cats (max {0.0.max} summons at once). They leap at the most hexed enemy, which [stun:must attack a cat for {1.0.effects.0.durationSec}s], and is cursed for [magic:{1.1}].',
       steps: [
         {
           target: { kind: 'self' },

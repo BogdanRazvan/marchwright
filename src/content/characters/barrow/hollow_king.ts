@@ -74,7 +74,7 @@ export default defineCharacter({
     {
       id: 'grave_call',
       name: 'Grave Call',
-      description: 'Raises {0.0} Risen Minions beside him, at most {0.0.max} standing.',
+      description: 'Raises {0.0} Risen Minions beside him (max {0.0.max} summons at once).',
       everySec: 8,
       steps: [
         { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'risen_minion', count: 2, max: 4 }] },

@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'yesterday',
       name: 'Yesterday',
       description:
-        'Calls his past self to fight beside him. If it still stands, he heals it for [heal:{0.0.full.0.amount.pct.value}% of its max HP] instead.',
+        'Calls his past self to fight beside him (max {0.0.max} summon at once). If it still stands, he heals it for [heal:{0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
           target: {

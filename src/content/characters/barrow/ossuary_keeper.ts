@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'dig_keeper',
       name: 'Dig',
       description:
-        'Digs up {0.0.count} skeleton minions nearby. For each over his limit of {0.0.max}, his most hurt old one bursts to make room: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
+        'Digs up {0.0.count} skeleton minions (max {0.0.max} summons at once). For each one over, his most hurt old one bursts: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
       // The cap is Grave Robber's; `max` repeats it so the text can name it.
       steps: [
         {
@@ -82,7 +82,7 @@ export default defineCharacter({
       name: 'Grave Robber',
       role: 'Every death near him is another body for the Host.',
       description:
-        'Units (not summoned) that die within {graveRobber.radius} cells or by his skeletons rise as his, {graveRobber.maxMinions} at most. A dead one [shield:blocks the next attack] on the most hurt ally.',
+        'Units (not summoned) dying within {graveRobber.radius} cells or by his skeletons rise as his (max {graveRobber.maxMinions} summons at once). A dead one [shield:blocks an attack] on the most hurt ally.',
       graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 4, minionRadius: 1 },
       triggers: [
         {

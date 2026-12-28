@@ -94,7 +94,7 @@ export default defineCharacter({
     {
       id: 'raise_the_fallen',
       name: 'Raise the Fallen',
-      description: 'Raises {0.0} Cinder Husks beside him, at most {0.0.max} standing.',
+      description: 'Raises {0.0} Cinder Husks beside him (max {0.0.max} summons at once).',
       everySec: 9,
       steps: [
         { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'cinder_husk', count: 2, max: 3 }] },

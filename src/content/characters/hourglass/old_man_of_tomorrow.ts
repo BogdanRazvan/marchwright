@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'yesterday_old_man_of_tomorrow',
       name: 'Yesterday',
       description:
-        'Calls {0.0.count} of his past selves to fight beside him, up to {0.0.max} at once. If {0.0.max} already stand, he heals each for [heal:{0.0.full.0.amount.pct.value}% of its max HP] instead.',
+        'Calls {0.0.count} of his past selves to fight beside him (max {0.0.max} summons at once). At the max, he heals each for [heal:{0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
           target: { kind: 'self' },

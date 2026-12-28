@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'whip_crack',
       name: 'Whip Crack',
       description:
-        'Calls a lion if he has none. The lion leaps at his target for [dmg:{1.0.effects.0.amount.pct.value}% of its attack damage] and [stun:stuns it for {1.0.effects.1}s].',
+        'Calls a lion (max {0.0.max} summon at once). The lion leaps at his target for [dmg:{1.0.effects.0.amount.pct.value}% of its attack damage] and [stun:stuns it for {1.0.effects.1}s].',
       steps: [
         {
           target: {

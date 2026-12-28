@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'black_cat_hollow',
       name: 'Black Cat',
       description:
-        'Calls black cats until she has {0.0.max}. They leap at the most hexed enemy in reach, and she curses that enemy for [magic:{1.1}].',
+        'Calls black cats (max {0.0.max} summons at once). They leap at the most hexed enemy in reach, and she curses that enemy for [magic:{1.1}].',
       steps: [
         {
           target: { kind: 'self' },

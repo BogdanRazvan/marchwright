@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'bind_djinn_master_of_djinn',
       name: 'Bind',
       description:
-        'Binds a djinn, or [heal:heals his djinn to full] if {0.0.max} are alive. When one dies, he hides in its lamp for [time:2s]: nothing can hurt him, and he gains [buff:30 mana].',
+        'Binds a djinn (max {0.0.max} summons at once). At the max, [heal:heals them to full]. When one dies, he hides in its lamp for [time:2s], safe from harm, and gains [buff:30 mana].',
       steps: [
         {
           target: { kind: 'self' },

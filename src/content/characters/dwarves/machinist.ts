@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'clockwork_repeater',
       name: 'Repeater Turret',
       description:
-        'Builds a small turret that fires fast and breaks easily. With {0.0.max} standing, he cannot build more and [heal:repairs them to full] instead.',
+        'Builds a small turret that fires fast and breaks easily (max {0.0.max} summons at once). At the max, he [heal:repairs them to full] instead.',
       steps: [
         {
           target: { kind: 'self' },

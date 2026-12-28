@@ -123,4 +123,23 @@ describe('skill text', () => {
       expect(plainSkill(s.line).length, `${s.who}: ${plainSkill(s.line)}`).toBeLessThanOrEqual(150);
     }
   });
+
+  it('says in parentheses how many summons can be alive at once', () => {
+    for (const u of units) {
+      const a = contentDb.abilities[u.ability]!;
+      const caps = [...JSON.stringify(a).matchAll(/"type":"summon"[^{}]*?"max":(\d+)/g)].map((m) =>
+        Number(m[1]),
+      );
+      const grave = [
+        [u.passive?.graveRobber?.maxMinions, u.passive],
+        [u.passive?.graveMark?.maxRisen, u.passive],
+      ] as const;
+      const want = caps.length > 0 ? [[caps[0], a] as const] : [];
+      for (const [max, skill] of [...want, ...grave.filter(([n]) => n !== undefined)]) {
+        const line = skills.find((s) => s.who === `${u.id} ${skill!.id}`)!.line;
+        const words = caps.length > 1 ? 'of each' : max === 1 ? 'summon' : 'summons';
+        expect(line, `${u.id} ${skill!.id}`).toContain(`(max ${max as number} ${words} at once)`);
+      }
+    }
+  });
 });

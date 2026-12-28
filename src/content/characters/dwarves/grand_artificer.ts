@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'clockwork_grand',
       name: 'Clockwork Battery',
       description:
-        'Builds {0.0} turrets, but never has more than {0.0.max}. With {0.0.max} standing, he [heal:repairs them to full] instead. Then every turret of his shoots at once.',
+        'Builds {0.0} turrets (max {0.0.max} summons at once). At the max, he [heal:repairs them to full] instead. Then every turret of his shoots at once.',
       steps: [
         {
           target: { kind: 'self' },

@@ -133,7 +133,7 @@ export default defineCharacter({
       id: 'unquiet_court',
       name: 'Unquiet Court',
       description:
-        'Raises {0.0} Risen Guard and {0.1} Risen Archer beside her, at most {0.0.max} of each standing.',
+        'Raises {0.0} Risen Guard and {0.1} Risen Archer beside her (max {0.0.max} of each at once).',
       everySec: 9,
       steps: [
         {

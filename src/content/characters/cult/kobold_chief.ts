@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'dig_up_kobold_chief',
       name: 'Dig Up',
       description:
-        'Digs up {0.0.count} kobolds around the farthest enemy. Their hits feed the egg or dragon. He can have at most {0.0.max}, counting those from Tunnel Crew.',
+        'Digs up {0.0.count} kobolds around the farthest enemy (max {0.0.max} summons at once). Their hits feed the egg or dragon. Those from Tunnel Crew count too.',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },

@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'raise_standard',
       name: 'Raise the Standard',
       description:
-        'Plants a standard nearby that makes allies around it [buff:attack faster]. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max HP] instead.',
+        'Plants a standard that makes allies near it [buff:attack faster] (max {0.0.max} summon at once). If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
           target: {

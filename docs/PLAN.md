@@ -7040,3 +7040,8 @@ What each god is worth: win rate points gained by a random team of eight 3★ un
 
 - The bot spends its gold as it comes, so a god chose a unit in only about one run in nine, and almost never a second one. It says little about a
   player with gold to spare late in a run.
+
+## Change: summon tooltips say how many can be alive (2026-12-28)
+
+Asked for by the user. Every skill and item with a cap on its summons says it one way, "(max 2 summons at once)", in place of "at most",
+"up to" and "if he already has". `tests/skillText.test.ts` enforces it. Text only: no cap changed.

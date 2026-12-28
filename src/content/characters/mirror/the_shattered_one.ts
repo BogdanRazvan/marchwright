@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'kaleidoscope_the_shattered_one',
       name: 'Kaleidoscope',
       description:
-        'Splits off {0.0.count} glass shards to fight for him. If he already has {0.0.max}, each gets [buff:{0.0.full.0.charges} mirror] instead, which sends back the next enemy skill to hurt it.',
+        'Splits off {0.0.count} glass shards to fight (max {0.0.max} summons at once). At the max, each gets [buff:{0.0.full.0.charges} mirror] instead, which sends back the next skill to hurt it.',
       steps: [
         {
           target: { kind: 'self' },

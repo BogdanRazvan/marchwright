@@ -121,7 +121,7 @@ export default defineCharacter({
       name: 'Blotting Paper',
       role: 'Ink soaks up what it spills.',
       description:
-        'Each kill heals him [heal:{0.0.0}], each miss of an inked enemy [heal:{1.0.0.amount.pct.value}%]. When an inked enemy dies, an Ink Blot rises from it for [time:{2.0.0.fromFallenSec}s], up to {2.0.0.max} at once.',
+        'Each kill heals him [heal:{0.0.0}], each miss of an inked enemy [heal:{1.0.0.amount.pct.value}%]. When an inked enemy dies, an Ink Blot rises from it for [time:{2.0.0.fromFallenSec}s] (max {2.0.0.max} summons at once).',
       triggers: [
         {
           trigger: 'onKill',
