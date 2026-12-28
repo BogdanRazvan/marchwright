@@ -6641,3 +6641,9 @@ not harder than floor 7. Lowering `battleBudget`, even by a quarter, changed nex
 
 - `battleBudget` on floors 6 to 14 is down to 17 to 26 (was 21 to 42), just above what the cap lets a battle field. Battles stay the same, and a siege's three fights, which are shares of it, differ again.
 - Elites keep one more 2★ than battles, so they stay the harder fight. A warband far behind still loses: the weakest three win 0 to 37%.
+
+## Change: a library page shows all its portraits at once (2026-12-28)
+
+Asked for by the user, now that the library has pages. A page draws its portraits together (`atOnce` in `attachSprite`) instead of one after another. On its own that froze every new page for about a second, so the workers build the
+other pages meanwhile, the next one first (`buildAhead`): turning a page takes about 20 ms. The first page still takes about a second to open, and so does a page turned to before it is ready (about half a second). The Factions tab,
+which lists every unit, still fills in from the background.

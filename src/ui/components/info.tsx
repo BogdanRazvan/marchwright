@@ -61,6 +61,7 @@ export function UnitFigure({
   wolf = false,
   wide = 1,
   snug = false,
+  atOnce = false,
 }: {
   def: UnitId;
   size?: number;
@@ -74,6 +75,8 @@ export function UnitFigure({
   wide?: number;
   /** A figure too big for its canvas shrinks only as far as it needs, not to half its size. */
   snug?: boolean;
+  /** Draw a still right away instead of in the background: for a short list, like a library page. */
+  atOnce?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   const ref = useRef<HTMLCanvasElement>(null);
@@ -86,6 +89,7 @@ export function UnitFigure({
       const fig = attachSprite(el, d.id, {
         animate,
         snug,
+        atOnce,
         ...(role ? { role } : {}),
         // A wolf holds no raised weapon: show all of it, head too (the Moon Colossus is twice as tall).
         ...(form ? { def: form, whole: true } : {}),
@@ -93,7 +97,7 @@ export function UnitFigure({
       return () => fig.dispose();
     }
     return unitStage.attach(el, d, { animate });
-  }, [d, animate, role, wolf, snug]);
+  }, [d, animate, role, wolf, snug, atOnce]);
   return (
     <canvas
       ref={ref}
@@ -114,11 +118,13 @@ export function UnitPortrait({
   size = 72,
   animate = true,
   wolf = false,
+  atOnce = false,
 }: {
   def: UnitId;
   size?: number;
   animate?: boolean;
   wolf?: boolean;
+  atOnce?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   const style: CSSVars = {
@@ -129,7 +135,7 @@ export function UnitPortrait({
   };
   return (
     <span className={`portrait r${d?.rarity ?? 1}`} style={style}>
-      <UnitFigure def={def} size={size} animate={animate} wolf={wolf} />
+      <UnitFigure def={def} size={size} animate={animate} wolf={wolf} atOnce={atOnce} />
     </span>
   );
 }

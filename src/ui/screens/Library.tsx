@@ -3,7 +3,7 @@ import { ArenaLibrary } from './ArenaLibrary';
 import { BATTLE_STYLES, type BattleStyle, type UnitDef, type UnitId } from '../../core';
 import { UnitViewer, type ViewerClip } from '../../render3d/UnitViewer';
 import type { SpriteRole } from '../../art/sprites/types';
-import { attachSprite, hasSprite, type SpriteFigure } from '../spriteStage';
+import { attachSprite, buildAhead, hasSprite, type SpriteFigure } from '../spriteStage';
 import { StarTag, StyleTags, UnitPortrait, UnitTooltip } from '../components/info';
 import { styleLabel } from '../format';
 import { useGame } from '../store';
@@ -183,6 +183,15 @@ export function Library() {
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const page = turned.filters === filters ? Math.min(turned.page, pages - 1) : 0;
   const turnTo = (to: number): void => setTurned({ filters, page: to });
+
+  // The other pages' portraits are built in the background, the next page first, so turning to one is instant.
+  const others = [...shown.slice((page + 1) * PAGE_SIZE), ...shown.slice(0, page * PAGE_SIZE).reverse()]
+    .map((u) => u.id)
+    .join(' ');
+  useEffect(() => {
+    buildAhead(tab === 'units' && others ? others.split(' ') : []);
+    return () => buildAhead([]);
+  }, [tab, others]);
 
   const def = ctx.content.db.units[sel];
   const parents = all.filter((u) => u.evolvesInto.includes(sel));
@@ -415,14 +424,14 @@ const LibCard = memo(function LibCard({
     >
       {WOLF_FORMS[u.id] ? (
         <span className="lib-pair" aria-label={`${u.name}, man and werewolf`}>
-          <UnitPortrait def={u.id} size={56} animate={false} />
+          <UnitPortrait def={u.id} size={56} animate={false} atOnce />
           <span className="lib-pair-arrow" aria-hidden="true">
             →
           </span>
-          <UnitPortrait def={u.id} size={56} animate={false} wolf />
+          <UnitPortrait def={u.id} size={56} animate={false} atOnce wolf />
         </span>
       ) : (
-        <UnitPortrait def={u.id} size={76} animate={false} />
+        <UnitPortrait def={u.id} size={76} animate={false} atOnce />
       )}
       <span className="lib-name">
         {u.name} <StarTag stars={u.stars} />
@@ -438,7 +447,7 @@ const LibCard = memo(function LibCard({
 function TreeChip({ u, onPick }: { u: UnitDef; onPick: (id: UnitId) => void }) {
   return (
     <button className="lib-chip" onClick={() => onPick(u.id)}>
-      <UnitPortrait def={u.id} size={40} animate={false} />
+      <UnitPortrait def={u.id} size={40} animate={false} atOnce />
       <span style={{ color: rarityColors[u.rarity - 1] }}>{u.name}</span>
       <StarTag stars={u.stars} />
       <StyleTags styles={u.styles} />

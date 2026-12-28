@@ -263,14 +263,23 @@ const waits = (l: Live): boolean => !l.animate && l.drawnKey === '' && !isBuilt(
 const forWorker = (l: Live): boolean =>
   waits(l) && l.role === 'idle' && !pool.isBuilding(l.def) && jobOf(l.def) !== null;
 
+/** Stills nobody shows yet but soon may, in the order to build them. */
+let ahead: SpriteDef[] = [];
+
+/** Builds these units' stills (and their wolves') in the background, after any on screen; replaces the last list. */
+export function buildAhead(units: readonly string[]): void {
+  ahead = units.flatMap((u) => [SPRITE_DEFS[u], WOLF_FORMS[u]]).filter((d) => d !== undefined);
+}
+
 function stills(now: number): void {
-  let waiting = 0;
+  if (ahead.length) ahead = ahead.filter((d) => !isBuilt(d, 'idle'));
+  let waiting = ahead.length;
   for (const l of live) if (waits(l)) waiting++;
   if (waiting >= WORTH_WORKERS) pool.start();
   pool.feed(() => {
-    const l = nextStill(live, forWorker);
-    const job = l && jobOf(l.def);
-    return l && job ? { key: l.def, job } : undefined;
+    const def = nextStill(live, forWorker)?.def ?? ahead.find((d) => !pool.isBuilding(d));
+    const job = def && jobOf(def);
+    return def && job ? { key: def, job } : undefined;
   });
   // What is built is painted even off screen, so it is there when scrolled to. The page builds what is on
   // screen itself while the workers load, and whatever they cannot.
@@ -305,6 +314,8 @@ export function attachSprite(
     def?: SpriteDef;
     whole?: boolean;
     snug?: boolean;
+    /** Build a still here and now, not in its turn: for a short list whose pictures should show together. */
+    atOnce?: boolean;
   } = {},
 ): SpriteFigure {
   const def = opts.def ?? SPRITE_DEFS[unit];
@@ -312,7 +323,7 @@ export function attachSprite(
   const watched = typeof IntersectionObserver === 'function';
   const animate = opts.animate ?? true;
   // A still whose picture is ready shows at once; one that must be built waits for its turn on screen.
-  const ready = animate || isBuilt(def, opts.role ?? 'idle');
+  const ready = animate || opts.atOnce === true || isBuilt(def, opts.role ?? 'idle');
   const l: Live = {
     canvas,
     def,
