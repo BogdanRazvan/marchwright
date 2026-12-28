@@ -4,8 +4,11 @@ import type { MinigameConfig } from '../core/config/types';
 export const minigameConfig: MinigameConfig = {
   maxGold: 18,
   wager: {
-    bets: [5, 10, 15],
+    // 2026-12-28: a bet of 3, as at the draft: 5 kept many a warband out.
+    bets: [3, 5, 10, 15],
     payMult: 2,
+    // 2026-12-28: double or nothing alone paid about 0 gold a visit and lost to the draft by 6% of win rate.
+    purse: { win: 7, loss: 5 },
     match: { pairs: 3, budgetMult: 0.6, trials: 40, step: 10, checks: 30, within: 0.1 },
   },
   // Spec 0110: the four panel games.

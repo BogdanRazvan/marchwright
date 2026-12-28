@@ -485,6 +485,8 @@ export interface MinigameConfig {
     readonly bets: readonly number[];
     /** A won bet pays back bet × this, on either band. */
     readonly payMult: number;
+    /** Gold on top of the bet, as the pit's draft pays; a draw pays `loss`. */
+    readonly purse: { readonly win: number; readonly loss: number };
     /**
      * How the two bands are evened out: `trials` fights a pair find the percent of health and attack the
      * weaker one needs, moving by `step` at first, then `checks` fresh fights measure the split. Up to

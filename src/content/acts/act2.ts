@@ -89,7 +89,8 @@ export const act2: ActDef = {
         'dread_knight',
         'bone_bishop',
         'wight_lord',
-        'wraith_archer',
+        // 2★ for a 3★ Wraith Archer (2026-12-28): she was the hardest boss of the act.
+        'deadeye',
         'deadeye',
         'ghoul',
         'death_knight',

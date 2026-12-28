@@ -1,8 +1,8 @@
 /**
- * The wager pit (spec 0059 step 5): two AI sides of the floor's budget fight; you back one with 5, 10 or 15
+ * The wager pit (spec 0059 step 5): two AI sides of the floor's budget fight; you back one with one of `bets`
  * gold. Trial fights even the bands out, so either is about as likely to win and a won bet pays the same
  * on both: bet × `payMult`. A simultaneous wipe, or both sides still standing at the time limit,
- * refunds the bet.
+ * refunds the bet. The fight itself pays a purse (`purse.win`, or `purse.loss` on a loss or a draw).
  */
 import { simulate } from '../battle/simulate';
 import type { GameCtx } from '../context';
@@ -140,7 +140,8 @@ export function playWager(ctx: GameCtx, s: Draft, ph: MinigamePhase, side?: 0 | 
   const { input, result } = fightOut(ctx, s, ph.node, 'wager', mine, theirs);
   const wipe = noWinner(result.stats);
   const won = !wipe && result.winner === 'player';
-  const gold = wipe ? bet : won ? wagerPayout(ctx, bet) : 0;
+  const { purse } = ctx.config.places.minigame.wager;
+  const gold = (wipe ? bet : won ? wagerPayout(ctx, bet) : 0) + (won ? purse.win : purse.loss);
   toBattle(
     s,
     ph.node,

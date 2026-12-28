@@ -65,7 +65,7 @@ describe('event outcomes (spec 0109)', () => {
     let s = at('training_grounds');
     s = ok(s, { type: 'eventChoose', index: card(s, 'Drill one fighter'), uid: 2 });
     expect(s.gold).toBe(18);
-    expect(battleBonus(ctx, s, s.units[1]!).pct?.attackSpeed).toBe(30);
+    expect(battleBonus(ctx, s, s.units[1]!).pct?.attackSpeed).toBe(45);
     expect(battleBonus(ctx, s, s.units[0]!).pct?.attackSpeed).toBeUndefined();
   });
 
@@ -244,7 +244,7 @@ describe('an event’s result (spec 0109)', () => {
     if (s.phase.kind !== 'event') throw new Error('left the event');
     expect(s.phase.came).toMatchObject({
       gold: -2,
-      blessed: [{ who: 'genin', stats: { pct: { attackSpeed: 30 } } }],
+      blessed: [{ who: 'genin', stats: { pct: { attackSpeed: 45 } } }],
     });
   });
 });

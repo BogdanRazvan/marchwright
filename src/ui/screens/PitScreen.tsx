@@ -65,9 +65,10 @@ export function PitChooseScreen() {
       risk: `If you lose: your bet is gone, but you still get ${pit.purse.loss} gold for the fight`,
     },
     {
-      label: `Wager: two evenly matched bands fight while you watch. Back one with ${list(wager.bets)} gold; a win pays ${wager.payMult}x your bet`,
+      label: `Wager: two evenly matched bands fight while you watch. Back one with ${list(wager.bets)} gold; a win pays ${wager.payMult}x your bet, plus ${wager.purse.win} gold`,
       result: '',
       outcomes: [{ kind: 'gamble', chance: 0.5, win: [], lose: [] }],
+      risk: `If it loses: your bet is gone, but you still get ${wager.purse.loss} gold`,
     },
     { label: 'Leave', result: '', outcomes: [{ kind: 'nothing' }] },
   ];

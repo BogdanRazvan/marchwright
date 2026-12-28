@@ -242,14 +242,14 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill([13, 31, 50])],
+        triggers: [chill([13, 29, 44])],
       }),
       tier({
         count: 6,
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Frostborn have {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill([21, 48, 72])],
+        triggers: [chill([20, 44, 62])],
         memberStats: { pct: { attackDamage: 20 } },
       }),
     ],
@@ -635,21 +635,21 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Members move as their pieces: a knight leaps in an L, bishops, rooks and queens slide any distance in the time of one step. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage.',
-        chess: { capturePct: 170 },
+        chess: { capturePct: 155 },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'Members move as their pieces. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage, and a stun for {chess.checkStunSec}s.',
-        chess: { capturePct: 175, checkStunSec: 0.4 },
+        chess: { capturePct: 160, checkStunSec: 0.35 },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'Members move as their pieces; a capture deals {chess.capturePct}% more and stuns for {chess.checkStunSec}s. Members have {chess.royalPct}% more health and attack damage until their last king falls.',
-        chess: { capturePct: 175, checkStunSec: 0.4, royalPct: 3 },
+        chess: { capturePct: 160, checkStunSec: 0.35, royalPct: 3 },
         memberStats: { pct: { maxHp: 3, attackDamage: 3 } },
       }),
     ],

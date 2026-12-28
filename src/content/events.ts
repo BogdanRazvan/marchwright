@@ -159,10 +159,10 @@ export const events: Record<string, EventDef> = {
     text: 'Gold coins spill from a burial mound. The air above it is too still, and something under the earth is listening.',
     choices: [
       {
-        label: 'Fill your pockets: gain 11 gold',
+        label: 'Fill your pockets: gain 9 gold',
         result: 'The coins are heavy, and so is the chill that follows you.',
         risk: 'A curse: lose 3 health after each of your next 3 fights',
-        outcomes: [gold(11), { kind: 'omen', omen: { kind: 'tithe', health: -3, fights: 3 } }],
+        outcomes: [gold(9), { kind: 'omen', omen: { kind: 'tithe', health: -3, fights: 3 } }],
       },
       {
         label: 'Speak with the dead (2 Barrow Host on your board): gain 14 gold, and no curse',
@@ -177,9 +177,9 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'losePicked' }, combined],
       },
       {
-        label: 'Take one coin: gain 2 gold',
+        label: 'Take a few coins: gain 4 gold',
         result: 'Nothing stirs. Probably wise.',
-        outcomes: [gold(2)],
+        outcomes: [gold(4)],
       },
     ],
   },
@@ -213,10 +213,10 @@ export const events: Record<string, EventDef> = {
     text: 'A drill sergeant with one eye and no patience offers to work your warband over.',
     choices: [
       {
-        label: 'Pay for drills (6 gold): your units gain 8% health and attack damage',
+        label: 'Pay for drills (4 gold): your units gain 8% health and attack damage',
         result: 'By dusk, everyone moves a little sharper.',
-        requires: { gold: 6 },
-        outcomes: [gold(-6), { kind: 'boardStats', stats: { pct: { maxHp: 8, attackDamage: 8 } } }],
+        requires: { gold: 4 },
+        outcomes: [gold(-4), { kind: 'boardStats', stats: { pct: { maxHp: 8, attackDamage: 8 } } }],
       },
       {
         label: 'Spar for real (15 health): your units gain 16% health and attack damage',
@@ -224,11 +224,11 @@ export const events: Record<string, EventDef> = {
         outcomes: [health(-15), { kind: 'boardStats', stats: { pct: { maxHp: 16, attackDamage: 16 } } }],
       },
       {
-        label: 'Drill one fighter (2 gold): one unit gains 30% attack speed',
+        label: 'Drill one fighter (2 gold): one unit gains 45% attack speed',
         result: 'The sergeant picks your quickest and runs them until they drop. They get up faster.',
         requires: { gold: 2 },
         pick: 'any',
-        outcomes: [gold(-2), { kind: 'bless', stats: { pct: { attackSpeed: 30 } }, picked: true }],
+        outcomes: [gold(-2), { kind: 'bless', stats: { pct: { attackSpeed: 45 } }, picked: true }],
       },
     ],
   },
@@ -427,10 +427,10 @@ export const events: Record<string, EventDef> = {
     text: 'A giant in mismatched armour sits on the only bridge. "Toll," he rumbles, "or a fight. I like fights."',
     choices: [
       {
-        label: 'Pay the toll (3 gold): heal 6 health on the far side',
+        label: 'Pay the toll (2 gold): heal 9 health on the far side',
         result: 'He bites the coin and lumbers off the bridge. You rest on the far bank.',
-        requires: { gold: 3 },
-        outcomes: [gold(-3), health(6)],
+        requires: { gold: 2 },
+        outcomes: [gold(-2), health(9)],
       },
       {
         label: 'Duel the giant: one of yours faces him alone. Win, and take his war hammer',

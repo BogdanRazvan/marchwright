@@ -115,8 +115,9 @@ describe('the wager (AC-4.2)', () => {
     if (s.phase.kind !== 'battle') throw new Error('expected battle');
     expect(s.phase.won).toBe(true);
     expect(s.phase.loss).toBeNull();
-    const pays = wagerPayout(ctx, 10);
-    expect(pays).toBe(20);
+    expect(wagerPayout(ctx, 10)).toBe(20);
+    // The fight pays on top of the bet (2026-12-28), as at the pit's draft.
+    const pays = 20 + cfg.wager.purse.win;
     expect(s.phase.reward.gold).toBe(pays);
     s = ok(s, { type: 'finishBattle' });
     expect(s.gold).toBe(gold - 10 + pays);
@@ -125,7 +126,7 @@ describe('the wager (AC-4.2)', () => {
     expect(ok(s, { type: 'minigameChoose', choice: 'leave' }).phase.kind).toBe('map');
   });
 
-  it('wager: a losing bet pays nothing', () => {
+  it('wager: a losing bet is gone, and the fight still pays a little', () => {
     let s = arrive('wager', [strong(1, 3)]);
     if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
     const setup = s.phase.setup;
@@ -138,7 +139,7 @@ describe('the wager (AC-4.2)', () => {
     };
     const gold = s.gold;
     s = ok(ok(s, { type: 'minigameChoose', choice: 'play', side: 0, bet: 5 }), { type: 'finishBattle' });
-    expect(s.gold).toBe(gold - 5);
+    expect(s.gold).toBe(gold - 5 + cfg.wager.purse.loss);
     expect(done(s).outcome).toBe('lost');
   });
 

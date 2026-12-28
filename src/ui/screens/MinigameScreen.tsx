@@ -108,6 +108,8 @@ export function MinigameScreen() {
   /** How the game ended: the verdict, what it cost or paid, and any unit or item won. */
   const result = (): ReactNode => {
     const paid = st.paid;
+    // A lost wager still pays a little gold, but it reads as a loss.
+    const lostBet = ph.setup.game === 'wager' && st.outcome === 'lost';
     const verdict =
       panelVerdict(ph, cfg) ??
       (st.outcome === 'refund'
@@ -116,11 +118,13 @@ export function MinigameScreen() {
           ? 'You call it a day and take what is banked.'
           : st.outcome === 'won'
             ? 'You win.'
-            : 'You lose. It cost you no health.');
+            : lostBet
+              ? 'Your band lost, and your bet with it. The pit still pays for the fight.'
+              : 'You lose. It cost you no health.');
     return (
       <>
         <p
-          className={`event-result ${(paid?.gold ?? 0) > 0 || st.joined || st.prizes?.length ? 'is-gain' : (paid?.gold ?? 0) < 0 || st.outcome === 'lost' ? '' : 'is-even'}`}
+          className={`event-result ${lostBet ? '' : (paid?.gold ?? 0) > 0 || st.joined || st.prizes?.length ? 'is-gain' : (paid?.gold ?? 0) < 0 || st.outcome === 'lost' ? '' : 'is-even'}`}
         >
           {verdict}
         </p>
@@ -380,7 +384,13 @@ export function MinigameScreen() {
       >
         <header className="event-top">
           <h1 id="minigame-title">{game.title}</h1>
-          {st.stage === 'intro' && <p className="event-text">{game.rules}</p>}
+          {st.stage === 'intro' && (
+            <p className="event-text">
+              {game.rules}
+              {setup.game === 'wager' &&
+                ` The pit adds ${cfg.wager.purse.win} gold if your band wins, ${cfg.wager.purse.loss} if not.`}
+            </p>
+          )}
         </header>
         {body}
         {actions && <div className="minigame-actions">{actions}</div>}

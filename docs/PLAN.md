@@ -6570,3 +6570,26 @@ away from every place, faction, class and line, and took event cards, items and 
 - A few units were nudged by 1 to 5% after the unit reading. The card prices have too few samples to confirm yet.
 - **Open**: a pit's wager has no purse and does about 6 points of win rate worse than its draft. The inn's board slot is worth about 14 points, so it is always bought. Moonbound and Dreamwalkers win
   many even fights but not more runs, so only a few Moonbound units were cut.
+
+## Change: the wager's pay, the inn's slot and what the big test left open (2026-12-28)
+
+Asked for by the user: give the pit's wager a purse and finish the open points above. 900 act 1 runs for each wager setting; 9,000 runs for the inn's slot and 5,000 plus a replay of 4,000 for the cards.
+
+- **Wager**: 7 gold on a won bet and 5 on a lost one or a draw, on top of the bet, and bets start at 3 gold (was no purse, from 5). The dialog says so, and a lost bet still reads as a loss.
+- **Inn's board slot** costs 11 gold (was 7).
+- **Cards**: bridge toll 2 gold for 9 health (was 3 for 6); Cursed Hoard's pockets 9 gold (was 11) and its safe coins 4 (was 2); drills for everyone 4 gold (was 6), for one fighter +45% attack speed (was 30).
+- **Chess Court** captures 155, 160, 160% (was 170, 175, 175), stun 0.35s (was 0.4). **Frostborn** frost 13/29/44 at four and 20/44/62 at six (was 13/31/50 and 21/48/72).
+- **Pale Empress**: a second 2★ Deadeye beside her instead of the 3★ Wraith Archer.
+
+| Check | Before | After |
+|---|---|---|
+| Act 1 cleared by runs that always wager (52% avoiding pits, 54% drafting) | 37% | 53% |
+| Runs won buying the inn's slot (33% never buying) | 44% | 38% |
+| Best card option over the worst, floors reached: bridge, hoard, training grounds | 1.2, 2.9, 2.1 | 0.5, 1.3, 1.8 |
+| Chess Court, fights won at 1, 2, 3★ | 73, 60, 61% | 67, 55, 56% |
+| Frostborn | 59, 58, 66% | 58, 58, 65% |
+| Pale Empress, by warband: no warlord, quartermaster, fewer items | 4, 100, 0% | 18, 100, 0% |
+
+- **Act 2 and 3 bosses are otherwise left alone.** The low average (about 40%) comes from the warband with fewer items, which wins none. The strong ones win about 73% in act 2 and 60% in act 3, close to the 70 and
+  60% wanted, but they differ a lot: no warlord 25% and 82%, quartermaster 100% and 30%.
+- The bridge row leaves out the Blade option, which needs three Blades. Trading a unit away reads weak only because the test gave away the strongest unit, so those cards were not changed.
