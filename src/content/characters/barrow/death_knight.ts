@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'death_grip_death_knight',
       name: 'Death Grip',
       description:
-        'Drags the farthest enemy to him, past anyone in the way. It takes [dmg:{0.1} damage], is [stun:stunned for {0.2}s], and your summons near it turn on it.',
+        'Drags the farthest enemy to him, past anyone in the way. It takes [dmg:{0.1} damage], is [stun:stunned for {0.2}s], and your summons near it attack it.',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
