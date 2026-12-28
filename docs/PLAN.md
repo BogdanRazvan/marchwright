@@ -6831,3 +6831,19 @@ Reported by the user: the Prince "never attacks", yet his panel listed Attack, A
 
 - **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3. The rarity ladder holds.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: a finished line is never offered again (2026-12-28)
+
+Asked for by the user: once you own a unit at 3★, its line leaves the recruit row, the inn, events, quests, prisoners, bands, hoards, prizes and minigames. Selling the 3★ brings the line back; one away on a quest still counts.
+A locked row swaps a finished line's card for another unit, a reward with no such unit left pays gold, and an event can't copy a unit whose line you have at 3★. The Fighting Pit drafts for itself and is unchanged.
+
+With finished cards gone, 3★ units came easier, and the user wants them to stay hard, so that paying for rerolls still makes sense. A run now has 22 lines, was 20: 9 commons and 7 rares (were 8 and 6), 4 uniques and 2 legendaries.
+Still 5 factions. Player bot, 81 to 85 runs each, about ±6:
+
+| | Before | Finished lines leave | With 22 lines (chosen) | With 24 lines | With 6 factions, 24 lines |
+|---|---|---|---|---|---|
+| Runs won | 52% | 62% | 54% | 42% | 39% |
+| 3★ units on floor 30 | 3.0 | 2.9 | 2.7 | 2.5 | 2.4 |
+| 3★ units on floor 45 | 6.9 | 7.4 | 7.3 | 7.1 | 6.7 |
+
+Before, 57% of the recruit cards on floor 45 were of finished lines. A new line joining for each finished one gave the same 53% as 22 lines, with a rule more to explain. Saved runs keep the pool they started with.

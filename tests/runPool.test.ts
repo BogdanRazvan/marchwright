@@ -77,13 +77,13 @@ describe('the run pool draw', () => {
   });
 
   it(
-    'draws 5 factions, exactly 8/6/4/2 lines, each faction at its minimum, over 2000 seeds (AC-1, AC-2)',
+    'draws 5 factions, exactly 9/7/4/2 lines, each faction at its minimum, over 2000 seeds (AC-1, AC-2)',
     { timeout: 60_000 },
     () => {
       for (const seed of SEEDS) {
         const pool = drawRunPool(ctx, seed);
         expect(pool.factions.length).toBeGreaterThanOrEqual(5);
-        expect(rarityCounts(ctx, pool)).toEqual([8, 6, 4, 2]);
+        expect(rarityCounts(ctx, pool)).toEqual([9, 7, 4, 2]);
         for (const id of pool.lines) {
           const u = ctx.content.db.units[id]!;
           expect(u.stars).toBe(1);

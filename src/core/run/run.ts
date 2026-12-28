@@ -60,7 +60,15 @@ import { rollBossPrize } from './prize';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
 import { craftItem, equipItem, fuseInventory, unequipItem } from './items';
-import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollUnitOffer } from './offers';
+import {
+  finishedLines,
+  itemPool,
+  openLines,
+  playerUnitPool,
+  rollInn,
+  rollItemOffer,
+  rollUnitOffer,
+} from './offers';
 import { drawRunPool } from './pool';
 import { rollSmithy, smithyReforge, smithySplit } from './smithy';
 import {
@@ -778,7 +786,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'siege':
       enterSiege(ctx, s, act, node);
       settleBoard(ctx, s, s.phase.kind === 'prepare' ? s.phase.terrain : undefined);
-      if (s.recruitRow?.locked) s.recruitRow.locked = false;
+      if (s.recruitRow?.locked) keepRow(ctx, s, node.floor);
       else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
       return;
     case 'battle':
@@ -820,7 +828,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       });
       settleBoard(ctx, s, ground?.terrain);
       // The recruit row (spec 0037): a locked one comes back once, else a fresh one.
-      if (s.recruitRow?.locked) s.recruitRow.locked = false;
+      if (s.recruitRow?.locked) keepRow(ctx, s, node.floor);
       else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
       return;
     }
@@ -846,7 +854,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       s.phase = mut<Phase>({
         kind: 'inn',
         node: id,
-        offers: stream(s, 'offers', (r) => rollInn(ctx, node.floor, r, s.pool.lines)),
+        offers: stream(s, 'offers', (r) => rollInn(ctx, node.floor, r, openLines(ctx, s))),
         slot: { price: ctx.config.places.inn.slotPrice, sold: false },
       });
       return;
@@ -870,7 +878,15 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       // An event that rolls its cards on arrival (spec 0109): the forge, the crates.
       const def = ctx.content.db.events[event];
       const rolled = def?.roll ? rollPlace(ctx, s, def, node) : undefined;
-      s.phase = mut<Phase>({ kind: 'event', node: id, event, chosen: null, ...(rolled ? { rolled } : {}) });
+      const finished = [...finishedLines(ctx, s)];
+      s.phase = mut<Phase>({
+        kind: 'event',
+        node: id,
+        event,
+        chosen: null,
+        ...(rolled ? { rolled } : {}),
+        ...(finished.length ? { finished } : {}),
+      });
       return;
     }
     case 'quest':
@@ -1160,10 +1176,29 @@ function backToPlace(
   });
 }
 
+/** A locked row comes back once; a line you brought to 3★ since then gives its card to another unit. */
+function keepRow(ctx: GameCtx, s: Draft, floor: number): void {
+  const row = s.recruitRow;
+  if (!row) return;
+  row.locked = false;
+  const done = finishedLines(ctx, s);
+  const stale = row.offers.filter((o) => !o.sold && done.has(o.id));
+  if (!stale.length) return;
+  const lines = openLines(ctx, s).filter((id) => !row.offers.some((o) => o.id === id));
+  const fresh = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, stale.length, r, lines));
+  stale.forEach((o, i) => {
+    const id = fresh[i];
+    if (id === undefined) return;
+    // A shop tax stays on the card.
+    o.cost += (ctx.content.db.units[id]?.cost ?? 0) - (ctx.content.db.units[o.id]?.cost ?? 0);
+    o.id = id;
+  });
+}
+
 /** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in gold at their cost. */
 function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
   const rc = ctx.config.economy.recruit;
-  const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r, s.pool.lines));
+  const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r, openLines(ctx, s)));
   // A shop tax an event left (spec 0109) adds to each price for a few recruit rows.
   const tax = heldOmen(s, 'shopTax');
   if (tax) {
@@ -1319,7 +1354,7 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       // drops a choice whose trait the pool lacks at this cost.
       const pool = playerUnitPool(ctx, {
         cost: o.cost,
-        lines: s.pool.lines,
+        lines: openLines(ctx, s),
         ...(o.trait ? { trait: o.trait } : {}),
       });
       if (!pool.length) {

@@ -16,7 +16,7 @@ import { healthLoss } from './loss';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
 import { unlockedFactions, unlockedFoes } from './pool';
-import { itemPool, playerUnitPool, rollUnitOffer } from './offers';
+import { finishedLines, itemPool, openLines, playerUnitPool, rollUnitOffer } from './offers';
 import {
   boardUnits,
   canJoin,
@@ -115,7 +115,7 @@ function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
       return { kind: 'hoard', items: stream(s, 'rewards', (r) => r.shuffle(pool).slice(0, h.itemChoices)) };
   }
   if (node.prize === 'unit') {
-    const pool = playerUnitPool(ctx, { rarity: h.unitRarity, lines: s.pool.lines });
+    const pool = playerUnitPool(ctx, { rarity: h.unitRarity, lines: openLines(ctx, s) });
     if (pool.length) return { kind: 'hoard', unit: stream(s, 'places', (r) => r.pick(pool)) };
   }
   return { kind: 'hoard', gold: hoardGold(ctx, s, node.floor) };
@@ -219,7 +219,7 @@ function rollPrisoner(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   const factions = guardFactions(ctx, s);
   return stream(s, 'places', (r) => ({
     kind: 'prisoner' as const,
-    unit: rollUnitOffer(ctx, node.floor, 1, r, s.pool.lines)[0]!,
+    unit: rollUnitOffer(ctx, node.floor, 1, r, openLines(ctx, s))[0]!,
     guards: r.pick(factions),
   }));
 }
@@ -274,8 +274,12 @@ function rollBand(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
     }
     // What the band offers comes from the run pool when it can; its fighters stay its own.
     const list = band.deal === 'trade' && band.trades?.length ? band.trades : band.members;
-    const inPool = list.filter((id) => s.pool.lines.includes(ctx.content.lineRoot.get(id) ?? id));
-    const offer = r.pick(inPool.length ? inPool : list);
+    const root = (id: UnitId): UnitId => ctx.content.lineRoot.get(id) ?? id;
+    const lines = openLines(ctx, s);
+    const inPool = list.filter((id) => lines.includes(root(id)));
+    const done = finishedLines(ctx, s);
+    const unfinished = list.filter((id) => !done.has(root(id)));
+    const offer = r.pick(inPool.length ? inPool : unfinished.length ? unfinished : list);
     const duel = r.pick(ctx.config.places.encounter.duelSizes);
     return { kind: 'band' as const, band: band.id, members, champion, offer, duel };
   });
@@ -320,18 +324,24 @@ export function duelPrize(
 }
 
 /** The choices an event offers: its own, or for a place, the ones made from what it rolled. */
-export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event' | 'rolled' | 'node'>) {
+export function eventChoices(
+  ctx: GameCtx,
+  s: State,
+  ph: Pick<EventPhase, 'event' | 'rolled' | 'node' | 'finished'>,
+) {
   const def = ctx.content.db.events[ph.event];
   if (!def) return [];
   // A choice that recruits a line outside the run pool is not offered (spec 0032), nor one that promises
-  // a unit of a faction or class at a cost the pool has none of.
+  // a unit of a faction or class at a cost the pool has none of. Lines finished on arrival count as outside;
+  // not ones finished since, or the chosen card's index would shift when its own unit makes the 3★.
+  const lines = s.pool.lines.filter((id) => !ph.finished?.includes(id));
   const outside = (c: EventChoice): boolean =>
     c.outcomes.some(
       (o) =>
-        (o.kind === 'recruit' && !s.pool.lines.includes(ctx.content.lineRoot.get(o.unit) ?? o.unit)) ||
+        (o.kind === 'recruit' && !lines.includes(ctx.content.lineRoot.get(o.unit) ?? o.unit)) ||
         (o.kind === 'randomUnit' &&
           o.trait !== undefined &&
-          playerUnitPool(ctx, { cost: o.cost, trait: o.trait, lines: s.pool.lines }).length === 0),
+          playerUnitPool(ctx, { cost: o.cost, trait: o.trait, lines }).length === 0),
     );
   const ev: EventDef = def.choices.some(outside)
     ? { ...def, choices: def.choices.filter((c) => !outside(c)) }
@@ -683,10 +693,16 @@ function worstHealthCost(choice: EventChoice): number {
   return sum(choice.outcomes);
 }
 
+/** Whether these outcomes may give a copy of the picked unit. */
+const copies = (outcomes: EventChoice['outcomes']): boolean =>
+  outcomes.some((o) => o.kind === 'copyPicked' || (o.kind === 'gamble' && copies(o.win)));
+
 /** Why this unit can't be the one a choice is made with, or null. */
 export function pickBlocked(ctx: GameCtx, s: State, choice: EventChoice, uid: UnitUid): string | null {
   const u = s.units.find((x) => x.uid === uid);
   if (!u) return 'No such unit';
+  if (copies(choice.outcomes) && finishedLines(ctx, s).has(ctx.content.lineRoot.get(u.def) ?? u.def))
+    return 'You have it at 3★ already';
   if (choice.pick === 'any' || !choice.pick) return null;
   if (u.slot.kind === 'board' && boardUnits(s).length <= 1) return 'Not your last unit on the board';
   if (s.units.length <= 1) return 'Not your last unit';
@@ -865,12 +881,17 @@ function questRewards(
         const odds = ctx.config.economy.rarityOdds[runFloor - 1] ?? [];
         const pool =
           r.kind === 'randomUnit'
-            ? playerUnitPool(ctx, { cost: r.cost, lines: s.pool.lines })
-            : playerUnitPool(ctx, { lines: s.pool.lines }).filter((id) => {
+            ? playerUnitPool(ctx, { cost: r.cost, lines: openLines(ctx, s) })
+            : playerUnitPool(ctx, { lines: openLines(ctx, s) }).filter((id) => {
                 const d = ctx.content.db.units[id];
                 return d !== undefined && d.faction === faction && (odds[d.rarity - 1] ?? 0) > 0;
               });
-        if (!pool.length) break;
+        // No such line left to finish: its worth in gold instead.
+        if (!pool.length) {
+          const worth = r.kind === 'randomUnit' ? r.cost : (ctx.content.db.units[u.def]?.cost ?? 1);
+          s.gold += worth * ctx.config.units.goldPerCost;
+          break;
+        }
         const id = stream(s, 'places', (g) => g.pick(pool));
         if (canJoin(ctx, s, id, runFloor)) joinUnit(ctx, s, id, runFloor);
         else s.gold += (ctx.content.db.units[id]?.cost ?? 1) * ctx.config.units.goldPerCost;

@@ -8,7 +8,7 @@ import type { GameCtx } from '../context';
 import type { MapNode } from '../map/types';
 import type { Rng } from '../rng';
 import { fail, type Draft } from '../run/draft';
-import { rollUnitOffer } from '../run/offers';
+import { openLines, rollUnitOffer } from '../run/offers';
 import { canJoin, joinUnit } from '../run/roster';
 import { mut, stream } from '../run/stream';
 import type { MinigamePhase, MinigameSetup, MinigameState, PanelGame, Phase, SkillGame } from '../run/types';
@@ -33,7 +33,7 @@ export function rollPanel(ctx: GameCtx, s: Draft, game: PanelGame, node: MapNode
         return { game, rolls: Array.from({ length: n }, () => r.int(0, cfg.bones.faces.length - 1)) };
       }
       case 'memory': {
-        const units = rollUnitOffer(ctx, node.floor, cfg.memory.pairs, r, s.pool.lines);
+        const units = rollUnitOffer(ctx, node.floor, cfg.memory.pairs, r, openLines(ctx, s));
         const cards = r.shuffle([...units, ...units]);
         return { game, cards, prize: units.length ? r.pick(units) : null };
       }

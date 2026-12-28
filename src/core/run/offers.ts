@@ -1,7 +1,7 @@
 import type { GameCtx } from '../context';
 import type { ItemId, TraitId, UnitId } from '../ids';
 import type { Rng } from '../rng';
-import type { Offer } from './types';
+import type { Offer, RunState } from './types';
 
 /**
  * Units that can be offered: unlocked 1 star player units, optionally of one rarity or one cost, and only
@@ -24,6 +24,24 @@ export function playerUnitPool(
     )
     .map((u) => u.id)
     .sort();
+}
+
+/** The lines you own at 3★ (a unit away on a quest counts), by their 1 star unit. */
+export function finishedLines(ctx: GameCtx, s: Pick<RunState, 'units' | 'away'>): ReadonlySet<UnitId> {
+  const out = new Set<UnitId>();
+  for (const { def } of s.away ? [...s.units, s.away.unit] : s.units)
+    if ((ctx.content.db.units[def]?.stars ?? 0) >= 3) out.add(ctx.content.lineRoot.get(def) ?? def);
+  return out;
+}
+
+/**
+ * The run pool's lines still on offer: a line you own at 3★ is finished and no recruit, shop, event or reward
+ * gives it any more. Selling the unit opens its line again. With every line finished, the whole pool.
+ */
+export function openLines(ctx: GameCtx, s: Pick<RunState, 'pool' | 'units' | 'away'>): readonly UnitId[] {
+  const done = finishedLines(ctx, s);
+  const open = s.pool.lines.filter((id) => !done.has(id));
+  return open.length ? open : s.pool.lines;
 }
 
 /** Every item of a tier that can be rolled: never a relic (spec 0153), the one gate for all item sources. */

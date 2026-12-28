@@ -7,7 +7,7 @@
  */
 import type { GameCtx } from '../context';
 import { fail } from '../run/draft';
-import { itemPool, rollUnitOffer } from '../run/offers';
+import { itemPool, openLines, rollUnitOffer } from '../run/offers';
 import { canJoin, joinUnit } from '../run/roster';
 import type { PlaceGameSetup } from '../run/types';
 import { endGame, isNum, payNow, recList, whole, type PlaceGameRules } from './placeRules';
@@ -43,7 +43,7 @@ export const auction: PlaceGameRules<'auction'> = {
     const cfg = ctx.config.places.minigame.auction;
     const parts = itemPool(ctx, cfg.itemTier);
     const made = itemPool(ctx, cfg.itemTier + 1);
-    const unit = rollUnitOffer(ctx, node.floor, 1, r, s.pool.lines)[0];
+    const unit = rollUnitOffer(ctx, node.floor, 1, r, openLines(ctx, s))[0];
     const lots: AuctionLot[] = [];
     if (parts.length) lots.push({ kind: 'item', id: r.pick(parts) });
     if (unit) lots.push({ kind: 'unit', id: unit });

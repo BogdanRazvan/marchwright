@@ -185,7 +185,7 @@ final rules once.
   taken: `src/ui/hoverLine.ts` exports the whole line as a set.) A new content check: a unit has at most
   one parent (no two units evolve into the same one), so the walk is well defined.
 - Config `run.pool` in `src/content/config.ts`:
-  `{ counts: { 5: [8, 6, 4, 2], 4: [6, 5, 3, 2] }, fiveFrom: 6, tries: 50 }`
+  `{ counts: { 5: [9, 7, 4, 2], 4: [6, 5, 3, 2] }, fiveFrom: 6, tries: 50 }` (22 lines since 2026-12-28, was 20: a line owned at 3★ leaves the offers)
   (`fiveFrom`: unlocked factions needed for 5 factions a game).
 
 **The draw** (`drawRunPool(ctx, seed)` in a new `src/core/run/pool.ts`, pure, its own `Rng` from

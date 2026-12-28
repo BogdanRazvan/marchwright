@@ -147,6 +147,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Warlords (spec 0163, `src/content/warlords.ts`) are patches over the trial's, plus fight `triggers` and a `traits` rule. Get a run's
   context with `forRun(ctx, run)`, spread `fightWarlord(ctx)` into the `BattleInput` of the player's own warband only, and pass
   `ctx.warlord?.traits` to `teamTraits` for the player's board.
+- A line owned at 3★ is finished: nothing offers it any more (`openLines` in `src/core/run/offers.ts`). Anything new that hands out a unit
+  draws from `openLines(ctx, s)`, never from `s.pool.lines`.
 - The daily run (spec 0164, `src/core/daily.ts`) is `RunState.daily`, the day it belongs to: it has its own save slot and never gets fresh
   battle dice. Anything random added to a run must come from its seeded streams, or the daily stops being the same for everyone.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,

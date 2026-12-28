@@ -342,6 +342,8 @@ export interface EventPhase {
   readonly node: NodeId;
   readonly event: EventId;
   readonly chosen: number | null;
+  /** Lines you had at 3★ on arrival, by their 1 star unit: no choice gives them. */
+  readonly finished?: readonly UnitId[];
   readonly rolled?: PlaceRoll;
   /** The chosen choice's fight and how it went (spec 0059). */
   readonly fought?: 'won' | 'lost';

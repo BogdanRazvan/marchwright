@@ -7,7 +7,7 @@ import { createRng, hashSeed, type Rng } from '../rng';
 import type { BattleUnitSetup } from '../battle/types';
 import { bossIn } from './boss';
 import type { Draft } from './draft';
-import { itemPool, playerUnitPool } from './offers';
+import { itemPool, openLines, playerUnitPool } from './offers';
 import { boardUnits, canJoin } from './roster';
 import type { PrizeCard, RunState } from './types';
 
@@ -53,10 +53,10 @@ function prizeBaseRarity(
  */
 export function prizeUnits(ctx: GameCtx, s: Draft, runFloor: number): UnitId[] {
   const top = ctx.config.units.rarities.length;
-  const want = Math.min(top, prizeBaseRarity(ctx, s.act, runFloor, s.pool.lines) + 1);
+  const want = Math.min(top, prizeBaseRarity(ctx, s.act, runFloor, openLines(ctx, s)) + 1);
   const faction = mainFaction(ctx, s);
   const poolAt = (rarity: number): UnitId[] => {
-    const all = playerUnitPool(ctx, { rarity, lines: s.pool.lines });
+    const all = playerUnitPool(ctx, { rarity, lines: openLines(ctx, s) });
     const mine = all.filter((id) => ctx.content.db.units[id]?.faction === faction);
     return faction && mine.length ? mine : all;
   };

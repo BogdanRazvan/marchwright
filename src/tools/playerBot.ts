@@ -63,6 +63,7 @@ import {
   type UnitId,
   isCaster,
 } from '../core';
+import { openLines } from '../core/run/offers';
 import { botStep, type BotLog } from './bot';
 
 /** Rule 6: items are bought only while holding more than this. */
@@ -138,7 +139,7 @@ function rowsFor(ctx: GameCtx, s: RunState, root: UnitId, copies: number): numbe
   const odds = ctx.config.economy.rarityOdds;
   const row = odds[Math.min(odds.length, floorOf(s)) - 1] ?? [];
   const total = row.reduce((a, b) => a + b, 0);
-  const same = s.pool.lines.filter((id) => defOf(ctx, id).rarity === rarity).length;
+  const same = openLines(ctx, s).filter((id) => defOf(ctx, id).rarity === rarity).length;
   if (!s.pool.lines.includes(root) || !row[rarity - 1]) return Infinity;
   const perRow = (ctx.config.economy.recruit.offerSize * (row[rarity - 1] ?? 0)) / total / Math.max(1, same);
   return copies / perRow;
