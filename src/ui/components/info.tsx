@@ -621,7 +621,16 @@ function IntoList({ nodes, depth }: { nodes: readonly IntoTree[]; depth: number 
   );
 }
 
-export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number }) {
+/** `most`: the most of this trait the run can field; tiers past it are left out. */
+export function TraitTooltip({
+  id,
+  count = 0,
+  most = Infinity,
+}: {
+  id: TraitId;
+  count?: number;
+  most?: number;
+}) {
   const t = ctx.content.db.traits[id];
   if (!t) return <div>Unknown trait</div>;
   const members = Object.values(ctx.content.db.units).filter(
@@ -635,6 +644,7 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
       </div>
       {t.blurb && <div className="tt-blurb">{t.blurb}</div>}
       {t.thresholds.map((th, i) => {
+        if (th.count > most) return null;
         const active = traitLevel(t, count) === i;
         const mods = formatMods(th.stats ?? {});
         return (
@@ -674,12 +684,15 @@ export function TraitChips({
   label,
   side,
   named = false,
+  reachable,
 }: {
   traits: readonly ActiveTrait[];
   label: string;
   side: 'player' | 'enemy';
   /** Each chip shows its synergy's name (the battle's left column, spec 0086). */
   named?: boolean;
+  /** The most each trait can count in this run (`reachableTraits`): tiers past it are not drawn. */
+  reachable?: ReadonlyMap<TraitId, number>;
 }) {
   // No synergy on the side: no label and no "None", the column stays empty.
   if (traits.length === 0) return null;
@@ -691,9 +704,13 @@ export function TraitChips({
         const def = ctx.content.db.traits[t.trait];
         if (!def) return null;
         const color = factionColors[t.trait];
-        const next = def.thresholds.find((th) => th.count > t.count)?.count;
+        const most = reachable ? Math.max(t.count, reachable.get(t.trait) ?? 0) : Infinity;
+        const tiers = def.thresholds.filter((th) => th.count <= most);
+        // No bonus of this trait is possible in this run: no chip.
+        if (tiers.length === 0) return null;
+        const next = tiers.find((th) => th.count > t.count)?.count;
         return (
-          <Tip key={t.trait} content={<TraitTooltip id={t.trait} count={t.count} />}>
+          <Tip key={t.trait} content={<TraitTooltip id={t.trait} count={t.count} most={most} />}>
             <span
               className={`trait-chip ${t.level >= 0 ? 'active' : ''}`}
               style={color ? ({ '--tc': color } as CSSVars) : undefined}
@@ -702,7 +719,7 @@ export function TraitChips({
               <img src={assetUrl('trait', t.trait)} width={34} height={34} alt="" draggable={false} />
               <span className="tc-body">
                 {named && <span className="tc-name">{def.name}</span>}
-                <TierDots thresholds={def.thresholds} count={t.count} />
+                <TierDots thresholds={tiers} count={t.count} />
               </span>
             </span>
           </Tip>

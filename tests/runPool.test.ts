@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { buildContentIndex, ContentError } from '../src/core/content';
-import { createRng, drawRunPool, teamTraits, type GameCtx, type RunPool, type RunState } from '../src/core';
+import {
+  createRng,
+  drawRunPool,
+  reachableTraits,
+  teamTraits,
+  type GameCtx,
+  type RunPool,
+  type RunState,
+} from '../src/core';
 import { actFloorOffset } from '../src/core/run/acts';
 import { generateEnemies } from '../src/core/run/enemies';
 import { rollPit } from '../src/core/minigames/pit';
@@ -324,5 +332,37 @@ describe('enemies come only from unlocked factions', () => {
     const outside = (seed: number): boolean =>
       [...seen].some((f) => !newRun(ctx, seed).pool.factions.includes(f));
     expect([1, 2, 3, 4, 5, 6, 7, 8].some(outside)).toBe(true);
+  });
+});
+
+describe('the synergies a run can reach', () => {
+  const hours = (c: GameCtx): string[] =>
+    Object.values(c.content.db.units)
+      .filter((u) => u.faction === 'hourglass' && u.pool === 'player' && u.stars === 1)
+      .map((u) => u.id);
+  const run = newRun(ctx, 1);
+  const withPool = (lines: string[], units: RunState['units'] = []): RunState => ({
+    ...run,
+    units,
+    pool: { factions: ['hourglass'], lines },
+  });
+
+  it('counts each line of the pool once, evolutions included', () => {
+    const five = hours(ctx).slice(0, 5);
+    expect(reachableTraits(ctx, withPool(five)).get('hourglass')).toBe(5);
+    expect(reachableTraits(ctx, withPool(five)).has('northmen')).toBe(false);
+  });
+
+  it('counts an owned unit from outside the pool', () => {
+    const owned = { ...run.units[0]!, def: 'berserker' };
+    expect(reachableTraits(ctx, withPool(hours(ctx).slice(0, 5), [owned])).get('northmen')).toBe(1);
+  });
+
+  it("counts the warlord's extra", () => {
+    const led: GameCtx = {
+      ...ctx,
+      warlord: { ...config.warlords[0]!, traits: { from: 1, plus: 1 } },
+    };
+    expect(reachableTraits(led, withPool(hours(ctx).slice(0, 5))).get('hourglass')).toBe(6);
   });
 });

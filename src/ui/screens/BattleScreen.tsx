@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FightEventChip } from '../components/FightEventDialog';
 import { useSimulation } from '../simulation';
-import { hoardAtStake, teamTraits, warlordDef, type BattleResult, type SiegeStage } from '../../core';
+import {
+  hoardAtStake,
+  reachableTraits,
+  teamTraits,
+  warlordDef,
+  type BattleResult,
+  type SiegeStage,
+} from '../../core';
 import { placeFightLabel, SIEGE_FIGHTS } from '../format';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
@@ -221,6 +228,12 @@ export function BattleScreen() {
     [phase, ctx],
   );
 
+  // A minigame's fight has a side of its own, not drawn from the run's pool: it shows every tier.
+  const reachable = useMemo(
+    () => (run && phase && !phase.minigame ? reachableTraits(ctx, run) : undefined),
+    [run, phase, ctx],
+  );
+
   // The fight's sting (spec 0041): the battle music gives way to victory or defeat.
   const won = phase?.won;
   useEffect(() => {
@@ -323,7 +336,13 @@ export function BattleScreen() {
         {boss && <BossBar ref={bossBar} def={boss} />}
         {banner && <BossBanner key={banner.id} text={banner.text} />}
         <div className="battle-synergies player">
-          <TraitChips traits={traits.player} label="Your synergies" side="player" named />
+          <TraitChips
+            traits={traits.player}
+            label="Your synergies"
+            side="player"
+            named
+            {...(reachable && { reachable })}
+          />
         </div>
         {/* The right column: the enemy's synergies, then the damage board (spec 0073) to the bottom. */}
         <div className="battle-side">

@@ -116,6 +116,7 @@ export {
   boardUnits,
   benchUnits,
   boardTraits,
+  reachableTraits,
   sellValue,
   canAcquire,
   isPlayerCell,

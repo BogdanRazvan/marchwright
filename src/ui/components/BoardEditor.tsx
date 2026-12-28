@@ -11,6 +11,7 @@ import {
   BOARD_W,
   HALF,
   boardTraits,
+  reachableTraits,
   cannonCell,
   cannonOf,
   cannonSpot,
@@ -229,6 +230,7 @@ export function BoardEditor({
         : u.slot.kind === 'bench' && u.slot.index === slot.index,
     );
   const traits = boardTraits(ctx, run);
+  const reachable = reachableTraits(ctx, run);
   const boardCount = run.units.filter((u) => u.slot.kind === 'board').length;
   const max = teamSize(ctx, run);
   const selectedItem = selection?.kind === 'item' ? run.inventory[selection.index] : undefined;
@@ -806,7 +808,7 @@ export function BoardEditor({
             )}
           </div>
           <div className="battle-synergies player">
-            <TraitChips traits={traits} label="Your synergies" side="player" />
+            <TraitChips traits={traits} label="Your synergies" side="player" reachable={reachable} />
           </div>
           {selectedUnit && (
             /* The picked unit's full card, over your synergies (replaces the hover card, 2026-12-06). */
@@ -914,7 +916,7 @@ export function BoardEditor({
     <div className={`board-editor ${enemy ? 'with-enemy' : ''}`}>
       {showTraits && (
         <div className="side-col left">
-          <TraitChips traits={traits} label="Your synergies" side="player" named />
+          <TraitChips traits={traits} label="Your synergies" side="player" reachable={reachable} named />
           {enemy && <TraitChips traits={enemyTraits} label="Enemy synergies" side="enemy" named />}
         </div>
       )}

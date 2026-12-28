@@ -2,7 +2,7 @@ import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 import type { TraitRule } from '../config/types';
 import type { GameCtx } from '../context';
 import { cannonSpot, COLUMN_ORDER, isPlayerCell, PLAYER_ROWS } from '../board';
-import type { Cell, ItemId, UnitId, UnitUid } from '../ids';
+import type { Cell, ItemId, TraitId, UnitId, UnitUid } from '../ids';
 import type { RunState } from './types';
 import { addMods } from '../scalar';
 import { teamTraits, unitValue } from '../units';
@@ -56,6 +56,18 @@ export function boardTraits(ctx: GameCtx, state: RunState): ReturnType<typeof te
     boardUnits(state).map((u) => u.def),
     ctx.warlord?.traits,
   );
+}
+
+/**
+ * The most each trait can count in this run: every line of the run's pool, plus any unit you own from
+ * outside it, on the board at once. A trait no line has is missing.
+ */
+export function reachableTraits(ctx: GameCtx, state: RunState): ReadonlyMap<TraitId, number> {
+  const { db, lineRoot } = ctx.content;
+  const root = (id: UnitId): UnitId => lineRoot.get(id) ?? id;
+  const lines = new Set([...state.pool.lines, ...state.units.map((u) => u.def)].map(root));
+  const all = Object.keys(db.units).filter((id) => lines.has(root(id)));
+  return new Map(teamTraits(ctx.content, all, ctx.warlord?.traits).map((t) => [t.trait, t.count]));
 }
 
 export function slotEquals(a: Slot, b: Slot): boolean {

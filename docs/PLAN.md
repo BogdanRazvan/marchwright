@@ -6786,6 +6786,12 @@ cultists won 7% of their fights.
 - **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3.
 - The match model and the bank of even matches were rebuilt.
 
+## Change: synergies show only the tiers this run can reach (2026-12-28)
+
+Asked for by the user. A tier that needs more lines than the run's pool holds is no longer drawn: with five Hourglass Monks in the run, their chip shows four dots, not six. `reachableTraits` counts the pool's lines, units
+owned from outside it and the warlord's extra. It applies to your synergies at the board, in the fight and in the army menu, their tooltips, and the target count on recruit cards. A trait with no reachable tier has no chip.
+The enemy's synergies, the Fighting Pit and the testing area don't use the run's pool and still show every tier.
+
 ## Change: the Dragon Cult's other three passives work without the egg (2026-12-28)
 
 Asked for by the user, without making the faction overpowered: the Scale Guard, the kobolds and the Hoard Keeper get a use of their own, and the dragons pay for it.

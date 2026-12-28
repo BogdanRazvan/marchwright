@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BOARD_W, boardTraits, PLAYER_ROWS, teamSize, type OwnedUnit } from '../../core';
+import { BOARD_W, boardTraits, PLAYER_ROWS, reachableTraits, teamSize, type OwnedUnit } from '../../core';
 import { stars } from '../format';
 import { keyLabel, useKeys } from '../keys';
 import { useGame } from '../store';
@@ -40,6 +40,7 @@ export function ArmyMenu() {
   const board = run.units.filter((u) => u.slot.kind === 'board');
   const bench = run.units.filter((u) => u.slot.kind === 'bench');
   const traits = boardTraits(ctx, run);
+  const reachable = reachableTraits(ctx, run);
   const max = teamSize(ctx, run);
   const { benchSize } = ctx.config.run;
   // On the map the Warband key opens the full board instead.
@@ -77,7 +78,7 @@ export function ArmyMenu() {
         <section className="army-drop plate" aria-label="Your army and synergies">
           <div className="army-traits">
             {traits.length > 0 ? (
-              <TraitChips traits={traits} label="Your synergies" side="player" named />
+              <TraitChips traits={traits} label="Your synergies" side="player" reachable={reachable} named />
             ) : (
               <>
                 <div className="panel-title">Synergies</div>

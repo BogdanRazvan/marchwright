@@ -5,6 +5,7 @@ import {
   canAcquire,
   copiesToEvolve,
   hoardAtStake,
+  reachableTraits,
   teamTraits,
   traitsOf,
   currentAct,
@@ -67,9 +68,13 @@ function recruitTraits(def: UnitId): RecruitTrait[] {
   // Bonuses count lines (spec 0032): a recruit adds one only when no unit of its line is on the board.
   const root = (id: UnitId): UnitId => ctx.content.lineRoot.get(id) ?? id;
   const adds = !line.some((id) => root(id) === root(def));
+  const reachable = reachableTraits(ctx, run);
   return traitsOf(d).map((id) => {
     const count = counts.find((t) => t.trait === id)?.count ?? 0;
-    const ths = ctx.content.db.traits[id]?.thresholds ?? [];
+    const all = ctx.content.db.traits[id]?.thresholds ?? [];
+    // Only the tiers this run can reach; with none, the first one still says what the trait asks for.
+    const open = all.filter((th) => th.count <= (reachable.get(id) ?? 0));
+    const ths = open.length ? open : all.slice(0, 1);
     const next = ths.find((th) => th.count > count)?.count ?? ths[ths.length - 1]?.count ?? count;
     return { id, count, next, adds };
   });
