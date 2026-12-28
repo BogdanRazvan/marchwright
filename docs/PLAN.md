@@ -6672,3 +6672,18 @@ Asked for by the user, with "very minor buffs": the Dragon Cult, Unlit, Dreamwal
   Moonbound 6 stay over, as before.
 - **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 89, 42, 37% > 89, 42, 40%.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: Moonbound buffed a bit more (2026-12-28)
+
+Asked for by the user: after the last change Moonbound still won the fewest fights. Units again, as the moonrise at six is already over budget: health and attack damage +3% at 1★, +4% at 2★ and +6% at 3★, where they were
+weakest (Wolf King +3%). Left alone: the Moon Priestess, the Howling Seer and the Pack Stalker, already the top of their rarity; the Pack Stalker broke the rarity ladder with it.
+
+| Moonbound, fights won (same test as above, ±1) | All | 1★ | 2★ | 3★ |
+|---|---|---|---|---|
+| Before | 41.0% | 45% | 42% | 37% |
+| After | 45.3% | 48% | 45% | 42% |
+
+- They are now level with the Bramble Pact (45.3%) and the Chess Court (44.9%).
+- **Bonus budget** (`npm run factions`): 4.1% at three, inside; 7.5% at six (was 7.3), over as before.
+- **Difficulty** (`npm run gauntlet`): unchanged, 89, 42, 40% against the bosses of acts 1, 2, 3.
+- The match model and the bank of even matches were rebuilt.
