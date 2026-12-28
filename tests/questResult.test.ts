@@ -41,7 +41,7 @@ describe('a settled quest board', () => {
     const { run } = useGame.getState();
     expect(run?.phase.kind).toBe('map');
     expect(run?.away?.unit.uid).toBe(2);
-    expect(run?.gold).toBe(24);
+    expect(run?.gold).toBe(27);
   });
 
   it('does the same after Leave', () => {

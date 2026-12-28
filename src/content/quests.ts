@@ -51,7 +51,7 @@ export const quests: Record<string, QuestDef> = {
     text: 'A chest of tribute must reach a hall of your unit’s own people.',
     acts: ['act1', 'act2', 'act3'],
     minFloor: 3,
-    cost: 6,
+    cost: 3,
     rewards: [{ kind: 'recruit' }],
   },
   walk_barrows: {

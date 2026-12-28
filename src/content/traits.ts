@@ -242,14 +242,14 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill([15, 35, 62])],
+        triggers: [chill([13, 31, 50])],
       }),
       tier({
         count: 6,
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Frostborn have {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill([24, 54, 90])],
+        triggers: [chill([21, 48, 72])],
         memberStats: { pct: { attackDamage: 20 } },
       }),
     ],
@@ -382,7 +382,7 @@ export const traits: Record<string, TraitDef> = {
                     buff: {
                       id: 'sandstorm',
                       durationSec: 4,
-                      stats: { flat: { missChance: 0.6 } },
+                      stats: { flat: { missChance: 0.64 } },
                       stacking: 'refresh',
                     },
                   },
@@ -523,21 +523,21 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Dragon Whelp, as strong as your cultist with the most stars. If enemies break it first, it never hatches.',
-        egg: { unit: 'dragon_egg', hatch: 'dragon_whelp', feed: 13, starPct: [0, 130, 280] },
+        egg: { unit: 'dragon_egg', hatch: 'dragon_whelp', feed: 13, starPct: [0, 155, 360] },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Drake, as strong as your cultist with the most stars. If enemies break it first, it never hatches.',
-        egg: { unit: 'dragon_egg', hatch: 'drake', feed: 12, starPct: [0, 60, 160] },
+        egg: { unit: 'dragon_egg', hatch: 'drake', feed: 13, starPct: [15, 90, 250] },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Great Dragon, as strong as your cultist with the most stars. If enemies break it first, it never hatches.',
-        egg: { unit: 'dragon_egg', hatch: 'great_dragon', feed: 9, starPct: [0, 60, 130] },
+        egg: { unit: 'dragon_egg', hatch: 'great_dragon', feed: 10, starPct: [20, 100, 240] },
       }),
     ],
   },
@@ -635,21 +635,21 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Members move as their pieces: a knight leaps in an L, bishops, rooks and queens slide any distance in the time of one step. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage.',
-        chess: { capturePct: 180 },
+        chess: { capturePct: 170 },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'Members move as their pieces. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage, and a stun for {chess.checkStunSec}s.',
-        chess: { capturePct: 190, checkStunSec: 0.5 },
+        chess: { capturePct: 175, checkStunSec: 0.4 },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'Members move as their pieces; a capture deals {chess.capturePct}% more and stuns for {chess.checkStunSec}s. Members have {chess.royalPct}% more health and attack damage until their last king falls.',
-        chess: { capturePct: 190, checkStunSec: 0.5, royalPct: 3 },
+        chess: { capturePct: 175, checkStunSec: 0.4, royalPct: 3 },
         memberStats: { pct: { maxHp: 3, attackDamage: 3 } },
       }),
     ],
@@ -775,7 +775,7 @@ export const traits: Record<string, TraitDef> = {
             steps: [
               {
                 target: { kind: 'self' },
-                effects: [{ type: 'shield', whole: true, amount: { pct: { of: 'selfMaxHp', value: 12 } } }],
+                effects: [{ type: 'shield', whole: true, amount: { pct: { of: 'selfMaxHp', value: 18 } } }],
               },
             ],
           },

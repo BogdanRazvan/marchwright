@@ -224,7 +224,7 @@ describe('run flow', () => {
     s = { ...s, phase: { kind: 'event', node: node.id, event: 'cursed_hoard', chosen: null } };
     expect(err(s, { type: 'leaveNode' })).toMatch(/choice/);
     s = ok(s, { type: 'eventChoose', index: 0 });
-    expect(s.gold).toBe(17);
+    expect(s.gold).toBe(14);
     // The curse waits for the fights ahead (spec 0109).
     expect(s.omens).toEqual([{ kind: 'tithe', health: -3, fights: 3 }]);
     s = ok(s, { type: 'leaveNode' });

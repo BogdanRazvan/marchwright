@@ -238,7 +238,7 @@ describe('an event’s result (spec 0109)', () => {
     s = ok(s, { type: 'eventChoose', index: card(s, 'Take two crates') });
     if (s.phase.kind !== 'event') throw new Error('left the event');
     expect(s.phase.came?.items.length).toBe(2);
-    expect(s.phase.came?.omens).toEqual([{ kind: 'tithe', gold: -2, fights: 3 }]);
+    expect(s.phase.came?.omens).toEqual([{ kind: 'tithe', gold: -1, fights: 3 }]);
     s = at('training_grounds');
     s = ok(s, { type: 'eventChoose', index: card(s, 'Drill one fighter'), uid: 1 });
     if (s.phase.kind !== 'event') throw new Error('left the event');

@@ -184,7 +184,7 @@ describe('the 13 upgrades', () => {
           at('wyvern_rider', 6, 7, mute),
           setup('t_dummy', 5, 4, { hpPct: 50, bonus: { flat: still } }),
         ],
-        [at('t_striker', 0, 3, { ...still, attackDamage: 900 })],
+        [at('t_striker', 0, 3, { ...still, attackDamage: 1200 })],
       );
       const me = uidOf(r, id);
       const fell = died(r, me)!;

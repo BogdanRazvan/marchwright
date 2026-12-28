@@ -6539,3 +6539,34 @@ Asked for by the user, after the faction and unit balance had moved their warban
 
 - The two are far apart: the run without a warlord wins 87%, the Quartermaster's 34%. The third saved warband (few items) wins none, before and after.
 - `npm run gauntlet`, which counts all three: act 3 boss 32% > 40%; everything else unchanged. The match model and the bank of even matches were rebuilt.
+
+## Change: units, factions, items and places a big test flagged (2026-12-28)
+
+Asked for by the user: many runs with random units, roads and options, then fix what is unbalanced. 7,000 bot runs (enemies 15% weaker, so more of them see acts 2 and 3) pushed at random towards or
+away from every place, faction, class and line, and took event cards, items and travelers at random 60% of the time; next to them `npm run roster` on two seeds and `npm run items`.
+
+- **Units**: the ones over 0.25 from their peers on both seeds, up 5 to 14% (Reader, Storyteller, The Last Chapter, Mirror Saint, Looking-Glass Abbess, Grand Vizier and others) or down 1 to 9% (Dao Master, Thicket
+  That Walks, Wolf King, Briar Colossus, Gravedigger, Insomniac and others). Witches were left alone, as they read too high. Dwarves +3% health and attack damage, the Sultanate's 3★ up to 5%.
+- **Dragon Cult**: what hatches is far stronger at 2★ and 3★, and at 1★ from four cultists; the egg takes 13 and 10 mana a skill at four and six (was 12, 9).
+- **Sun Sultanate** miss chance 64% (was 60). **Vanguard** at four: 18% more shield for Vanguards (was 12).
+- **Chess Court** captures 170, 175, 175% (was 180, 190, 190), stun 0.4s (was 0.5). **Frostborn** frost 13/31/50 at four and 21/48/72 at six (was 15/35/62 and 24/54/90).
+- **Items**: Tempest Crown 330 damage (was 250), Gravebinder's Ring 560 health, 35 armor, 20 attack damage (was 430, 30, 15), First King's Banner shield 6% (was 8).
+- **Fighting Pit** purse 6 and 3 (was 4 and 2). **Travelers** cost 1 over their price (was 2) and leave 3 gold when beaten (was 5).
+- **Cards**: bridge toll 3 gold (was 6), smuggler's debt 1 gold a fight (was 2), Cursed Hoard's pockets 11 gold (was 14), Carry the tribute 3 gold (was 6).
+
+| Check | Before | After |
+|---|---|---|
+| Units over 0.25 from their peers, at 1, 2, 3★ | 12, 12, 14 | 6, 7, 5 |
+| Dragon Cult, fights won at 1, 2, 3★ | 37, 32, 26% | 50, 43, 43% |
+| Sun Sultanate | 42, 37, 31% | 47, 41, 39% |
+| Dwarves | 40, 43, 43% | 46, 47, 46% |
+| Chess Court | 77, 66, 66% | 73, 60, 61% |
+| Frostborn | 64, 64, 69% | 59, 58, 66% |
+| Items off target | 3 | 0 |
+| Hiring a traveler against refusing, floors reached | -2.0 | -0.3 |
+| Act 1 cleared, seeking pits (52% avoiding them) | 48% | 54% |
+| The user's warbands against the bosses of acts 1, 2, 3 | 85, 42, 32% | 85, 39, 37% (act 3's bosses were also eased on their own) |
+
+- A few units were nudged by 1 to 5% after the unit reading. The card prices have too few samples to confirm yet.
+- **Open**: a pit's wager has no purse and does about 6 points of win rate worse than its draft. The inn's board slot is worth about 14 points, so it is always bought. Moonbound and Dreamwalkers win
+  many even fights but not more runs, so only a few Moonbound units were cut.

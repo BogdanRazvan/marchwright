@@ -120,8 +120,8 @@ export const config: GameConfig = {
   },
   fightEvents: {
     chance: 0.22,
-    travelerFee: 2,
-    travelerBounty: 5,
+    travelerFee: 1,
+    travelerBounty: 3,
     storm: { everySec: 5, hitPct: 12 },
     wind: { movePct: 40 },
     rain: { rangedPct: 30 },
@@ -314,7 +314,7 @@ export const config: GameConfig = {
       bets: [3, 6, 9],
       payMult: 2,
       // 2026-12-13: the pit paid only the bet back, about 0 gold a visit, and cost 3.6% of win rate.
-      purse: { win: 4, loss: 2 },
+      purse: { win: 6, loss: 3 },
       stars: [
         { from: 1, stars: 1 },
         { from: 10, stars: 2 },

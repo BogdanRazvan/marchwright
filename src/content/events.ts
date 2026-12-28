@@ -159,10 +159,10 @@ export const events: Record<string, EventDef> = {
     text: 'Gold coins spill from a burial mound. The air above it is too still, and something under the earth is listening.',
     choices: [
       {
-        label: 'Fill your pockets: gain 14 gold',
+        label: 'Fill your pockets: gain 11 gold',
         result: 'The coins are heavy, and so is the chill that follows you.',
         risk: 'A curse: lose 3 health after each of your next 3 fights',
-        outcomes: [gold(14), { kind: 'omen', omen: { kind: 'tithe', health: -3, fights: 3 } }],
+        outcomes: [gold(11), { kind: 'omen', omen: { kind: 'tithe', health: -3, fights: 3 } }],
       },
       {
         label: 'Speak with the dead (2 Barrow Host on your board): gain 14 gold, and no curse',
@@ -246,8 +246,8 @@ export const events: Record<string, EventDef> = {
       {
         label: 'Take two crates on credit: gain two random components',
         result: 'Two crates, no questions. The collectors will find you.',
-        risk: 'A debt: pay 2 gold after each of your next 3 fights',
-        outcomes: [component, component, { kind: 'omen', omen: { kind: 'tithe', gold: -2, fights: 3 } }],
+        risk: 'A debt: pay 1 gold after each of your next 3 fights',
+        outcomes: [component, component, { kind: 'omen', omen: { kind: 'tithe', gold: -1, fights: 3 } }],
       },
       {
         label: 'Tip off the watch: gain 6 gold',
@@ -427,10 +427,10 @@ export const events: Record<string, EventDef> = {
     text: 'A giant in mismatched armour sits on the only bridge. "Toll," he rumbles, "or a fight. I like fights."',
     choices: [
       {
-        label: 'Pay the toll (6 gold): heal 6 health on the far side',
+        label: 'Pay the toll (3 gold): heal 6 health on the far side',
         result: 'He bites the coin and lumbers off the bridge. You rest on the far bank.',
-        requires: { gold: 6 },
-        outcomes: [gold(-6), health(6)],
+        requires: { gold: 3 },
+        outcomes: [gold(-3), health(6)],
       },
       {
         label: 'Duel the giant: one of yours faces him alone. Win, and take his war hammer',

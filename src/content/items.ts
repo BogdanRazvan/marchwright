@@ -1206,7 +1206,7 @@ export const forgedItems = [
           steps: [
             {
               target: { kind: 'all', team: 'enemies' },
-              effects: [magic(250), { type: 'stun', durationSec: 1.5 }],
+              effects: [magic(330), { type: 'stun', durationSec: 1.5 }],
             },
           ],
         },
@@ -1416,7 +1416,7 @@ export const forgedItems = [
           steps: [
             {
               target: { kind: 'all', team: 'allies' },
-              effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 8 } } }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 6 } } }],
             },
           ],
         },
@@ -1498,7 +1498,7 @@ export const relics = [
   relic(
     'gravebinders_ring',
     "Gravebinder's Ring",
-    { flat: { armor: 30, maxHp: 430, attackDamage: 15 } },
+    { flat: { armor: 35, maxHp: 560, attackDamage: 20 } },
     'The first time below {0.hpThreshold%} HP: drags the farthest enemy next to the holder and [stun:roots it for {0.0.1}s].',
     atHalf({
       target: { kind: 'farthest', team: 'enemies' },
