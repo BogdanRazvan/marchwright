@@ -3,7 +3,7 @@ import { contentDb } from '../src/content';
 import { config } from '../src/content/config';
 import type { Effect } from '../src/core/effects/types';
 import { atLevel } from '../src/core/scalar';
-import { describe as render, plainSkill, unknownMarks } from '../src/core/text';
+import { describe as render, parseMarks, plainSkill, unknownMarks } from '../src/core/text';
 
 /** Skill text (spec 0051): one short line of keyword marks, for every unit. */
 const units = Object.values(contentDb.units);
@@ -121,6 +121,37 @@ describe('skill text', () => {
       expect(s.line, s.who).not.toMatch(/[{}]/);
       expect(unknownMarks(s.raw), s.who).toEqual([]);
       expect(plainSkill(s.line).length, `${s.who}: ${plainSkill(s.line)}`).toBeLessThanOrEqual(150);
+    }
+  });
+
+  it('marks every time, so it shows bold with the timer icon', () => {
+    const lv = { level: 1, ailments: config.ailments };
+    const lines = [
+      ...skills,
+      ...units.flatMap((u) =>
+        (u.bossSkills ?? []).map((k) => ({
+          who: `${u.id} ${k.id}`,
+          line: render(k.description, k, 'ability', { ...lv, level: u.stars }),
+        })),
+      ),
+      ...Object.entries(contentDb.traits).flatMap(([who, t]) =>
+        t.thresholds.map((th) => ({ who, line: render(th.description, th, 'triggers', lv) })),
+      ),
+      ...Object.entries(contentDb.items).map(([who, i]) => ({
+        who,
+        line: render(i.description, i, 'triggers', lv),
+      })),
+      ...Object.entries(contentDb.abilities).map(([who, a]) => ({
+        who,
+        line: render(a.description, a, 'ability', lv),
+      })),
+    ];
+    for (const s of lines) {
+      const plain = parseMarks(s.line)
+        .filter((p) => !p.kind)
+        .map((p) => p.text)
+        .join('|');
+      expect(plain, s.who).not.toMatch(/\d ?(s|sec|seconds?)\b/);
     }
   });
 

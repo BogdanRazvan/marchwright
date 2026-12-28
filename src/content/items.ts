@@ -269,7 +269,7 @@ export const combinedItems = [
     'second_wind',
     'Second Wind',
     ['heartstone', 'quickfeather'],
-    'The first time below {0.hpThreshold%} HP: heals {0.0.0} and gains {0.0.1.buff.stats.pct.attackSpeed}% attack speed for {0.0.1}s.',
+    'The first time below {0.hpThreshold%} HP: heals {0.0.0} and gains {0.0.1.buff.stats.pct.attackSpeed}% attack speed for [time:{0.0.1}s].',
     {
       triggers: [
         {
@@ -490,7 +490,7 @@ export const combinedItems = [
     'seers_prism',
     "Seer's Prism",
     ['focus_shard', 'hawk_lens'],
-    'Enemies hit by its skill take {0.0.0.buff.stats.flat.damageTakenMult%} more damage from everyone for {0.0.0}s.',
+    'Enemies hit by its skill take {0.0.0.buff.stats.flat.damageTakenMult%} more damage from everyone for [time:{0.0.0}s].',
     {
       triggers: [
         {
@@ -571,7 +571,7 @@ export const combinedItems = [
     'mistveil_locket',
     'Mistveil Locket',
     ['heartstone', 'ward_charm'],
-    'The first time below {0.hpThreshold%} HP: turns to mist and cannot be hurt for {0.0.0}s, and heals {0.0.1}.',
+    'The first time below {0.hpThreshold%} HP: turns to mist and cannot be hurt for [time:{0.0.0}s], and heals {0.0.1}.',
     {
       triggers: [
         {
@@ -595,7 +595,7 @@ export const combinedItems = [
     'dusk_cloak',
     'Dusk Cloak',
     ['quickfeather', 'ward_charm'],
-    'When combat begins, enemies cannot target the bearer for {0.0.0}s, or until its first attack lands. It attacks {0.0.1.buff.stats.pct.attackSpeed}% faster for the first {0.0.1}s.',
+    'When combat begins, enemies cannot target the bearer for [time:{0.0.0}s], or until its first attack lands. It attacks {0.0.1.buff.stats.pct.attackSpeed}% faster for the first [time:{0.0.1}s].',
     {
       triggers: [
         {
@@ -625,7 +625,7 @@ export const combinedItems = [
     'stillwater_bell',
     'Stillwater Bell',
     ['focus_shard', 'ward_charm'],
-    'Whenever it casts, stuns the farthest enemy for {0.0.0}s.',
+    'Whenever it casts, stuns the farthest enemy for [time:{0.0.0}s].',
     {
       triggers: [
         {
@@ -680,7 +680,7 @@ export const combinedItems = [
     'witchfinders_seal',
     "Witchfinder's Seal",
     ['ward_charm', 'hawk_lens'],
-    'Every {0.intervalSec}s, takes {0.0.0.amount} mana from the enemy with the most, who cannot cast for {0.0.1.durationSec}s.',
+    'Every [time:{0.intervalSec}s], takes {0.0.0.amount} mana from the enemy with the most, who cannot cast for [time:{0.0.1.durationSec}s].',
     {
       triggers: [
         {
@@ -771,7 +771,7 @@ export const forgedItems = [
     'briar_bastion',
     'Briar Bastion',
     ['thorn_gauntlet', 'iron_plate', 'heartstone'],
-    'When combat begins, taunts up to {0.0.target.max} enemies within {0.0.target.radius} cells for {0.0.0.durationSec}s. Reflects {1.0.0} back at attackers.',
+    'When combat begins, taunts up to {0.0.target.max} enemies within {0.0.target.radius} cells for [time:{0.0.0.durationSec}s]. Reflects {1.0.0} back at attackers.',
     {
       stats: { flat: { maxHp: 50 } },
       triggers: [
@@ -803,7 +803,7 @@ export const forgedItems = [
     'rimelight_lantern',
     'Rimelight Lantern',
     ['frost_sigil', 'focus_shard'],
-    'Every {0.intervalSec}s, freezes the nearest enemy for {0.0.0.durationSec}s and gives it [frost:{0.0.1.stacks} frost stacks].',
+    'Every [time:{0.intervalSec}s], freezes the nearest enemy for [time:{0.0.0.durationSec}s] and gives it [frost:{0.0.1.stacks} frost stacks].',
     {
       triggers: [
         {
@@ -955,7 +955,7 @@ export const forgedItems = [
     'sun_mirror',
     'Sun Mirror',
     ['mirror_buckler', 'ward_charm', 'heartstone'],
-    'When combat begins and every {1.intervalSec}s, gains a mirror: the next enemy skill that would hurt the bearer hits its caster instead. Each one sent back heals {2.0.0}.',
+    'When combat begins and every [time:{1.intervalSec}s], gains a mirror: the next enemy skill that would hurt the bearer hits its caster instead. Each one sent back heals {2.0.0}.',
     {
       triggers: [
         {
@@ -983,7 +983,7 @@ export const forgedItems = [
     'war_drum',
     'War Drum',
     ['battle_hymn', 'quickfeather'],
-    'Whenever it casts, the bearer and allies within {0.0.target.radius} cells attack {0.0.0.buff.stats.pct.attackSpeed}% faster for {0.0.0}s.',
+    'Whenever it casts, the bearer and allies within {0.0.target.radius} cells attack {0.0.0.buff.stats.pct.attackSpeed}% faster for [time:{0.0.0}s].',
     {
       stats: { flat: { attackDamage: 6 } },
       triggers: [
@@ -1061,7 +1061,7 @@ export const forgedItems = [
     'earthshaker_maul',
     'Earthshaker Maul',
     ['bulwark_plate', 'whetstone'],
-    'Every {0.everyN}th attack shakes the ground: the target and enemies next to it take {0.0.0} and are stunned for {0.0.1.durationSec}s.',
+    'Every {0.everyN}th attack shakes the ground: the target and enemies next to it take {0.0.0} and are stunned for [time:{0.0.1.durationSec}s].',
     {
       triggers: [
         {
@@ -1094,7 +1094,7 @@ export const forgedItems = [
     'comet_orb',
     'Comet Orb',
     ['archmages_orb', 'hawk_lens'],
-    '{0.0.0}s after each cast, a comet falls where enemies stand closest together: {0.0.0.effects.0.amount} as magic damage to all within {0.0.0.radius} cell.',
+    '[time:{0.0.0}s] after each cast, a comet falls where enemies stand closest together: {0.0.0.effects.0.amount} as magic damage to all within {0.0.0.radius} cell.',
     {
       triggers: [
         {
@@ -1126,7 +1126,7 @@ export const forgedItems = [
     'shepherds_crook',
     "Shepherd's Crook",
     ['lifebloom_staff', 'mana_vial'],
-    'Every {0.intervalSec}s, heals the most wounded ally for {0.0.0.amount.pct.value}% of its max HP.',
+    'Every [time:{0.intervalSec}s], heals the most wounded ally for {0.0.0.amount.pct.value}% of its max HP.',
     {
       triggers: [
         {
@@ -1146,7 +1146,7 @@ export const forgedItems = [
     'duskfang',
     'Duskfang',
     ['dusk_cloak', 'whetstone', 'whetstone'],
-    'When combat begins, enemies cannot target the bearer for {0.0.0}s, or until its first attack lands. Its first attack on each enemy deals an extra {1.0.0}.',
+    'When combat begins, enemies cannot target the bearer for [time:{0.0.0}s], or until its first attack lands. Its first attack on each enemy deals an extra {1.0.0}.',
     {
       triggers: [
         {
@@ -1197,7 +1197,7 @@ export const forgedItems = [
     'tempest_crown',
     'Tempest Crown',
     ['stormcaller_pike', 'rimelight_lantern'],
-    'Every {0.everyN}rd cast calls a storm: {0.0.0} magic damage to every enemy, then freezes them for {0.0.1.durationSec}s.',
+    'Every {0.everyN}rd cast calls a storm: {0.0.0} magic damage to every enemy, then freezes them for [time:{0.0.1.durationSec}s].',
     {
       triggers: [
         {
@@ -1253,7 +1253,7 @@ export const forgedItems = [
     'kingsfall',
     'Kingsfall',
     ['reapers_cowl', 'giantslayer'],
-    'Attacks deal an extra {0.0.0}, and kill any enemy under {0.0.0.executeBelowPct}% health (not bosses). Each kill heals {1.0.0} and makes all allies attack {1.1.0.buff.stats.pct.attackSpeed}% faster for {1.1.0}s.',
+    'Attacks deal an extra {0.0.0}, and kill any enemy under {0.0.0.executeBelowPct}% health (not bosses). Each kill heals {1.0.0} and makes all allies attack {1.1.0.buff.stats.pct.attackSpeed}% faster for [time:{1.1.0}s].',
     {
       triggers: [
         {
@@ -1302,7 +1302,7 @@ export const forgedItems = [
     'eclipse_mirror',
     'Eclipse Mirror',
     ['sun_mirror', 'moonstone_mantle'],
-    'When combat begins and every {1.intervalSec}s, the bearer and allies next to it gain a mirror: the next enemy skill that would hurt them hits its caster instead. One sent back by the bearer also stuns that caster for {2.0.0}s.',
+    'When combat begins and every [time:{1.intervalSec}s], the bearer and allies next to it gain a mirror: the next enemy skill that would hurt them hits its caster instead. One sent back by the bearer also stuns that caster for [time:{2.0.0}s].',
     {
       triggers: [
         {
@@ -1375,7 +1375,7 @@ export const forgedItems = [
     'skyfall_sceptre',
     'Skyfall Sceptre',
     ['comet_orb', 'echo_charm'],
-    '{0.0.0}s after each cast, comets fall on {0.0.target.count} random enemies: {0.0.0.effects.0.amount} as magic damage to all within {0.0.0.radius} cell, stunned for {0.0.0.effects.1.durationSec}s.',
+    '[time:{0.0.0}s] after each cast, comets fall on {0.0.target.count} random enemies: {0.0.0.effects.0.amount} as magic damage to all within {0.0.0.radius} cell, stunned for [time:{0.0.0.effects.1.durationSec}s].',
     {
       triggers: [
         {
@@ -1446,7 +1446,7 @@ export const forgedItems = [
     'everbloom',
     'Everbloom',
     ['shepherds_crook', 'phoenix_feather'],
-    'Every {0.intervalSec}s, heals every ally for {0.0.0.amount.pct.value}% of its max HP. The first time the bearer falls below {1.hpThreshold%} HP, the next killing blow on each ally leaves it at 1 health instead.',
+    'Every [time:{0.intervalSec}s], heals every ally for {0.0.0.amount.pct.value}% of its max HP. The first time the bearer falls below {1.hpThreshold%} HP, the next killing blow on each ally leaves it at 1 health instead.',
     {
       triggers: [
         {
@@ -1512,7 +1512,7 @@ export const relics = [
     'masterless_edge',
     'Masterless Edge',
     { flat: { attackDamage: 35, attackSpeed: 0.15 } },
-    'Every {0.intervalSec}s, blocks the next [shield:{0.0.0} basic attacks] on the holder.',
+    'Every [time:{0.intervalSec}s], blocks the next [shield:{0.0.0} basic attacks] on the holder.',
     {
       trigger: 'onInterval',
       intervalSec: 6,

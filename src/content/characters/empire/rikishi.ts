@@ -92,7 +92,7 @@ export default defineCharacter({
       name: 'Tsuppari',
       role: 'Shoves back the fighters who close in.',
       description:
-        'When a melee enemy hits him, he has a {0.chance%} chance to push it back {0.0.0} cell. This happens at most once every {0.cooldownSec}s.',
+        'When a melee enemy hits him, he has a {0.chance%} chance to push it back {0.0.0} cell. This happens at most once every [time:{0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onDamaged',

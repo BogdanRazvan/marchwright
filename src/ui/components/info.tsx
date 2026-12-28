@@ -451,7 +451,9 @@ export function HiddenSkills({ def, used = [] }: { def: UnitDef; used?: readonly
           <SkillText
             line={describe(k.description, k, 'ability', { level: def.stars, ailments: ctx.config.ailments })}
           />
-          <div className="dim small">Every {k.everySec}s.</div>
+          <div className="dim small">
+            <MarkedText line={`Every [time:${k.everySec}s].`} />
+          </div>
         </div>
       ))}
       {left > 0 && <div className="tt-ability dim">{hidden}</div>}

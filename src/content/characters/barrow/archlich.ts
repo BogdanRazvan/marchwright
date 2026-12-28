@@ -107,7 +107,7 @@ export default defineCharacter({
       name: 'Phylactery',
       role: 'The dead wake him.',
       description:
-        'Once a fight, he becomes a phylactery: [heal:back with {reassemble.hpPct}% health] in [time:{reassemble.sec}s], {reassemble.soonerSec}s sooner per death, unless hit {reassemble.hits} times. Whoever hits it is chained.',
+        'Once a fight, he becomes a phylactery: [heal:back with {reassemble.hpPct}% health] in [time:{reassemble.sec}s], [time:{reassemble.soonerSec}s] sooner per death, unless hit {reassemble.hits} times. Whoever hits it is chained.',
       reassemble: {
         hits: 6,
         sec: 8,

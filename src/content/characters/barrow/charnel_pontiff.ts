@@ -104,7 +104,7 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        "Every {0.intervalSec}s, kills a summon ([dmg:{0.0.0.burst.damage}] around it, back once in [time:{0.0.0.risesSec}s]) or ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max HP].",
+        "Every [time:{0.intervalSec}s], kills a summon ([dmg:{0.0.0.burst.damage}] around it, back once in [time:{0.0.0.risesSec}s]) or ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max HP].",
       triggers: [
         {
           trigger: 'onInterval',

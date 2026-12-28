@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
       description:
-        'When combat begins, leaps to the farthest enemy, [time:untouchable for {0.1.0}s]. When an ally or summon dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
+        'When combat begins, leaps to the farthest enemy, [time:untouchable for {0.1.0}s]. When an ally or summon dies, [stun:stuns her target for {1.0.0}s], at most once every [time:{1.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

@@ -7057,3 +7057,8 @@ run `npm run factions` before tuning it.
 Asked for by the user. The Death Knight's and Dread Knight's summons are now counted within 3 cells of the dragged enemy, not of the knight,
 and the Dread Knight's turn on both enemies he drags in, each on the nearer, where they all took the farthest. A summon
 out of reach now walks to that enemy for up to 3 seconds; before, it picked the nearest enemy again on its next move. Balance not measured.
+
+## Change: every time in a text shows bold with the timer icon (2026-12-28)
+
+Asked for by the user. Times such as "Every 5s" are now marked `[time:…]` on every character, faction bonus, item and boss skill, as most already
+were. `tests/skillText.test.ts` enforces it. Text only.

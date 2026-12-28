@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Phylactery',
       role: 'The dead wake him.',
       description:
-        'Once a fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] in [time:{reassemble.sec}s], {reassemble.soonerSec}s sooner for each unit that dies, unless enemies hit it {reassemble.hits} times.',
+        'Once a fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] in [time:{reassemble.sec}s], [time:{reassemble.soonerSec}s] sooner for each unit that dies, unless enemies hit it {reassemble.hits} times.',
       reassemble: { hits: 5, sec: 8, hpPct: 50, look: 'phylactery', soonerSec: 2 },
     },
   },

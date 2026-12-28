@@ -105,7 +105,7 @@ export default defineCharacter({
       name: 'Shiko',
       role: 'Stamps the ground and takes the weight out of his foes’ blows.',
       description:
-        'Every {0.intervalSec}s, enemies next to him take [dmg:{0.0.0} damage] and deal [weak:{-0.0.1.buff.stats.pct.attackDamage}% less attack damage] for [time:{0.0.1}s].',
+        'Every [time:{0.intervalSec}s], enemies next to him take [dmg:{0.0.0} damage] and deal [weak:{-0.0.1.buff.stats.pct.attackDamage}% less attack damage] for [time:{0.0.1}s].',
       triggers: [
         {
           trigger: 'onInterval',

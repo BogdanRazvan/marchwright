@@ -266,7 +266,7 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'allAllies',
         description:
-          'Amberwood attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
+          'Amberwood attacks mark prey for [time:{memberTriggers.0.steps.0.effects.0.buff.durationSec}s]. Your attacks on prey deal {0.0.0} extra.',
         triggers: [
           {
             trigger: 'onAttackHit',
@@ -301,7 +301,7 @@ export const traits: Record<string, TraitDef> = {
         count: 4,
         appliesTo: 'allAllies',
         description:
-          'Amberwood attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
+          'Amberwood attacks mark prey for [time:{memberTriggers.0.steps.0.effects.0.buff.durationSec}s]. Your attacks on prey deal {0.0.0} extra.',
         triggers: [
           {
             trigger: 'onAttackHit',
@@ -352,7 +352,7 @@ export const traits: Record<string, TraitDef> = {
         count: 5,
         appliesTo: 'members',
         description:
-          'You get a cannon to drag anywhere on your half; it is as strong as your dwarf with the most stars. Each skill a dwarf casts takes {cannon.reloadSec}s off its reload.',
+          'You get a cannon to drag anywhere on your half; it is as strong as your dwarf with the most stars. Each skill a dwarf casts takes [time:{cannon.reloadSec}s] off its reload.',
         cannon: { unit: 'dwarf_cannon', reloadSec: 1.5, starPct: [0, 200, 560] },
       }),
     ],
@@ -603,14 +603,14 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description:
-          'Once a fight, when a member would die, every member goes back {rewind.sec}s: to where it stood, with the mana and the health it had then.',
+          'Once a fight, when a member would die, every member goes back [time:{rewind.sec}s]: to where it stood, with the mana and the health it had then.',
         rewind: { sec: 3 },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
-          'Once a fight, when a member would die, every member goes back {rewind.sec}s: to where it stood, with the mana and the health it had then. Members have {memberStats.pct.maxHp}% more health and attack damage.',
+          'Once a fight, when a member would die, every member goes back [time:{rewind.sec}s]: to where it stood, with the mana and the health it had then. Members have {memberStats.pct.maxHp}% more health and attack damage.',
         rewind: { sec: 4 },
         memberStats: { pct: { maxHp: 2, attackDamage: 2 } },
       }),
@@ -618,7 +618,7 @@ export const traits: Record<string, TraitDef> = {
         count: 6,
         appliesTo: 'members',
         description:
-          'Once a fight, when a member would die, every member goes back {rewind.sec}s, and every enemy loses the mana it gained since. Members have {memberStats.pct.maxHp}% more health and attack damage.',
+          'Once a fight, when a member would die, every member goes back [time:{rewind.sec}s], and every enemy loses the mana it gained since. Members have {memberStats.pct.maxHp}% more health and attack damage.',
         rewind: { sec: 8, enemyMana: true },
         memberStats: { pct: { maxHp: 5, attackDamage: 5 } },
       }),
@@ -642,14 +642,14 @@ export const traits: Record<string, TraitDef> = {
         count: 4,
         appliesTo: 'members',
         description:
-          'Members move as their pieces. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage, and a stun for {chess.checkStunSec}s.',
+          'Members move as their pieces. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage, and a stun for [time:{chess.checkStunSec}s].',
         chess: { capturePct: 168, checkStunSec: 0.35 },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
-          'Members move as their pieces; a capture deals {chess.capturePct}% more and stuns for {chess.checkStunSec}s. Members have {chess.royalPct}% more health and attack damage until their last king falls.',
+          'Members move as their pieces; a capture deals {chess.capturePct}% more and stuns for [time:{chess.checkStunSec}s]. Members have {chess.royalPct}% more health and attack damage until their last king falls.',
         chess: { capturePct: 168, checkStunSec: 0.35, royalPct: 3 },
         memberStats: { pct: { maxHp: 3, attackDamage: 3 } },
       }),
@@ -666,14 +666,14 @@ export const traits: Record<string, TraitDef> = {
         count: 3,
         appliesTo: 'members',
         description:
-          'The enemy with the most attack damage starts asleep for {dream.openSleepSec}s. While an enemy sleeps, members are in the Dream: no waking enemy can pick them, they only pick sleepers, and deal {dream.vsSleepersPct}% more to them.',
+          'The enemy with the most attack damage starts asleep for [time:{dream.openSleepSec}s]. While an enemy sleeps, members are in the Dream: no waking enemy can pick them, they only pick sleepers, and deal {dream.vsSleepersPct}% more to them.',
         dream: { openSleepSec: 3.5, openCount: 1, vsSleepersPct: 46 },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
-          'The {dream.openCount} enemies with the most attack damage start asleep for {dream.openSleepSec}s. In the Dream members deal {dream.vsSleepersPct}% more to sleepers, and a sleeper they hit wakes stunned for {dream.wakeStunSec}s.',
+          'The {dream.openCount} enemies with the most attack damage start asleep for [time:{dream.openSleepSec}s]. In the Dream members deal {dream.vsSleepersPct}% more to sleepers, and a sleeper they hit wakes stunned for [time:{dream.wakeStunSec}s].',
         dream: { openSleepSec: 3.5, openCount: 2, wakeStunSec: 0.25, vsSleepersPct: 46 },
       }),
     ],

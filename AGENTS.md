@@ -132,6 +132,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   classes in `src/ui/styles.css`; no dark panels, black shadows or gold buttons.
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
   into a description by hand.
+- Every time in a text is marked, `[time:{0.intervalSec}s]`, so it shows bold with the timer icon.
 - Ailment damage reads one way everywhere: `[frost:{0.1.perSec}] for [time:{0.1.durationSec}s]` gives "40 frost/s for 3s"
   (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
 - An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No

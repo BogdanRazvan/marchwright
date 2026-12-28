@@ -101,7 +101,7 @@ export default defineCharacter({
       name: 'Spear Wall',
       role: 'Keeps every foe at the end of his yari.',
       description:
-        'Deals [dmg:{stats.flat.reachBonus}% more damage] from 2 cells away. An enemy that steps next to him is [stun:pushed back {0.0.0} cell] and [stun:rooted for {0.0.1}s], once every {0.cooldownSec}s.',
+        'Deals [dmg:{stats.flat.reachBonus}% more damage] from 2 cells away. An enemy that steps next to him is [stun:pushed back {0.0.0} cell] and [stun:rooted for {0.0.1}s], once every [time:{0.cooldownSec}s].',
       stats: { flat: { reachBonus: 70 } },
       triggers: [
         {
