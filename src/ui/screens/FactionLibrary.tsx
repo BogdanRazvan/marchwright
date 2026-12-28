@@ -14,6 +14,7 @@ export function FactionLibrary({ onPickUnit }: { onPickUnit: (id: UnitId) => voi
   const { ctx } = useGame();
   const traits = Object.values(ctx.content.db.traits).filter((t) => !t.id.startsWith('t_'));
   const factions = traits.filter((t) => t.kind === 'faction');
+  const gods = traits.filter((t) => t.kind === 'god');
   return (
     <div className="fl">
       <p className="head-note">
@@ -22,6 +23,17 @@ export function FactionLibrary({ onPickUnit }: { onPickUnit: (id: UnitId) => voi
       </p>
       <div className="fl-grid">
         {factions.map((t) => (
+          <TraitCard key={t.id} t={t} onPickUnit={onPickUnit} />
+        ))}
+      </div>
+      <h3 className="fl-gods">The gods</h3>
+      <p className="head-note">
+        Two of them, drawn at random, can appear in a run. From act 2, an event lets one choose a 3★ unit of
+        yours for gold. The unit keeps its faction and its class, and a god grows with each unit it has chosen
+        on your board.
+      </p>
+      <div className="fl-grid">
+        {gods.map((t) => (
           <TraitCard key={t.id} t={t} onPickUnit={onPickUnit} />
         ))}
       </div>
@@ -52,26 +64,28 @@ function TraitCard({
         <img src={assetUrl('trait', t.id)} width={56} height={56} alt="" draggable={false} />
         <div>
           <h3>{t.name}</h3>
-          <div className="fl-rule">{activationRule(t)}</div>
+          <div className="fl-rule">{t.kind === 'god' ? '1, 2 or 3 chosen units' : activationRule(t)}</div>
         </div>
       </header>
       {t.blurb && <p className="fl-blurb">{t.blurb}</p>}
-      <div className="fl-ladder" aria-label="Units on the board that switch it on">
-        {Array.from({ length: most }, (_, i) => {
-          const n = i + 1;
-          const lvl = traitLevel(t, n);
-          return (
-            <span
-              key={n}
-              className={`fl-step ${lvl >= 0 ? 'on' : ''}`}
-              style={{ '--lv': String((lvl + 1) / t.thresholds.length) } as React.CSSProperties}
-              title={lvl >= 0 ? `${n} units: tier ${lvl + 1}` : `${n} units: inactive`}
-            >
-              {n}
-            </span>
-          );
-        })}
-      </div>
+      {t.kind !== 'god' && (
+        <div className="fl-ladder" aria-label="Units on the board that switch it on">
+          {Array.from({ length: most }, (_, i) => {
+            const n = i + 1;
+            const lvl = traitLevel(t, n);
+            return (
+              <span
+                key={n}
+                className={`fl-step ${lvl >= 0 ? 'on' : ''}`}
+                style={{ '--lv': String((lvl + 1) / t.thresholds.length) } as React.CSSProperties}
+                title={lvl >= 0 ? `${n} units: tier ${lvl + 1}` : `${n} units: inactive`}
+              >
+                {n}
+              </span>
+            );
+          })}
+        </div>
+      )}
       <div className="fl-tiers">
         {t.thresholds.map((th) => {
           const mods = formatMods(th.stats ?? {});
@@ -86,7 +100,7 @@ function TraitCard({
               </span>
               <div>
                 <MarkedText line={text} />
-                <div className="dim small">
+                <div className="dim small" hidden={t.kind === 'god'}>
                   {th.appliesTo === 'allAllies' ? 'All allies' : `${t.name} units only`}
                   {mods.length > 0 && !/\d/.test(th.description + text) && ` · ${mods.join(', ')}`}
                 </div>
@@ -95,7 +109,7 @@ function TraitCard({
           );
         })}
       </div>
-      {!compact && (
+      {!compact && t.kind !== 'god' && (
         <div className="fl-members">
           <div className="dim small">
             {commons.length} recruitable 1-star unit{commons.length === 1 ? '' : 's'}, {evolved.length}{' '}

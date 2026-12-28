@@ -1,6 +1,6 @@
 /**
  * The faction and class icons (spec 0168): one simple mark on a solid coin, readable at 24 px. Factions
- * are round coins, classes square tiles. `npm run trait-art` writes them to src/assets/traits. A new
+ * are round coins, classes square tiles, gods (spec 0173) stars. `npm run trait-art` writes them to src/assets/traits. A new
  * faction or class adds its entry; `tests/traitMarks.test.ts` checks contrast and that no two look alike.
  */
 import type { TraitDef } from '../core/defs';
@@ -214,7 +214,95 @@ export const TRAIT_MARKS: Readonly<Record<string, TraitMark>> = {
     mark: '#ffffff',
     paths: [{ d: 'M1 3.5h2.4v1.7h12.6l6.8-3.7v10.6L16 8.4H3.4v1.7H1zM5 10h10.5v12.5l-5.25-3.8L5 22.5z' }],
   },
+  // The gods (spec 0173), on a star.
+  aurex: {
+    coin: '#8a5a00',
+    mark: '#fff1c2',
+    paths: [{ d: 'M3 7h18M3 12h18M3 17h18M12 3v18', line: 2.6 }],
+  },
+  caelis: {
+    coin: '#1f5f8b',
+    mark: '#eef8ff',
+    paths: [{ d: 'M9 18a3 3 0 1 1-2-2.8V5l12-2.5v12.7a3 3 0 1 1-2-2.8V7L9 8.7z' }],
+  },
+  dorrun: {
+    coin: '#55606a',
+    mark: '#f4f6f7',
+    paths: [{ d: 'M1 21L9 6l4 7 3-4 7 12z' }],
+  },
+  vessa: {
+    coin: '#7a2f63',
+    mark: '#ffeaf7',
+    paths: [
+      { d: 'M12 21C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3.500-2 6.500-9 12.500z' },
+    ],
+  },
+  ulmar: {
+    coin: '#4b3f9e',
+    mark: '#fff3a8',
+    paths: [{ d: 'M14 1L4 14h6l-2 9L20 9h-7z' }],
+  },
+  hesh: {
+    coin: '#2b3a42',
+    mark: '#e6f4f1',
+    paths: [{ d: 'M4 4l16 16M20 4L4 20', line: 3.4 }],
+  },
+  sable: {
+    coin: '#581042',
+    mark: '#f1d9a0',
+    paths: [{ d: 'M5 2h14v3l-5 7 5 7v3H5v-3l5-7-5-7z' }],
+  },
+  ilven: {
+    coin: '#c2571a',
+    mark: '#fff6df',
+    paths: [
+      {
+        d: 'M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.600 2.600M16.400 16.400L19 19M19 5l-2.600 2.600M7.600 16.400L5 19M12 9.500v5',
+        line: 2.4,
+      },
+    ],
+  },
+  tamsin: {
+    coin: '#b0245c',
+    mark: '#ffeceb',
+    paths: [
+      {
+        d: 'M6 3l12 15M18 3L6 18M8.500 19.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M20.500 19.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0',
+        line: 2.2,
+      },
+    ],
+  },
+  pip: {
+    coin: '#1f6b4a',
+    mark: '#f3fff5',
+    paths: [
+      {
+        d: 'M3 3h18v18H3zM6 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0M14 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+      },
+    ],
+  },
+  maro: {
+    coin: '#005f73',
+    mark: '#e8fdff',
+    paths: [{ d: 'M2 8q3.300-4 6.600 0t6.600 0 6.600 0M2 15q3.300-4 6.600 0t6.600 0 6.600 0', line: 2.6 }],
+  },
+  umbriel: {
+    coin: '#5b3a8c',
+    mark: '#f4ecff',
+    paths: [
+      {
+        d: 'M8 2a5 5 0 0 1 5 5 5 5 0 0 1-2 4c3 1 4 4 4 9H1c0-5 1-8 4-9a5 5 0 0 1 3-9zM16 5a4 4 0 0 1 2 7c3 1 5 4 5 8h-5',
+      },
+    ],
+  },
 };
+
+/** A god's coin: a star of eight points, in the icon's 48 by 48 box. */
+export const GOD_COIN: readonly (readonly [number, number])[] = Array.from({ length: 16 }, (_, k) => {
+  const r = k % 2 === 0 ? 23.5 : 18.5;
+  const a = (Math.PI * k) / 8;
+  return [Number((24 + r * Math.sin(a)).toFixed(1)), Number((24 - r * Math.cos(a)).toFixed(1))] as const;
+});
 
 /** The icon as a 48 by 48 SVG file. */
 export function traitMarkSvg(id: string, kind: TraitDef['kind']): string | null {
@@ -223,7 +311,9 @@ export function traitMarkSvg(id: string, kind: TraitDef['kind']): string | null 
   const coin =
     kind === 'class'
       ? `<rect x="2" y="2" width="44" height="44" rx="9" fill="${m.coin}"/>`
-      : `<circle cx="24" cy="24" r="23" fill="${m.coin}"/>`;
+      : kind === 'god'
+        ? `<polygon points="${GOD_COIN.map((p) => p.join(',')).join(' ')}" fill="${m.coin}"/>`
+        : `<circle cx="24" cy="24" r="23" fill="${m.coin}"/>`;
   const paths = m.paths
     .map((p) =>
       p.line === undefined

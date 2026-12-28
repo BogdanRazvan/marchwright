@@ -2,6 +2,7 @@ import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 import type { TraitRule } from '../config/types';
 import type { GameCtx } from '../context';
 import { cannonSpot, COLUMN_ORDER, isPlayerCell, PLAYER_ROWS } from '../board';
+import { withGods } from '../gods';
 import type { Cell, ItemId, TraitId, UnitId, UnitUid } from '../ids';
 import type { RunState } from './types';
 import type { StatMods } from '../stats';
@@ -52,12 +53,21 @@ export const benchUnits = <S extends RunState | Draft>(s: S): S['units'] =>
   s.units.filter((u) => u.slot.kind === 'bench');
 
 export function boardTraits(ctx: GameCtx, state: RunState): ReturnType<typeof teamTraits> {
-  return teamTraits(
+  const board = boardUnits(state);
+  return withGods(
     ctx.content,
-    boardUnits(state).map((u) => u.def),
-    ctx.warlord?.traits,
+    teamTraits(
+      ctx.content,
+      board.map((u) => u.def),
+      ctx.warlord?.traits,
+    ),
+    board.map((u) => u.god),
   );
 }
+
+/** The counts a trait has tiers at. */
+const countsOf = (ctx: GameCtx, id: TraitId): number[] =>
+  (ctx.content.db.traits[id]?.thresholds ?? []).map((th) => th.count);
 
 /**
  * The most each trait can count in this run: every line of the run's pool, plus any unit you own from
@@ -68,7 +78,10 @@ export function reachableTraits(ctx: GameCtx, state: RunState): ReadonlyMap<Trai
   const root = (id: UnitId): UnitId => lineRoot.get(id) ?? id;
   const lines = new Set([...state.pool.lines, ...state.units.map((u) => u.def)].map(root));
   const all = Object.keys(db.units).filter((id) => lines.has(root(id)));
-  return new Map(teamTraits(ctx.content, all, ctx.warlord?.traits).map((t) => [t.trait, t.count]));
+  const most = new Map(teamTraits(ctx.content, all, ctx.warlord?.traits).map((t) => [t.trait, t.count]));
+  // Any 3★ unit can be chosen (spec 0173): each of the run's gods can reach its top count.
+  for (const g of state.gods ?? []) most.set(g, Math.max(0, ...countsOf(ctx, g)));
+  return most;
 }
 
 export function slotEquals(a: Slot, b: Slot): boolean {

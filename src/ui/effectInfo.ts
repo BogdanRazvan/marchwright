@@ -28,6 +28,8 @@ export const EFFECT_TEXT: Readonly<Record<StatusId, EffectText>> = {
   duel: { name: 'Duel', good: true, does: 'Fights one enemy alone until the duel ends.' },
   bomb: { name: 'Bomb', good: false, does: 'Carries a bomb that explodes when the time is up.' },
   held_time: { name: 'Held time', good: false, does: 'Damage waits, then lands all at once at the end.' },
+  hushed: { name: 'Hushed', good: false, does: 'Stands next to one of Hesh’s chosen: gains less mana.' },
+  indebted: { name: 'In debt', good: true, does: 'Damage taken now is only owed, and comes due later.' },
   // Ailments: the panel adds what the stacks do.
   fire: { name: 'Burning', good: false },
   poison: { name: 'Poisoned', good: false },

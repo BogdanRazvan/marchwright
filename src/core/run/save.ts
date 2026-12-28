@@ -2,6 +2,7 @@ import { maxTrial } from '../trial';
 import { forRun, warlordDef } from '../warlord';
 import type { GameCtx } from '../context';
 import { isDay } from '../daily';
+import { drawGods } from '../gods';
 import { RNG_STREAMS } from '../rng';
 import { BREAKS, convertRun } from './migrations';
 import { upgradeSiege } from './siege';
@@ -67,6 +68,9 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   const own = forRun(ctx, { trial: n, ...(led !== undefined ? { warlord: led } : {}) });
   upgradeOldSiege(own, run);
   leaveOldSmithy(run);
+  // Spec 0173: a run from before the gods meets the two its seed draws.
+  if (isObj(run) && run.gods === undefined && typeof run.seed === 'number')
+    run.gods = drawGods(own, run.seed);
   const problem = checkRun(own, run);
   if (problem) return { ok: false, reason: `invalid save: ${problem}` };
   return { ok: true, run: run as RunState, savedAt: raw.savedAt, from };
@@ -143,6 +147,18 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     return 'rng';
   if (!isObj(v.map) || !isObj(v.map.nodes) || !Array.isArray(v.map.start)) return 'map';
   const nodes = v.map.nodes;
+  // Spec 0173.
+  const isGod = (id: unknown): boolean => typeof id === 'string' && ctx.content.db.traits[id]?.kind === 'god';
+  if (!Array.isArray(v.gods) || !v.gods.every(isGod)) return 'gods';
+  if (
+    v.dice !== undefined &&
+    !(
+      isObj(v.dice) &&
+      Array.isArray(v.dice.faces) &&
+      v.dice.faces.every((f) => typeof f === 'number' && !!ctx.config.gods.dice[f])
+    )
+  )
+    return 'dice';
   if (!Array.isArray(v.path) || v.path.some((p) => typeof p !== 'string' || !(p in nodes))) return 'path';
   if (!Array.isArray(v.units)) return 'units';
   for (const u of v.units) {
@@ -152,6 +168,7 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       return 'unit items';
     if (!isObj(u.slot) || (u.slot.kind !== 'board' && u.slot.kind !== 'bench')) return 'unit slot';
     if (!isObj(u.bonus)) return 'unit bonus';
+    if (u.god !== undefined && !isGod(u.god)) return 'unit god';
   }
   if (
     !Array.isArray(v.inventory) ||

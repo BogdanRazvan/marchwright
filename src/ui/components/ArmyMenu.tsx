@@ -64,6 +64,7 @@ export function ArmyMenu() {
             content={
               <UnitTooltip
                 def={u.def}
+                god={u.god}
                 items={u.items}
                 bonus={u.bonus}
                 fights={battleBonus(ctx, run, u)}

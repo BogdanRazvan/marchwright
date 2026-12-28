@@ -263,8 +263,11 @@ export function UnitTooltip({
   lineage,
   listItems = true,
   wolf = false,
+  god,
 }: {
   def: UnitId;
+  /** The god that chose it (spec 0173). */
+  god?: TraitId | undefined;
   items?: readonly ItemId[];
   bonus?: StatMods;
   /** All it fights with, when that is more than `bonus`: a wound, blessings, the warlord (`battleBonus`). */
@@ -309,7 +312,7 @@ export function UnitTooltip({
           </div>
           <div className="tt-row">
             <TraitBadge id={d.faction} /> {d.class && <TraitBadge id={d.class} />}{' '}
-            <StyleTags styles={d.styles} tip={inline} />
+            {god && <TraitBadge id={god} />} <StyleTags styles={d.styles} tip={inline} />
           </div>
         </div>
       </div>
@@ -409,7 +412,7 @@ export function UnitTooltip({
           )}
         </div>
       )}
-      {[d.faction, d.class].map(
+      {[d.faction, d.class, god].map(
         (id) => id && <TraitNote key={id} id={id} count={traits.find((t) => t.trait === id)?.count ?? 0} />,
       )}
       {listItems && items.length > 0 && (
@@ -468,7 +471,7 @@ function TraitNote({ id, count }: { id: TraitId; count: number }) {
   return (
     <div className="tt-ability tt-trait">
       <b className="tt-ability-name">
-        {t.name} <span className="dim small">{t.kind === 'faction' ? 'faction' : 'class'}</span>
+        {t.name} <span className="dim small">{t.kind}</span>
       </b>
       {t.thresholds.map((th, i) => (
         <div key={th.count} className={`threshold small ${level === i ? 'active' : ''}`}>
@@ -660,7 +663,7 @@ export function TraitTooltip({
     <div className="tt">
       <div className="tt-head">
         <span className="tt-title">{t.name}</span>
-        <span className="dim">{t.kind === 'faction' ? 'Faction' : 'Class'}</span>
+        <span className="dim">{t.kind === 'god' ? 'God' : t.kind === 'faction' ? 'Faction' : 'Class'}</span>
       </div>
       {t.blurb && <div className="tt-blurb">{t.blurb}</div>}
       {t.thresholds.map((th, i) => {
@@ -677,7 +680,7 @@ export function TraitTooltip({
               })}
             />
             {mods.length > 0 && <span className="dim"> {mods.join(', ')}</span>}
-            <span className="dim small">
+            <span className="dim small" hidden={t.kind === 'god'}>
               {' '}
               {th.appliesTo === 'allAllies'
                 ? th.memberStats || th.memberTriggers
@@ -689,8 +692,9 @@ export function TraitTooltip({
         );
       })}
       <div className="dim small">
-        Counts distinct lines on the board (a unit and its evolution count once). Units:{' '}
-        {members.map((m) => m.name).join(', ')}
+        {t.kind === 'god'
+          ? 'Counts the units on the board this god has chosen.'
+          : `Counts distinct lines on the board (a unit and its evolution count once). Units: ${members.map((m) => m.name).join(', ')}`}
       </div>
     </div>
   );

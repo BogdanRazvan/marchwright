@@ -410,6 +410,7 @@ export function BoardEditor({
       key: u.uid,
       team: 'player' as const,
       def: u.def,
+      god: u.god,
       spot: u.slot,
       handle: unitHandle(u),
     })),
@@ -843,6 +844,7 @@ export function BoardEditor({
               </button>
               <UnitTooltip
                 def={selectedUnit.def}
+                god={selectedUnit.god}
                 items={selectedUnit.items}
                 bonus={selectedUnit.bonus}
                 fights={battleBonus(ctx, run, selectedUnit)}
@@ -1070,6 +1072,7 @@ function SelectedPanel({ unit }: { unit: OwnedUnit | undefined }) {
             <div className="card-traits">
               <TraitBadge id={def.faction} size={18} />
               {def.class && <TraitBadge id={def.class} size={18} />}
+              {unit.god && <TraitBadge id={unit.god} size={18} />}
               <StyleTags styles={def.styles} />
             </div>
           )}

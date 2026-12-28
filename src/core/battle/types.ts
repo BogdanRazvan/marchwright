@@ -21,6 +21,10 @@ export interface BattleUnitSetup {
   readonly lord?: true;
   /** A boss's three skill ids, in the order they join (spec 0153); absent: the first three of its five. */
   readonly skills?: readonly string[];
+  /** The god that chose it (spec 0173), left out for a fight Aurex was not paid for. */
+  readonly god?: TraitId;
+  /** A shade of a chosen unit (Umbriel): drawn dark. */
+  readonly shade?: true;
 }
 
 /** The three fights of a siege (spec 0104). */
@@ -74,6 +78,8 @@ export interface BattleInput {
   readonly trial?: number;
   /** Who leads the player's side (spec 0163); absent when nobody does, or when it isn't your warband fighting. */
   readonly warlord?: string;
+  /** Pip's faces for the player's chosen (spec 0173); absent, the fight rolls its own from its seed. */
+  readonly dice?: readonly number[];
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */
@@ -95,6 +101,16 @@ export type BattleEvent =
       readonly traveler?: true;
       /** The lord of a besieged castle (spec 0104): wears a crown. */
       readonly lord?: true;
+      /** Umbriel's copy of a chosen unit (spec 0173). */
+      readonly shade?: true;
+    }
+  /** A god acted (spec 0173) through `uid`; `target` is who it struck, moved or answered with. */
+  | {
+      readonly type: 'god';
+      readonly tick: number;
+      readonly god: TraitId;
+      readonly uid: BattleUid;
+      readonly target?: BattleUid;
     }
   | {
       readonly type: 'traitsActive';

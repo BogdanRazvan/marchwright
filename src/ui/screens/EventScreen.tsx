@@ -17,7 +17,14 @@ import {
 import { ChoiceHand } from '../components/ChoiceHand';
 import { GainLoss } from '../components/GainLoss';
 import { Gold, Icon } from '../components/Icon';
-import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
+import {
+  CarriedItems,
+  ItemIcon,
+  RarityRibbon,
+  TraitBadge,
+  UnitPortrait,
+  rarityVars,
+} from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { stars } from '../format';
 import { useGame } from '../store';
@@ -308,7 +315,7 @@ function UnitPick({
   return (
     <div className="choices">
       <p className="place-note">
-        <b>{choice.label}</b>.{' '}
+        <b>{choice.label.replace(/\.$/, '')}</b>.{' '}
         {count > 1 ? `Which ${count}? ${chosen.length} of ${count} chosen.` : 'Which unit?'}
       </p>
       {choice.risk && (
@@ -349,6 +356,7 @@ function UnitPick({
                 {u.wounded !== undefined ? ' (wounded)' : ''}
               </span>
               <span className="dim small">{u.slot.kind === 'board' ? 'Board' : 'Bench'}</span>
+              {u.god && <TraitBadge id={u.god} size={18} />}
               {priceOf(u.def) !== null && (
                 <span className="pick-price">
                   +<Gold amount={priceOf(u.def) ?? 0} size={16} />

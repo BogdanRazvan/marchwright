@@ -200,6 +200,8 @@ let off = 0;
 const offBy = { faction: withoutTrait('faction'), class: withoutTrait('class') };
 for (const t of Object.values(base.content.db.traits)) {
   if (only && t.id !== only) continue;
+  // A god has no line (spec 0173): nothing to take out of a team.
+  if (t.kind === 'god') continue;
   const offCtx = offBy[t.kind];
   measured = t.id;
   for (const th of t.thresholds) {

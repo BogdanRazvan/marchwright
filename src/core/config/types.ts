@@ -1,5 +1,5 @@
 import type { AilmentElement, DamageType, TriggeredEffect } from '../effects/types';
-import type { Stats } from '../stats';
+import type { StatMods, Stats } from '../stats';
 
 /** Part of the config: objects may leave keys out, lists come whole. */
 export type DeepPartial<T> = T extends readonly unknown[]
@@ -8,6 +8,22 @@ export type DeepPartial<T> = T extends readonly unknown[]
     ? { readonly [K in keyof T]?: DeepPartial<T[K]> }
     : T;
 export type ConfigPatch = DeepPartial<Omit<GameConfig, 'trials' | 'warlords' | 'achievements'>>;
+
+/** One face of Pip's die (spec 0173): what it gives each chosen unit for one fight. */
+export interface GodDie {
+  readonly id: string;
+  readonly name: string;
+  /** `{path}` reads this face's own numbers. */
+  readonly text: string;
+  readonly stats?: StatMods;
+  readonly fullMana?: true;
+  /** A shield of this % of its max health, all fight. */
+  readonly shieldPct?: number;
+  /** The nearest enemy starts stunned this long. */
+  readonly stunSec?: number;
+  /** An enemy it leaves under this % of its health dies (never an act boss). */
+  readonly executePct?: number;
+}
 
 /** One trial (spec 0162): its twist as a config patch, and the twist in words. */
 export interface TrialDef {
@@ -197,6 +213,21 @@ export interface GameConfig {
     readonly botMinHealth: number;
   };
   /** Fight events (spec 0095): a traveler or the weather at the start of a fight. */
+  /** The god factions (spec 0173). */
+  readonly gods: {
+    /** Gods drawn for each run: only these can appear in it. */
+    readonly perRun: number;
+    /** Stars a unit needs to be chosen. */
+    readonly stars: number;
+    /** The first act (1, 2 or 3) their event can come in. */
+    readonly fromAct: number;
+    /** The event comes for sure once an act; after that, the chance that an event is this one again. */
+    readonly returnChance: number;
+    /** Gold for the first, second, third... unit chosen in a run; the last price stays. */
+    readonly prices: readonly number[];
+    /** The faces of Pip's die. */
+    readonly dice: readonly GodDie[];
+  };
   readonly fightEvents: {
     /** The first run floor a fight may open with one: a run's opening fight has none. */
     readonly fromFloor: number;

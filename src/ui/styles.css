@@ -590,6 +590,13 @@ h3 {
 .tb-factions img {
   display: block;
 }
+.tb-rule {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: currentColor;
+  opacity: 0.45;
+}
 .tb-blessing {
   font-size: 16px;
   font-weight: 700;
@@ -6672,6 +6679,50 @@ h3 {
 }
 .fe-chip.storm svg {
   color: #b8860b;
+}
+/* The gods before a fight (spec 0173): Aurex's fee, Pip's blessings. */
+.god-notice {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.god-notice > * {
+  pointer-events: auto;
+}
+.god-chip {
+  cursor: default;
+}
+.god-chip.short {
+  border-color: #8e2e1c;
+}
+.god-chip .loss {
+  color: #8e2e1c;
+}
+.god-die {
+  padding: 2px 9px;
+  min-height: 26px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pm-edge);
+  background: var(--pm-paper-hi);
+  color: var(--pm-ink);
+  font: inherit;
+}
+button.god-die {
+  cursor: pointer;
+}
+.god-die.on {
+  border-color: #2f6a2a;
+  color: #2f6a2a;
+}
+button.god-die.on::before {
+  content: '✓ ';
 }
 .fe-chip:focus-visible {
   outline: 2px solid var(--pm-ink);

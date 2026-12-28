@@ -15,6 +15,7 @@ import { localFloor } from './acts';
 import { healthLoss } from './loss';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
+import { godBlocked, godChoices, godPrice, runGods } from './gods';
 import { unlockedFactions, unlockedFoes } from './pool';
 import { finishedLines, itemPool, openLines, playerUnitPool, rollUnitOffer } from './offers';
 import {
@@ -64,6 +65,8 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
       return rollHoard(ctx, s, node);
     case 'forge':
       return rollForge(ctx, s);
+    case 'gods':
+      return { kind: 'gods', gods: [...runGods(ctx, s)], price: godPrice(ctx, s) };
     case 'crates':
       return {
         kind: 'crates',
@@ -354,6 +357,7 @@ export function eventChoices(
   if (r.kind === 'hoard') return hoardChoices(ctx, s, r);
   if (r.kind === 'forge') return forgeChoices(ctx, ev, r);
   if (r.kind === 'crates') return crateChoices(ev, r);
+  if (r.kind === 'gods') return godChoices(ctx, s, r);
   const node = s.map.nodes[ph.node];
   return bandChoices(
     ctx,
@@ -672,7 +676,11 @@ export function choiceBlocked(ctx: GameCtx, s: State, choice: EventChoice): stri
   if (req?.room !== undefined && !canJoin(ctx, s, req.room)) return 'No room in your warband';
   if (worstHealthCost(choice) >= s.health) return 'That would cost the last of your health';
   if (choice.pick && pickable(ctx, s, choice).length === 0)
-    return choice.pick === 'evolvable' ? 'No unit that can still evolve' : 'No unit you can spare';
+    return choice.pick === 'evolvable'
+      ? 'No unit that can still evolve'
+      : choice.pick === 'godless'
+        ? 'No 3★ unit without a god'
+        : 'No unit you can spare';
   if (choice.pick && pickable(ctx, s, choice).length < (choice.count ?? 1))
     return `Needs ${choice.count} units`;
   return null;
@@ -703,6 +711,7 @@ export function pickBlocked(ctx: GameCtx, s: State, choice: EventChoice, uid: Un
   if (!u) return 'No such unit';
   if (copies(choice.outcomes) && finishedLines(ctx, s).has(ctx.content.lineRoot.get(u.def) ?? u.def))
     return 'You have it at 3★ already';
+  if (choice.pick === 'godless') return godBlocked(ctx, u);
   if (choice.pick === 'any' || !choice.pick) return null;
   if (u.slot.kind === 'board' && boardUnits(s).length <= 1) return 'Not your last unit on the board';
   if (s.units.length <= 1) return 'Not your last unit';

@@ -730,6 +730,9 @@ function outcomeGold(ctx: GameCtx, s: RunState, o: EventOutcome): number {
       return -2;
     case 'copyPicked':
       return 6;
+    // A god is worth more than its price late in a run; the one with a unit already gets stronger (spec 0173).
+    case 'blessGod':
+      return 40 + 10 * s.units.filter((u) => u.god === o.god).length;
     case 'replaceItem':
       return 5;
     case 'loseRandomItem':
@@ -760,7 +763,7 @@ function outcomeGold(ctx: GameCtx, s: RunState, o: EventOutcome): number {
 function wayside(ctx: GameCtx, s: RunState, log: BotLog): RunState {
   const ph = s.phase;
   if (ph.kind !== 'event' || ph.chosen !== null) return botStep(ctx, s, log);
-  if (ph.rolled && ph.rolled.kind !== 'forge' && ph.rolled.kind !== 'crates') return botStep(ctx, s, log);
+  if (ph.rolled && !['forge', 'crates', 'gods'].includes(ph.rolled.kind)) return botStep(ctx, s, log);
   const cards = eventChoices(ctx, s, ph);
   // A sealed crate is a guess, not a look inside.
   const value = (c: EventChoice): number =>

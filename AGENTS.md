@@ -151,6 +151,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Warlords (spec 0163, `src/content/warlords.ts`) are patches over the trial's, plus fight `triggers` and a `traits` rule. Get a run's
   context with `forRun(ctx, run)`, spread `fightWarlord(ctx)` into the `BattleInput` of the player's own warband only, and pass
   `ctx.warlord?.traits` to `teamTraits` for the player's board.
+- God factions (spec 0173, `src/content/gods.ts`) are traits of `kind: 'god'` that no line has: `OwnedUnit.god` marks a unit. Count them with
+  `withGods` after `teamTraits`, and build a player's `BattleUnitSetup` with `payGods(ctx, s, units)`, or its gods stay out of the fight. Every
+  effect is in `src/core/battle/gods.ts`, on a `GodRule`: gods bend a rule, never a stat boost.
 - A line owned at 3★ is finished: nothing offers it any more (`openLines` in `src/core/run/offers.ts`). Anything new that hands out a unit
   draws from `openLines(ctx, s)`, never from `s.pool.lines`.
 - The daily run (spec 0164, `src/core/daily.ts`) is `RunState.daily`, the day it belongs to: it has its own save slot and never gets fresh

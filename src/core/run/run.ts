@@ -17,6 +17,7 @@ import { fightLossRange, healthLoss } from './loss';
 
 export { fightLossRange, healthLoss };
 import type { MapGraph, MapNode, Toll } from '../map/types';
+import { drawGods } from '../gods';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
 import type { StatMods } from '../stats';
@@ -53,6 +54,7 @@ import {
   settleMinigame,
 } from '../minigames';
 import { pitBet, pitFight, pitPick } from '../minigames/pit';
+import { chooseFor, fightDice, godsWatch, payGods, pickDice } from './gods';
 import { enterSiege, rollSiegePrize, siegeAfter, siegeGoesOn, siegeInput, siegeRules } from './siege';
 import { bossOf } from './boss';
 import { autoPlace, generateEnemies } from './enemies';
@@ -137,6 +139,9 @@ function buildActMap(ctx: GameCtx, a: ActDef, act: number, seed: number, mapRng:
   return addDetours(a, addSites(a, lanes, siteRng(seed, act)), detourRng(seed, act), ctx.config.detours);
 }
 
+/** The gods' event (spec 0173), in no act's pool. */
+const GODS_EVENT = 'gods_watching';
+
 function startAct(ctx: GameCtx, s: Draft, act: number): void {
   const a = ctx.content.db.acts[act];
   if (!a) fail('No act follows');
@@ -190,6 +195,7 @@ export function newRun(game: GameCtx, seed: number, act = 0, trial = 0, warlord?
     bounty: null,
     seenMinigames: [],
     pool: mut(drawRunPool(ctx, seed)),
+    gods: drawGods(ctx, seed),
     boughtSlots: 0,
     innSlots: 0,
     evolution: null,
@@ -307,10 +313,17 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       const siege = ph.siege;
       const ev = ph.fightEvent;
       if (ev?.kind === 'traveler' && ev.side === 'ask') fail('Answer the traveler first');
-      const player = board.map((u) => {
+      const gods = payGods(ctx, s, board);
+      const player = board.map((u, i) => {
         const cell =
           u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
-        const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: battleBonus(ctx, s, u) };
+        const setup: BattleUnitSetup = {
+          def: u.def,
+          items: u.items,
+          cell,
+          bonus: battleBonus(ctx, s, u),
+          ...gods[i],
+        };
         return setup;
       });
       const enemy = [...ph.enemy];
@@ -330,6 +343,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
         ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
         ...(s.cannon ? { cannon: s.cannon } : {}),
+        ...fightDice(ctx, s, ph.node),
         ...fightTrial(ctx),
         ...fightWarlord(ctx),
         // A siege's first fight, the wall, fought from its prepare screen (spec 0104).
@@ -566,6 +580,11 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       ph.slot.sold = true;
       return;
     }
+
+    case 'pickDice':
+      if (ph.kind !== 'prepare') fail('Dice are picked before a fight');
+      pickDice(ctx, s, ph.node, a.faces);
+      return;
 
     case 'smithyTrade':
       smithyTrade(ctx, s, a.index);
@@ -852,6 +871,20 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       enterDetour(ctx, s, id);
       return;
     case 'event': {
+      // The gods' own event (spec 0173) comes first when it is due; the pool keeps its turn.
+      if (ctx.content.db.events[GODS_EVENT] && godsWatch(ctx, s, id)) {
+        s.godsMet = s.act;
+        const ev = ctx.content.db.events[GODS_EVENT];
+        const rolled = rollPlace(ctx, s, ev, node);
+        s.phase = mut<Phase>({
+          kind: 'event',
+          node: id,
+          event: ev.id,
+          chosen: null,
+          ...(rolled ? { rolled } : {}),
+        });
+        return;
+      }
       const all = node.site ? siteEvents(ctx, act.eventPool) : act.eventPool;
       const unseen = all.filter((e) => !s.seenEvents.includes(e));
       const pool = unseen.length ? unseen : all;
@@ -1435,6 +1468,9 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
     case 'challenge':
       eventChallenge(ctx, s, o, need(back));
       return;
+    case 'blessGod':
+      chooseFor(ctx, s, pickedUid(back), o.god);
+      return;
     case 'sellPicked':
     case 'losePicked': {
       const uid = pickedUid(back);
@@ -1588,7 +1624,13 @@ function eventChallenge(
     const foe = travelerSetup(ctx, act, node.floor, o.foe, 'enemy', undefined, []);
     if (!mine || !foe) fail('No ground to duel on');
     const { traveler: _t, ...enemy } = foe;
-    const player: BattleUnitSetup = { def: u.def, items: u.items, cell: mine, bonus: battleBonus(ctx, s, u) };
+    const player: BattleUnitSetup = {
+      def: u.def,
+      items: u.items,
+      cell: mine,
+      bonus: battleBonus(ctx, s, u),
+      ...payGods(ctx, s, [u])[0],
+    };
     startPlaceBattle(ctx, s, nodeId, 'eventDuel', [player], [enemy], {
       chosen: true,
       back,
@@ -1647,11 +1689,13 @@ function placeFight(
       foes.map((m) => m.def),
       'enemy',
     );
+    const gods = payGods(ctx, s, ours);
     const player: BattleUnitSetup[] = ours.map((u, i) => ({
       def: u.def,
       items: u.items,
       cell: myCells[i] ?? fail('No ground to duel on'),
       bonus: battleBonus(ctx, s, u),
+      ...gods[i],
     }));
     const enemy = foes.map((m, i) => ({ ...m, cell: theirCells[i] ?? fail('No ground to duel on') }));
     startPlaceBattle(ctx, s, nodeId, 'duel', player, enemy, {

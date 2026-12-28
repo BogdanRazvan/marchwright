@@ -17,6 +17,7 @@ import {
   type TriggeredEffect,
 } from '../effects/types';
 import { weaker } from '../effects/weaker';
+import { withGods } from '../gods';
 import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
 import { createRng, type Rng } from '../rng';
 import { atLevel, scaleMods } from '../scalar';
@@ -30,6 +31,7 @@ import {
   teamTraits,
   traitEffectsFor,
 } from '../units';
+import { Gods } from './gods';
 import type {
   Battery,
   BattleEvent,
@@ -151,7 +153,7 @@ export function angleDiff(a: number, b: number): number {
   return d;
 }
 
-interface Unit {
+export interface Unit {
   readonly uid: BattleUid;
   /** The side it fights for now: a charm (spec 0114) turns it for a while. */
   team: Team;
@@ -161,7 +163,8 @@ interface Unit {
   abilityNeedsTarget: boolean;
   /** Stars: indexes per-level ability values. */
   readonly level: number;
-  readonly items: readonly ItemId[];
+  /** Grows for an heir (spec 0173). */
+  items: readonly ItemId[];
   readonly base: Stats;
   /** Grows once mid fight: a wolf form's stats join (spec 0120). */
   readonly permMods: FightMods[];
@@ -477,7 +480,7 @@ interface Tunnel {
   mark: Unit;
 }
 
-interface ProcCtx {
+export interface ProcCtx {
   readonly cause: ProcCause;
   readonly eventSource?: Unit | null;
   readonly eventTarget?: Unit | null;
@@ -663,7 +666,7 @@ function stepNeedsTarget(step: EffectStep | undefined): boolean {
   );
 }
 
-class Battle {
+export class Battle {
   readonly rng: Rng;
   readonly tps: number;
   readonly events: BattleEvent[] = [];
@@ -860,10 +863,14 @@ class Battle {
   readonly guns: BatteryGun[] = [];
   batteryShots: BatteryShot[] = [];
 
+  /** The god factions (spec 0173). */
+  readonly gods: Gods;
+
   constructor(
     readonly input: BattleInput,
     readonly ctx: GameCtx,
   ) {
+    this.gods = new Gods(this);
     this.wall = input.siege?.stage === 'wall';
     this.ladders = new Set(this.wall ? (input.siege?.ladders ?? []) : []);
     this.terrain = input.terrain;
@@ -1095,6 +1102,7 @@ class Battle {
     this.reveal(u);
     this.runSteps(u, k.steps, pc, firstTargets);
     this.burstHexes();
+    this.gods.judge(u);
   }
 
   /** Whether a duel may pick `u`: a fighter of its own, never a boss, a statue or anything summoned. */
@@ -1160,14 +1168,22 @@ class Battle {
       enemy: this.input.enemy,
     };
     const traits = {
-      player: teamTraits(
+      player: withGods(
         ix,
-        teams.player.map((s) => s.def),
-        this.warlord?.traits,
+        teamTraits(
+          ix,
+          teams.player.map((s) => s.def),
+          this.warlord?.traits,
+        ),
+        teams.player.map((s) => s.god),
       ),
-      enemy: teamTraits(
+      enemy: withGods(
         ix,
-        teams.enemy.map((s) => s.def),
+        teamTraits(
+          ix,
+          teams.enemy.map((s) => s.def),
+        ),
+        teams.enemy.map((s) => s.god),
       ),
     };
     this.traits = traits;
@@ -1225,6 +1241,7 @@ class Battle {
         team,
         traits: traits[team].map((t) => ({ trait: t.trait, count: t.count, level: t.level })),
       });
+    this.gods.start();
   }
 
   /** The faction cannon (spec 0112): on the cell asked for, else the free cell of the half nearest it. */
@@ -1696,6 +1713,7 @@ class Battle {
     if (w?.wakeful) return;
     const until = this.tick + this.controlTicks(target, this.sec(sec));
     if (until <= target.sleepUntil) return;
+    if (this.gods.on && this.gods.wakes(owner, target, sec)) return;
     target.sleepUntil = until;
     if (wakes) target.sleepWakes = { by: owner, steps: wakes, depth: depth + 1 };
     this.anySleep = true;
@@ -1947,7 +1965,7 @@ class Battle {
     // A gale (spec 0095): everyone walks slower.
     if (this.input.weather === 'wind')
       permMods.push({ pct: { moveSpeed: -this.ctx.config.fightEvents.wind.movePct } });
-    for (const itemId of setup.items) {
+    for (const itemId of this.gods.worn(team, setup)) {
       const item = ix.db.items[itemId];
       if (!item) throw new Error(`battle: unknown item ${itemId}`);
       permMods.push(item.stats);
@@ -2106,7 +2124,9 @@ class Battle {
       mana: u.mana,
       ...(setup.traveler ? { traveler: true as const } : {}),
       ...(setup.lord ? { lord: true as const } : {}),
+      ...(setup.shade ? { shade: true as const } : {}),
     });
+    this.gods.join(u, setup);
     this.updateCover(u);
     return u;
   }
@@ -2326,6 +2346,7 @@ class Battle {
       this.upkeep();
       this.startPhases();
       this.updateDreams();
+      this.gods.tick();
       this.notePast();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
       if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
@@ -2337,7 +2358,7 @@ class Battle {
       if (this.input.weather === 'storm') this.storm(t);
       this.startPhases();
       for (const u of this.units) {
-        if (u.alive) this.act(u);
+        if (u.alive && !this.gods.waits(u)) this.act(u);
         this.startPhases();
       }
       this.batteries();
@@ -3895,6 +3916,52 @@ class Battle {
     this.noteCast(u, u.ability);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     this.teamCast(u);
+    this.gods.judge(u);
+  }
+
+  /** `u` casts `ability`, a weaker one of its own, for a choir (spec 0173): free, and nothing hears it as a cast. */
+  castShare(u: Unit, ability: AbilityDef): void {
+    const pc: ProcCtx = { cause: 'ability', depth: 0, castId: this.castSeq++ };
+    const first = ability.steps[0];
+    if (stepNeedsTarget(first) && (!u.target || !u.target.alive || u.target.team === u.team))
+      u.target = this.pickTarget(u);
+    const firstTargets = first ? this.select(u, first.target, pc, []) : [];
+    this.emit({
+      type: 'abilityCast',
+      tick: this.tick,
+      uid: u.uid,
+      ability: ability.id,
+      targets: firstTargets.map((x) => x.uid),
+      echo: true,
+    });
+    this.reveal(u);
+    this.runSteps(u, ability.steps, pc, firstTargets);
+    this.burstHexes();
+  }
+
+  /** An heir picks up a fallen ally's items (spec 0173): their stats, health with them, and their effects. */
+  takeItems(u: Unit, items: readonly ItemId[]): void {
+    const before = this.maxHp(u);
+    const regs: TriggerReg[] = [];
+    for (const id of items) {
+      const item = this.ctx.content.db.items[id];
+      if (!item) continue;
+      u.permMods.push(item.stats);
+      for (const te of item.triggers ?? []) regs.push(this.reg(te, { kind: 'item', item: id }));
+    }
+    u.items = [...u.items, ...items];
+    u.regs.push(...regs);
+    this.recompute(u);
+    u.hp += Math.max(0, this.maxHp(u) - before);
+    for (const r of regs)
+      if (r.te.trigger === 'onBattleStart') this.fireReg(u, r, { cause: 'item', depth: 1 });
+  }
+
+  /** Part of a debt comes due (spec 0173): counted when it was owed, so nothing lessens or keeps it now. */
+  payDebt(u: Unit, amount: number): void {
+    this.releasing = true;
+    this.damage(null, u, amount, 'true', 'dot', MAX_DEPTH);
+    this.releasing = false;
   }
 
   cast(u: Unit, echo: boolean): void {
@@ -3931,6 +3998,7 @@ class Battle {
     this.feedFromCast(u);
     if (!echo) this.noteCast(u, ability);
     this.teamCast(u);
+    if (!echo) this.gods.onCast(u);
     if (!u.alive) return;
     this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     if (!echo && u.alive && this.rng.chance(u.stats.doubleCastChance)) this.cast(u, true);
@@ -4430,6 +4498,7 @@ class Battle {
     // Untouchable (spec 0046): no control from enemies.
     if (owner.team !== target.team && this.untouchable(target) && CONTROL.has(e.type)) return 0;
     if ((e.type === 'stun' || e.type === 'root') && this.steady(target)) return 0;
+    if (this.gods.on && this.gods.sendsBack(owner, target, e, pc.depth)) return 0;
     // Down as a bone pile (spec 0052): only blows reach it.
     if (this.down(target) && e.type !== 'damage') return 0;
     switch (e.type) {
@@ -6653,7 +6722,9 @@ class Battle {
       hold.amount += dmg;
       if (src) hold.dealers.add(src);
     }
-    let absorbed = hold ? dmg : 0;
+    // Owed (spec 0173): the same, until Sable collects.
+    const kept = hold !== null || (cause !== 'overtime' && !landed && this.gods.owes(target, dmg));
+    let absorbed = kept ? dmg : 0;
     const broken: Shield[] = [];
     for (const s of target.shields) {
       if (absorbed >= dmg) break;
@@ -6701,6 +6772,14 @@ class Battle {
       caughtBy = this.catcherFor(target);
       if (caughtBy) hpLoss = Math.max(0, target.hp - 1);
     }
+    // The thread cut (spec 0173): after everything that keeps its own from dying, the blow goes to its dealer.
+    const blow = hpLoss;
+    const cut = hpLoss >= target.hp ? this.gods.cuts(target) : null;
+    if (cut) {
+      saved = true;
+      hpLoss = 0;
+      dmg = absorbed;
+    }
     const hpBefore = target.hp;
     // Read now: the blow may kill it, which takes it off the chain (spec 0137).
     const chain = cause === 'chained' || cause === 'overtime' ? null : target.soulChain;
@@ -6708,7 +6787,7 @@ class Battle {
     if (target.boss) this.marksReached(target, target.boss);
     if (cause === 'shared')
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
-    if (!hold) target.dmgTaken += dmg;
+    if (!kept) target.dmgTaken += dmg;
     // Held damage was credited to whoever dealt it; letting go of it earns nobody more.
     if (src && !landed) src.dmgDealt += dmg;
     this.emit({
@@ -6722,9 +6801,10 @@ class Battle {
       cause,
       hp: Math.max(0, target.hp),
       ...(crit ? { crit: true as const } : {}),
-      ...(hold ? { held: 'kept' as const } : landed ? { held: 'landed' as const } : {}),
+      ...(kept ? { held: 'kept' as const } : landed ? { held: 'landed' as const } : {}),
     });
     if (caughtBy) this.catchUnit(caughtBy, target);
+    if (cut) this.gods.turned(target, src, blow, cut);
     // Drain (spec 0050): a basic attack heals its attacker, twice as much on a target under half health.
     if (src && cause === 'attack' && src.stats.lifeSteal > 0 && src.alive && hpLoss > 0) {
       const twice = hpBefore < this.maxHp(target) / 2 ? 2 : 1;
@@ -6734,7 +6814,7 @@ class Battle {
     if (cause !== 'overtime') {
       this.gainMana(
         target,
-        ((hold ? 0 : dmg) / this.maxHp(target)) *
+        ((kept ? 0 : dmg) / this.maxHp(target)) *
           cfg.manaPerFullHpTaken *
           target.stats.manaGainMult *
           target.stats.manaFromDamageMult,
@@ -6821,7 +6901,21 @@ class Battle {
         this.die(target, src);
       }
     }
-    if (chain && !hold) this.passChain(chain, target, absorbed + Math.min(hpLoss, hpBefore), depth);
+    // Thirteen (spec 0173): what one of Pip's leaves nearly dead dies.
+    if (
+      src &&
+      this.gods.on &&
+      target.alive &&
+      target.hp > 0 &&
+      !saved &&
+      !this.untouchable(target) &&
+      src.team !== target.team &&
+      target.stats.hitsToBreak <= 0 &&
+      !this.unmoved(target) &&
+      target.hp / this.maxHp(target) < this.gods.executeBelow(src)
+    )
+      this.die(target, src);
+    if (chain && !kept) this.passChain(chain, target, absorbed + Math.min(hpLoss, hpBefore), depth);
     return { dealt: dmg, dodged: false };
   }
 
@@ -6899,6 +6993,7 @@ class Battle {
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.kingFell(u);
     this.passTeamOnce(u);
+    this.gods.fell(u, killer);
     // Whispered Command (spec 0166): the whisper passes to whoever killed the charmed.
     const next = u.charm?.killer;
     if (next && killer?.alive && killer.team !== u.team && this.canPassWhisper(killer))
@@ -7451,7 +7546,7 @@ class Battle {
     if (!u.alive || amount <= 0 || u.stats.maxMana <= 0) return;
     // Only the Cult feeds the egg (spec 0122): blows and items don't.
     if (this.isEgg(u)) return;
-    this.setMana(u, Math.min(u.stats.maxMana, u.mana + amount));
+    this.setMana(u, Math.min(u.stats.maxMana, u.mana + this.gods.mana(u, amount)));
   }
 
   setMana(u: Unit, mana: number): void {

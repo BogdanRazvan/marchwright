@@ -393,13 +393,55 @@ export interface TraitThreshold {
     /** Members deal this % more damage to sleepers. */
     readonly vsSleepersPct?: number;
   };
+  /** What a god does with this many chosen units (spec 0173, `battle/gods.ts`). */
+  readonly god?: GodRule;
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 
+/** One god's rule (spec 0173), for its chosen units. */
+export type GodRule =
+  /** The best `items` of a chosen count twice, for `gold` each fight (`payGods`). */
+  | { readonly kind: 'paid'; readonly gold: number; readonly items: number }
+  /** A chosen's cast is answered by the nearest ally's own skill at `powerPct` %. */
+  | { readonly kind: 'choir'; readonly powerPct: number }
+  /** The first `times` stuns, sleeps, roots, pushes and pulls on a chosen land on their sender, `longer` times as long. */
+  | { readonly kind: 'mountain'; readonly times: number; readonly longer: number }
+  /** The nearest chosen takes up to `items` items of each of the first `falls` allies to fall. */
+  | { readonly kind: 'heir'; readonly items: number; readonly falls: number }
+  /** An enemy's cast costs it `hpPct` % of its max health, times `bossShare` for an act boss. */
+  | { readonly kind: 'judge'; readonly hpPct: number; readonly bossShare: number }
+  /** Enemies next to a chosen gain `cutPct` % less mana. */
+  | { readonly kind: 'silence'; readonly cutPct: number }
+  /** Damage in the first `windowSec` comes due over `overSec` after it; a kill wipes `wipePct` % of it. */
+  | {
+      readonly kind: 'debt';
+      readonly windowSec: number;
+      readonly overSec: number;
+      readonly wipePct: number;
+    }
+  /** Only the chosen act for the first `sec`. */
+  | { readonly kind: 'dawn'; readonly sec: number }
+  /** `times` a fight a killing blow turns on its dealer (an act boss loses at most `bossCapPct` %). */
+  | {
+      readonly kind: 'thread';
+      readonly times: number;
+      readonly safeSec: number;
+      readonly bossCapPct: number;
+    }
+  /** `rolls` of the faces in `config.gods.dice`, rolled or, with `choose`, picked by the player. */
+  | { readonly kind: 'dice'; readonly rolls: number; readonly choose?: boolean }
+  /** The rearmost enemies are dragged `cells` toward the nearest chosen every `everySec`, and stunned. */
+  | { readonly kind: 'tide'; readonly everySec: number; readonly cells: number; readonly stunSec: number }
+  /** A copy of each chosen behind the enemy line, at `sharePct` % of its health and attack damage. */
+  | { readonly kind: 'shade'; readonly sharePct: number };
+
 export interface TraitDef {
   readonly id: TraitId;
-  /** A faction (one per unit, its people) or a class (one per unit, its way of fighting; spec 0030). */
-  readonly kind: 'faction' | 'class';
+  /**
+   * A faction (one per unit, its people), a class (one per unit, its way of fighting; spec 0030) or a god
+   * (spec 0173): no line has one, an event gives it to a unit you own (`OwnedUnit.god`).
+   */
+  readonly kind: 'faction' | 'class' | 'god';
   readonly name: string;
   /** One-line identity shown in the faction library (how the trait wants to be played). */
   readonly blurb?: string;
@@ -467,6 +509,8 @@ export type EventOutcome =
       readonly budgetMult?: number;
       readonly win: readonly EventOutcome[];
     }
+  /** The picked unit is chosen by this god, for good (spec 0173). */
+  | { readonly kind: 'blessGod'; readonly god: TraitId }
   /** The picked unit leaves for its gold worth plus `bonus`. */
   | { readonly kind: 'sellPicked'; readonly bonus: number }
   /** The picked unit leaves for nothing; its items go to the inventory. */
@@ -549,9 +593,10 @@ export interface EventChoice {
   readonly pay?: number;
   /**
    * The choice is made with one of your units (spec 0059): `any` unit, `notLast` (never your last board
-   * unit), or `evolvable` (one that can still evolve, and not your last board unit).
+   * unit), `evolvable` (one that can still evolve, and not your last board unit), or `godless` (a 3★ unit
+   * no god has chosen yet, spec 0173).
    */
-  readonly pick?: 'any' | 'notLast' | 'evolvable';
+  readonly pick?: 'any' | 'notLast' | 'evolvable' | 'godless';
   /** How many units a `pick` choice is made with (default 1): a band's team duel (spec 0087). */
   readonly count?: number;
   /** What losing costs the picked units, shown under the choice with a red cross (a duel's wound). */
@@ -615,7 +660,9 @@ export type RollSpec =
   | { readonly kind: 'hoard' }
   // Spec 0109: events that roll their cards on arrival.
   | { readonly kind: 'forge' }
-  | { readonly kind: 'crates' };
+  | { readonly kind: 'crates' }
+  /** The run's gods (spec 0173). */
+  | { readonly kind: 'gods' };
 
 /** One sealed crate of a crates event (spec 0109). */
 export interface CrateDef {

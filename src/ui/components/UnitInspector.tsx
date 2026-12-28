@@ -56,6 +56,8 @@ export function UnitInspector({
   const stats = statsAt(result.statLog, uid, now.tick);
   const start = startingStats(result.statLog, uid);
   const items = itemsOf(result, input, uid);
+  const at = result.stats.find((s) => s.uid === uid);
+  const god = at?.setup === undefined ? undefined : input[at.team][at.setup]?.god;
   const tempo = ctx.config.battle.attackTempo;
   const pct = (x: number, of: number): string =>
     `${of > 0 ? Math.max(0, Math.min(100, (100 * x) / of)) : 0}%`;
@@ -76,7 +78,7 @@ export function UnitInspector({
             </div>
             <div className="tt-row">
               <TraitBadge id={d.faction} /> {d.class && <TraitBadge id={d.class} />}{' '}
-              <RarityTag level={d.rarity} />
+              {god && <TraitBadge id={god} />} <RarityTag level={d.rarity} />
               <span className={`ui-side ${now.team}`}>{now.team === 'player' ? 'Yours' : 'Enemy'}</span>
             </div>
           </div>

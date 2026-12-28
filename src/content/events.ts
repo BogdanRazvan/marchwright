@@ -100,6 +100,15 @@ export const events: Record<string, EventDef> = {
       },
     ],
   },
+  // Spec 0173: never in a pool; `godsWatch` decides when it comes, and its cards are the run's gods.
+  gods_watching: {
+    id: 'gods_watching',
+    title: 'The Gods Are Watching',
+    text: 'Two altars, still warm. Each god wants a champion, and neither of them works for free.',
+    roll: { kind: 'gods' },
+    choices: [],
+    canLeave: true,
+  },
   old_forge: {
     id: 'old_forge',
     title: 'The Cold Forge',

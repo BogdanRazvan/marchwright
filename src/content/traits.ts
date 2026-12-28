@@ -1,4 +1,5 @@
 import type { TraitDef, TraitThreshold } from '../core/defs';
+import { gods } from './gods';
 import type { Effect, TargetSelector, TriggeredEffect } from '../core/effects/types';
 import type { StatMods } from '../core/stats';
 
@@ -891,4 +892,6 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // Spec 0173.
+  ...gods,
 };

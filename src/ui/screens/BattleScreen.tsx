@@ -5,6 +5,7 @@ import {
   hoardAtStake,
   reachableTraits,
   teamTraits,
+  withGods,
   warlordDef,
   type BattleResult,
   type SiegeStage,
@@ -212,12 +213,16 @@ export function BattleScreen() {
     () =>
       phase
         ? {
-            player: teamTraits(
+            player: withGods(
               ctx.content,
-              phase.input.player.map((u) => u.def),
-              phase.input.warlord === undefined
-                ? undefined
-                : warlordDef(ctx.config, phase.input.warlord)?.traits,
+              teamTraits(
+                ctx.content,
+                phase.input.player.map((u) => u.def),
+                phase.input.warlord === undefined
+                  ? undefined
+                  : warlordDef(ctx.config, phase.input.warlord)?.traits,
+              ),
+              phase.input.player.map((u) => u.god),
             ),
             enemy: teamTraits(
               ctx.content,

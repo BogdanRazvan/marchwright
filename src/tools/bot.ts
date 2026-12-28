@@ -396,7 +396,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         : act(ctx, s, { type: 'pitMode', mode: 'join' });
     case 'event': {
       if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
-      if (ph.rolled && ph.rolled.kind !== 'forge' && ph.rolled.kind !== 'crates') return placeStep(ctx, s);
+      if (ph.rolled && !['forge', 'crates', 'gods'].includes(ph.rolled.kind)) return placeStep(ctx, s);
       const cards = eventChoices(ctx, s, ph);
       // The first choice that can be taken, but not one whose health cost would leave it low while
       // another is open.

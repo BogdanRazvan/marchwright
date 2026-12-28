@@ -57,6 +57,19 @@ export const factionColors: Record<string, string> = {
   mystic: '#0f7f6d',
   marksman: '#96551f',
   herald: '#7f7a12',
+  // The gods (spec 0173).
+  aurex: '#8a5a00',
+  caelis: '#1f5f8b',
+  dorrun: '#55606a',
+  vessa: '#7a2f63',
+  ulmar: '#4b3f9e',
+  hesh: '#2b3a42',
+  sable: '#581042',
+  ilven: '#c2571a',
+  tamsin: '#b0245c',
+  pip: '#1f6b4a',
+  maro: '#005f73',
+  umbriel: '#5b3a8c',
 };
 
 export const nodeColors: Record<string, string> = {

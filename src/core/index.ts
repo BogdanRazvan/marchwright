@@ -108,6 +108,8 @@ export { isSkillGame, scoreRange, skillReward, playBlocked } from './minigames/p
 export { teamPower, unitPower } from './run/power';
 export { previewEquip, fusionTargets, craftOptions, itemAt, type EquipPreview } from './run/items';
 export { askedAt, type SmithyAsk } from './run/smithy';
+export { drawGods, godIds, godRule, withGods } from './gods';
+export { diceAt, godPrice, godsFee, runGods, type DiceView } from './run/gods';
 export { copiesToEvolve, nextSlotPrice, wouldMerge } from './run/roster';
 export {
   activeFloor,

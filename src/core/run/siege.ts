@@ -17,6 +17,7 @@ import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { enemyBonus, generateEnemies } from './enemies';
+import { fightDice, payGods } from './gods';
 import { battleBonus } from './places';
 import { itemAndUnit } from './prize';
 import { boardUnits } from './roster';
@@ -165,16 +166,19 @@ export function siegeInput(
     cell: u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : { x: 0, y: 0 },
   }));
   const cells = formation(ctx, fight.stage, placed);
+  const gods = payGods(ctx, s, units);
   const player: BattleUnitSetup[] = units.map((u, i) => ({
     def: u.def,
     items: u.items,
     cell: cells[i] ?? { x: 0, y: 0 },
     bonus: battleBonus(ctx, s, u),
+    ...gods[i],
   }));
   const input: BattleInput = {
     seed: hashSeed(s.seed, 'siege', siege.node, siege.fight),
     player,
     enemy: fight.enemy,
+    ...fightDice(ctx, s, siege.node),
     ...fightTrial(ctx),
     ...fightWarlord(ctx),
     siege: siegeRules(ctx, s, siege.node, fight.stage),

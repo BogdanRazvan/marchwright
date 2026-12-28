@@ -29,6 +29,8 @@ export interface OwnedUnit {
    * the run reaches this floor.
    */
   readonly wounded?: number;
+  /** The god that chose it (spec 0173), next to its faction and class. Lost with the unit. */
+  readonly god?: TraitId;
 }
 
 /**
@@ -232,7 +234,9 @@ export type PlaceRoll =
       readonly melt: { readonly from: ItemId; readonly into: readonly ItemId[] } | null;
     }
   /** Sealed crates (spec 0109): which of the event's crates each card holds, and the one peeked at. */
-  | { readonly kind: 'crates'; readonly order: readonly number[]; readonly peeked?: number };
+  | { readonly kind: 'crates'; readonly order: readonly number[]; readonly peeked?: number }
+  /** The gods watching (spec 0173), and what being chosen costs now. */
+  | { readonly kind: 'gods'; readonly gods: readonly TraitId[]; readonly price: number };
 
 /** One fight of a siege (spec 0104), rolled on arrival with its enemies already on their cells. */
 export interface SiegeFight {
@@ -552,6 +556,14 @@ export interface RunState {
   readonly seenMinigames: readonly MinigameKind[];
   /** The factions and lines this run plays with (spec 0032); every unit gain draws from it. */
   readonly pool: RunPool;
+  /** The gods this run can meet (spec 0173), drawn from its seed (`loadSave` fills an older save's). */
+  readonly gods?: readonly TraitId[];
+  /** Units chosen so far: what the next one costs. */
+  readonly godsPaid?: number;
+  /** The last act their event came in. */
+  readonly godsMet?: number;
+  /** Pip's faces the player picked for the fights at this place. */
+  readonly dice?: { readonly node: NodeId; readonly faces: readonly number[] };
   /** Board slots bought with gold, on top of the natural team size. */
   readonly boughtSlots: number;
   /** Board slots bought at inns, one an inn (spec 0099). */
@@ -650,6 +662,8 @@ export type PlayerAction =
   | { readonly type: 'innEat'; readonly meals: number }
   | { readonly type: 'innBuy'; readonly index: number }
   | { readonly type: 'innSlot' }
+  /** Spec 0173: which of Pip's faces count, with enough chosen units to pick them. */
+  | { readonly type: 'pickDice'; readonly faces: readonly number[] }
   /** Spec 0172: give the item the smith asks for, for one of his. */
   | { readonly type: 'smithyTrade'; readonly index: number }
   /**

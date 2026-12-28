@@ -6,6 +6,8 @@ import { useGame } from '../store';
 import { WarlordBanner } from './WarlordBanner';
 import { ArmyMenu } from './ArmyMenu';
 import { Gold, Icon } from './Icon';
+import { TraitTooltip } from './info';
+import { Tip } from './Tip';
 import { assetUrl } from '../../assets/manifest';
 
 /**
@@ -162,7 +164,9 @@ export function RunStats() {
 export function RunFactions() {
   const { ctx, run } = useGame();
   if (!run) return null;
-  const names = run.pool.factions.map((f) => ctx.content.db.traits[f]?.name ?? f);
+  const nameOf = (id: string): string => ctx.content.db.traits[id]?.name ?? id;
+  const names = run.pool.factions.map(nameOf);
+  const gods = run.gods ?? [];
   return (
     <div
       className="tb-factions"
@@ -171,6 +175,13 @@ export function RunFactions() {
     >
       {run.pool.factions.map((f) => (
         <img key={f} src={assetUrl('trait', f)} width={22} height={22} alt="" draggable={false} />
+      ))}
+      {/* The two gods that can appear in it (spec 0173), after a rule. */}
+      {gods.length > 0 && <i className="tb-rule" aria-hidden="true" />}
+      {gods.map((g) => (
+        <Tip key={g} content={<TraitTooltip id={g} count={0} />}>
+          <img src={assetUrl('trait', g)} width={22} height={22} alt={nameOf(g)} draggable={false} />
+        </Tip>
       ))}
     </div>
   );

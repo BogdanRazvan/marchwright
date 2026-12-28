@@ -17,6 +17,7 @@ import {
   type UnitId,
 } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
+import { GodNotice } from '../components/GodNotice';
 import { ChoiceHand } from '../components/ChoiceHand';
 import { FightFlag } from '../components/FightFlag';
 import { FightEventChip, FightEventDialog } from '../components/FightEventDialog';
@@ -152,6 +153,7 @@ export function PrepareScreen() {
   // Laid out like the fight itself: the board fills the window, everything else floats over it.
   return (
     <>
+      <GodNotice />
       <BoardEditor
         variant="full"
         enemy={run.phase.enemy}

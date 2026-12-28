@@ -118,6 +118,47 @@ export const config: GameConfig = {
     roughHealth: 6,
     botMinHealth: 60,
   },
+  // Spec 0173: two gods a run, each marking 3★ units for gold.
+  gods: {
+    perRun: 2,
+    stars: 3,
+    fromAct: 2,
+    returnChance: 0.35,
+    prices: [15, 25, 35],
+    dice: [
+      { id: 'full_cup', name: 'Full Cup', text: 'Starts with full mana.', fullMana: true },
+      {
+        id: 'thick_hide',
+        name: 'Thick Hide',
+        text: 'Starts with a [shield:shield of {shieldPct}% of its max health].',
+        shieldPct: 35,
+      },
+      {
+        id: 'slippery',
+        name: 'Slippery',
+        text: 'Gains {stats.flat.dodgeChance%} dodge chance.',
+        stats: { flat: { dodgeChance: 0.3 } },
+      },
+      {
+        id: 'quick_hands',
+        name: 'Quick Hands',
+        text: 'Attacks {stats.pct.attackSpeed}% faster.',
+        stats: { pct: { attackSpeed: 40 } },
+      },
+      {
+        id: 'bad_news',
+        name: 'Bad News',
+        text: 'The enemy nearest to it starts [stun:stunned] for [time:{stunSec}s].',
+        stunSec: 3,
+      },
+      {
+        id: 'thirteen',
+        name: 'Thirteen',
+        text: 'Enemies it leaves under {executePct}% health die. Act bosses don’t.',
+        executePct: 13,
+      },
+    ],
+  },
   fightEvents: {
     fromFloor: 2,
     chance: 0.22,

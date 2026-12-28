@@ -235,6 +235,12 @@ Treasure, inns, the smithy (it trades one of your items, picked at random, for y
 three a tier higher), a pick of three after an elite, every second won battle, a 3★ unit's trophy, bosses, sites,
 events, quests and detours. Their numbers are in `src/content/config.ts` (`economy`, `places`).
 
+### God factions
+
+Twelve gods (spec 0173, `src/content/gods.ts`), two drawn for each run. From act 2 an event lets one choose a 3★
+unit for gold; the unit keeps its faction and class. Each god has a rule at 1, 2 and 3 chosen units, played out in
+`src/core/battle/gods.ts`. Prices, how often the event returns and Pip's six blessings are in `config.ts` (`gods`).
+
 ### Adding an event
 
 Add an `EventDef` to `src/content/events.ts` and its id to the acts' `eventPool`. An event in a pool

@@ -126,6 +126,7 @@ import {
   stepLevel,
 } from './pixel';
 import { cockedOf, contactOf } from './clipTiming';
+import { TRAIT_MARKS } from '../art/traitMarks';
 import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
 import { DIRECTOR, finalBlow, finalWeight, slowFactor, sweepAt } from './director';
 import { stepBob, weightedStep } from './motion';
@@ -376,6 +377,8 @@ interface Unit {
   readonly look: Look3D;
   /** What it shoots (spec 0167); null for one that fights hand to hand. */
   readonly shot: Shot | null;
+  /** Umbriel's copy of a chosen unit (spec 0173): faded all fight. */
+  readonly shade: boolean;
   readonly model: UnitModel;
   readonly group: Group;
   /** Its faction and class painted on the board in front of it (spec 0171), on a lineup board. */
@@ -569,6 +572,9 @@ const STATUS_COLOR: Record<string, string> = {
   /** Its time is held (spec 0166): what it takes waits. */
   held_time: '#b49a52',
   dream: '#8a7ad0',
+  /** Mana held back by Hesh, damage owed to Sable (spec 0173). */
+  hushed: '#9fb8c4',
+  indebted: '#f1d9a0',
   stun: '#f1c94b',
   root: '#7fae4a',
   fire: '#f0803a',
@@ -1304,7 +1310,7 @@ export class BattleView3D {
       if (!s) continue;
       // No health or mana bars outside battle.
       s.el.style.display = 'none';
-      s.floorMarks = createFloorMarks(def.faction, def.class, s.look.boss);
+      s.floorMarks = createFloorMarks(def.faction, def.class, s.look.boss, l.god);
       this.fxScene.add(s.floorMarks);
       // The opening lineup drops in staggered; later placements land at once.
       if (this.lineupShown) s.spawnAt = this.fxSec;
@@ -3014,6 +3020,7 @@ export class BattleView3D {
       (u.statuses.has('stealth') ||
         u.covered ||
         u.statuses.has('lifted') ||
+        u.shade ||
         u.statuses.has('asleep') ||
         u.statuses.has('dream'));
     if (ghost !== u.ghosted) {
@@ -3845,6 +3852,7 @@ export class BattleView3D {
       def,
       look,
       shot: shotOfUnit(e.def, look.projectile),
+      shade: e.shade === true,
       model,
       group,
       base: null,
@@ -4945,6 +4953,30 @@ export class BattleView3D {
         });
         this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#7e9a6a', now, 0.5);
         this.label(u, 'Risen', '#d8e2c4');
+        return;
+      }
+      case 'god': {
+        // A god acts (spec 0173): its name over the chosen one, and its colour on whoever it reached.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        const mark = TRAIT_MARKS[e.god];
+        const color = mark?.coin ?? '#8a5a00';
+        const name = this.opts.ctx.content.db.traits[e.god]?.name ?? e.god;
+        this.label(u, name.replace(/,.*/, ''), mark?.mark ?? '#fff1c2');
+        this.fx.ring(u.group.position.clone(), 0.2, 0.9, color, now, 0.5);
+        const on = e.target === undefined ? undefined : this.units.get(e.target);
+        if (on) {
+          this.fx.ring(on.group.position.clone(), 0.2, 0.7, color, now, 0.5);
+          this.fx.particlesAt(this.chest(on), mark?.mark ?? color, now, {
+            count: 12,
+            spread: 0.25,
+            speed: 0.7,
+            rise: 0.8,
+            life: 0.6,
+            size: 0.11,
+            star: true,
+          });
+        }
         return;
       }
       case 'collapsed': {

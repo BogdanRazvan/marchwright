@@ -160,12 +160,19 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       if (th.count < 1 || th.count > maxBoard)
         p.push(`trait ${key}: threshold ${th.count} outside 1..${maxBoard}`);
       last = th.count;
+      if (th.god && t.kind !== 'god') p.push(`trait ${key} threshold ${i}: only a god has a god rule`);
       checkTriggers(`trait ${key} threshold ${i}`, th.triggers);
       if (th.cannon && db.units[th.cannon.unit]?.pool !== 'summon')
         p.push(`trait ${key} threshold ${i}: cannon ${th.cannon.unit} is not in the 'summon' pool`);
       const r = renderTemplate(th.description, th, 'triggers', opts);
       if (!r.ok) p.push(`trait ${key} threshold ${i}: ${r.error}`);
     });
+  }
+
+  for (const d of config.gods.dice) {
+    const r = renderTemplate(d.text, d, 'triggers', opts);
+    if (!r.ok) p.push(`die ${d.id}: ${r.error}`);
+    for (const m of unknownMarks(d.text)) p.push(`die ${d.id}: unknown keyword mark [${m}:]`);
   }
 
   // An act boss's skills (spec 0153): five different ones, each on a timer, and nothing else to cast.
@@ -310,7 +317,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     const cards = ev.choices.length + rolledCards;
     const pooled = db.acts.some((a) => a.eventPool.includes(key));
     if (pooled && (cards < 2 || cards > 4)) p.push(`event ${key}: has ${cards} cards, needs 2 to 4`);
-    if (!pooled && cards < 1) p.push(`event ${key}: needs a choice`);
+    if (!pooled && cards < 1 && ev.roll?.kind !== 'gods') p.push(`event ${key}: needs a choice`);
     if (!ev.roll && pooled && !ev.choices.some((c) => !c.requires))
       p.push(`event ${key}: needs a choice without requirements`);
     if (ev.roll?.kind === 'crates' && (ev.crates?.length ?? 0) < 2) p.push(`event ${key}: needs crates`);

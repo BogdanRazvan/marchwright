@@ -80,6 +80,8 @@ export interface LineupUnit {
   readonly team: Team;
   readonly def: UnitId;
   readonly spot: LineupSpot;
+  /** The god that chose it (spec 0173): its star on the ground, between faction and class. */
+  readonly god?: string | undefined;
 }
 
 /** Real seconds the lineups stand still before the fight starts (display only; the sim is unchanged). */

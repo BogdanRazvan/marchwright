@@ -96,6 +96,7 @@ export function ChoiceHand({
           // A trait the choice needs on your board: shown as that many trait icons, not the word.
           const need = c.requires?.factionOnBoard ?? c.requires?.classOnBoard;
           const needName = need ? (ctx.content.db.traits[need.trait]?.name ?? need.trait) : '';
+          const god = c.outcomes.flatMap((o) => (o.kind === 'blessGod' ? [o.god] : []))[0];
           const mid = dealt.indexOf(i) - (dealt.length - 1) / 2;
           const style = { '--r': `${mid * 2}deg`, '--y': `${Math.abs(mid) * 7}px` } as CSSProperties;
           return (
@@ -110,7 +111,11 @@ export function ChoiceHand({
               >
                 <span className="hand-face">
                   <span className="hand-kind">
-                    <Icon name={card.icon} size={26} />
+                    {god ? (
+                      <img src={assetUrl('trait', god)} width={34} height={34} alt="" draggable={false} />
+                    ) : (
+                      <Icon name={card.icon} size={26} />
+                    )}
                     <span>{card.kind}</span>
                   </span>
                   {title && <b className="hand-title">{title}</b>}

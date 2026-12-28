@@ -25,6 +25,7 @@ export function choiceKind(c: EventChoice): { kind: string; icon: IconName } {
   // Spec 0109.
   // No padlock: it reads as a card you can't play, and a crate can always be opened.
   if (c.sealed !== undefined) return { kind: 'Crate', icon: 'token' };
+  if (has('blessGod')) return { kind: 'Altar', icon: 'banner' };
   if (has('gamble')) return { kind: 'Gamble', icon: 'reroll' };
   if (has('peek')) return { kind: 'Scout', icon: 'book' };
   if (has('sellPicked')) return { kind: 'Transfer', icon: 'coin' };
@@ -237,6 +238,11 @@ function sortOutcomes(
         gets.push({ text: `${who}: ${modsText(o.stats)}${lasts(o.fights)}` });
         break;
       }
+      case 'blessGod':
+        gets.push({
+          text: `The mark of ${names.trait(o.god).replace(/,.*/, '')} on a 3★ unit you pick. It keeps its faction and class`,
+        });
+        break;
       case 'peek':
         gets.push({ text: 'A look inside one crate' });
         break;
