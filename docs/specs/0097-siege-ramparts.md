@@ -6,7 +6,7 @@
 ## Summary
 
 Today a siege fights on the same open field as any battle, and its words say you defend ("Hold the
-walls"). This spec turns it into an assault. The defenders' half of the board stands half a cell
+walls"). This spec turns it into an assault. The defenders' half of the board stands a cell and a half
 higher as a castle wall walk, with a masonry face at the seam, ladders, towers and a keep behind it.
 Stepping up onto the wall takes twice as long (a climb cost), so the height is a real rule, not only a
 picture. On the act map, every siege node gets a small castle on a crag beside it, and the siege's
@@ -44,7 +44,7 @@ today. A balance change must be measured with numbers before and after (`AGENTS.
 
 **Acceptance criteria**:
 - **AC-1**: A siege wave (prepare screen and battle, `context: 'siege'`) shows the new arena theme
-  `siege_rampart`: enemy rows 0 to 3 stand 0.5 world units higher than player rows 4 to 7, with stone
+  `siege_rampart`: enemy rows 0 to 3 stand 1.5 world units (0.5 until 2026-12-28) higher than player rows 4 to 7, with stone
   tiles on the wall walk, a masonry face along the seam with merlons, two towers and a keep beyond the
   enemy edge, and the season's land around it. No other fight uses this theme.
 - **AC-2**: Units on the raised half stand on it: their feet, health bars, selection and hover glow,

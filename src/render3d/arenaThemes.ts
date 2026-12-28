@@ -425,7 +425,7 @@ export const ARENA_THEMES: Readonly<Record<ArenaThemeId, ArenaTheme>> = {
     flame: 0xff9040,
     sparks: ['#ffa050', '#ffe0a0'],
     seam: 0xd8cfc0,
-    raise: 0.5,
+    raise: 1.5,
   },
   siege_courtyard: {
     id: 'siege_courtyard',

@@ -6949,3 +6949,9 @@ a unit walks around them or waits, and two units touching at a corner no longer 
 - **Longbowmen** 1130 health and 148 attack damage (were 1080, 141): their step over the Foot Archer fell under the floor.
 - **Bone Archer** 440 health (was 382): the weakest 1★ rare, level with the weakest common.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: the siege wall three times as high (2026-12-28)
+
+Asked for by the user. The enemy half of the Castle Rampart stands 1.5 cells above yours (was 0.5), and the ladders are as tall as the wall and
+rise past its merlons, with more rungs. The arrow towers, curtain wall, back towers and keep went up by the same 1 cell, so the castle keeps its
+shape above the wall walk. Looks only: climbing takes as long as before.

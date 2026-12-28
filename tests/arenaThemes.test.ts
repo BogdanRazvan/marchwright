@@ -74,10 +74,10 @@ describe('arena themes in the acts', () => {
 });
 
 describe('the siege rampart (spec 0097)', () => {
-  it('raises the enemy half by half a cell, only on the siege theme', async () => {
+  it('raises the enemy half by a cell and a half, only on the siege theme', async () => {
     const { groundTop } = await import('../src/render3d/arenaThemes');
-    expect(groundTop('siege_rampart', -0.5)).toBeCloseTo(0.56);
-    expect(groundTop('siege_rampart', -3.5)).toBeCloseTo(0.56);
+    expect(groundTop('siege_rampart', -0.5)).toBeCloseTo(1.56);
+    expect(groundTop('siege_rampart', -3.5)).toBeCloseTo(1.56);
     expect(groundTop('siege_rampart', 0.5)).toBeCloseTo(0.06);
     for (const id of ARENA_THEME_IDS.filter((t) => t !== 'siege_rampart')) {
       expect(groundTop(id, -0.5), id).toBeCloseTo(0.06);

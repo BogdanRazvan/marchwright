@@ -240,12 +240,24 @@ export function siegeCastle(E: number, raise: number): SiegeCastle {
   const blockH = top - 0.1 - ground;
   put(box, wall, 0, ground + blockH / 2, -E / 2, 2 * E, blockH, E, false);
   // Masonry courses and staggered joints on the face.
-  for (let k = 1; k < 3; k++) put(box, dark, 0, ground + (blockH * k) / 3, 0.005, 2 * E, 0.02, 0.02, false);
-  for (let k = 0; k < 3; k++)
+  const courses = Math.max(3, Math.round(blockH / 0.19));
+  for (let k = 1; k < courses; k++)
+    put(box, dark, 0, ground + (blockH * k) / courses, 0.005, 2 * E, 0.02, 0.02, false);
+  for (let k = 0; k < courses; k++)
     for (let i = 0; i < BOARD_W; i++) {
       const x = -E + i + (k % 2 ? 0.5 : 0) + 0.25;
       if (x > E - 0.05) continue;
-      put(box, dark, x, ground + (blockH * (k + 0.5)) / 3, 0.005, 0.02, blockH / 3 - 0.02, 0.02, false);
+      put(
+        box,
+        dark,
+        x,
+        ground + (blockH * (k + 0.5)) / courses,
+        0.005,
+        0.02,
+        blockH / courses - 0.02,
+        0.02,
+        false,
+      );
     }
   // Merlons on the cell borders: along the face, and down both sides of the wall walk.
   for (let i = 0; i <= BOARD_W; i++) put(box, light, -E + i, top + 0.1, -0.08, 0.2, 0.22, 0.16);
@@ -276,7 +288,7 @@ export function siegeCastle(E: number, raise: number): SiegeCastle {
   // The curtain wall behind the wall walk, and its merlons where crows perch.
   const backZ = -(E + 0.35);
   // Option L (spec 0104): the castle at its real size, far taller than the soldiers storming it.
-  const wallH = 3.6;
+  const wallH = raise + 3.1;
   put(box, wall, 0, ground + wallH / 2, backZ, 2 * E + 1.6, wallH, 0.6);
   for (let i = 0; i <= 2 * E + 1; i++) {
     const x = -E - 0.6 + i;
@@ -285,7 +297,7 @@ export function siegeCastle(E: number, raise: number): SiegeCastle {
   }
 
   // Two towers at the back corners, with red roofs and banners.
-  const towerH = 6.8;
+  const towerH = raise + 6.3;
   for (const side of [-1, 1]) {
     const x = side * (E + 1);
     const z = backZ - 0.1;
@@ -303,7 +315,7 @@ export function siegeCastle(E: number, raise: number): SiegeCastle {
 
   // The keep beyond the curtain wall: the tallest thing in the scene, with a banner over it.
   const keepZ = -(E + 3.0);
-  const keepH = 8.6;
+  const keepH = raise + 8.1;
   put(box, light, 0, ground + keepH / 2, keepZ, 4.2, keepH, 2.6);
   for (let i = 0; i < 9; i++)
     put(box, light, -2 + i * 0.5, ground + keepH + 0.16, keepZ + 1.22, 0.28, 0.32, 0.2);
@@ -329,9 +341,9 @@ export function siegeDressing(E: number, raise: number, ladders: readonly number
   const wood = new MeshStandardMaterial({ color: '#8a5a32', roughness: 0.85, metalness: 0 });
   const box = new BoxGeometry(1, 1, 1);
 
-  // The ladders: two rails and rungs, from the low ground up the face to the merlons. The foot stands
+  // The ladders: two rails and rungs, from the low ground up the face and past the merlons. The foot stands
   // 0.3 out from the face, short of the middle of row 4, so a unit there is not in the rails.
-  const rise = top + 0.22 - 0.06;
+  const rise = top + 0.45 - 0.06;
   const run = 0.3;
   const len = Math.hypot(rise, run);
   const tilt = Math.atan2(run, rise);
@@ -344,9 +356,10 @@ export function siegeDressing(E: number, raise: number, ladders: readonly number
       rail.scale.set(0.045, len, 0.045);
       ladder.add(rail);
     }
-    for (let k = 1; k < 6; k++) {
+    const rungs = Math.round(len / 0.13);
+    for (let k = 1; k < rungs; k++) {
       const rung = new Mesh(box, wood);
-      rung.position.set(0, (len * k) / 6, 0);
+      rung.position.set(0, (len * k) / rungs, 0);
       rung.scale.set(0.32, 0.03, 0.03);
       ladder.add(rung);
     }
