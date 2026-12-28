@@ -64,7 +64,7 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'chill_touch_lord',
-      name: 'Chill Touch',
+      name: 'Siphon Power',
       description:
         "Strikes his target for [dmg:{0.0} damage] and [buff:steals its buffs]. For [time:{0.1.buff.durationSec}s], that enemy's attacks deal [weak:{-0.1.buff.stats.pct.attackDamage}% less damage].",
       steps: [
@@ -91,7 +91,7 @@ export default defineCharacter({
       name: 'Stolen Strength',
       role: 'The stronger his victim, the harder he strikes.',
       description:
-        'The attack damage his Chill Touch takes from an enemy [buff:becomes his] until combat ends. Your summons on the board each gain [buff:{strengthShare}%] of it too.',
+        'Each Siphon Power [buff:adds the attack damage its target loses to his own] until combat ends, stacking. Your summons on the board each gain [buff:{strengthShare}%] of it too.',
       stolenStrength: true,
       strengthShare: 30,
     },

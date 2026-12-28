@@ -7001,3 +7001,42 @@ Bellow's debuff shared the id `cowed` with Alpha's Roar, so one replaced the oth
 
 - **Faction bonuses** (`npm run factions`): within 0.3% a slot of before on the 20 tiers measured (the rest were not), before the last tuning (armor 20, not 30).
 - The match model and the bank of even matches were rebuilt.
+
+## Change: Chill Touch is now Siphon Power (2026-12-28)
+
+The Barrow Wight line's active is renamed, and Stolen Strength's tooltip now says that each cast adds the attack damage the
+target loses to his own, and that it stacks. Text only: the ids (`chill_touch`) and the numbers are unchanged.
+
+## Change: twelve god factions (2026-12-28)
+
+Asked for by the user (spec 0173). Twelve gods with no lines of their own, two drawn for each run. From act 2 on, an event lets one choose a 3★ unit
+for gold (15, then 25, then 35). The unit keeps its faction and class, so it shows three icons. Each god bends a rule of the fight, more so with 2 and 3 chosen.
+
+- **When it comes**: sure the first time in each act, then a 35% chance at each later event. Only with a 3★ unit no god has chosen, and the gold to pay.
+- **The gold rule came from measuring**: without it the event took the place of a normal one while the bot could not pay, and cost it wins.
+- **Enemies** never have gods. `npm run gauntlet` gives exactly the same numbers as before.
+
+What each god is worth: win rate points gained by a random team of eight 3★ units in 500 even matches (±4.4), with 1, 2 and 3 chosen.
+
+| God | First numbers | Final |
+|---|---|---|
+| Aurex | 5.8, 18.2, 24.6 | the same |
+| Caelis | 5, 5.8, 11.6 | 4.4, 7.2, 13.2 |
+| Dorrun | 2.4, 4.6, 8 | 3, 7.2, 11.4 |
+| Vessa | 14, 30.6, 33.6 | 6.2, 13.8, 20.2 |
+| Ulmar | 5.2, 7, 8.8 | 5.2, 9.4, 11.6 |
+| Hesh | 8.8, 17.4, 23.2 | the same |
+| Sable | -0.4, 3.2, 10.8 | 1.2, 8.4, 16.4 |
+| Ilven | 2.2, 5, 11.4 | 2.4, 9.6, 12.8 |
+| Tamsin | 0.6, 7, 20.6 | 2.4, 8, 20.6 |
+| Pip | 3.8, 13, 14.8 | the same |
+| Maro | 0.8, -0.8, -0.2 | 3.2, 6.4, 12 |
+| Umbriel | 12.8, 25.8, 29.8 | 9.2, 16.2, 23 |
+
+| The same 700 player bot runs | Before | After |
+|---|---|---|
+| Runs won (±3.7) | 51.0% | 49.9% |
+| Acts 1, 2, 3 cleared, of those that reached them | 75, 89, 76% | 75, 89, 74% |
+
+- The bot spends its gold as it comes, so a god chose a unit in only about one run in nine, and almost never a second one. It says little about a
+  player with gold to spare late in a run.

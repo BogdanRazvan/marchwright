@@ -129,7 +129,7 @@ describe('Death Grip', () => {
 });
 
 describe('Stolen Strength', () => {
-  it('takes the attack damage Chill Touch removes, and keeps it until combat ends', () => {
+  it('takes the attack damage Siphon Power removes, and keeps it until combat ends', () => {
     const r = battle(
       [setup('barrow_wight', 3, 4, { bonus: { flat: { maxHp: 50000, maxMana: -30 } } })],
       [setup('t_striker', 3, 3, { bonus: { flat: { maxHp: 50000, attackDamage: 150 } } })],
@@ -293,7 +293,7 @@ describe('what each star adds (spec 0166)', () => {
   const castAt = (r: BattleResult, unit: string) =>
     eventsOf(r, 'abilityCast').find((e) => e.uid === uidOf(r, unit))!.tick;
 
-  it('Grave Wight: Chill Touch also steals its buffs', () => {
+  it('Grave Wight: Siphon Power also steals its buffs', () => {
     const run = (id: string) => {
       const r = battle(
         [setup(id, 3, 4, { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } })],
