@@ -6726,3 +6726,18 @@ Asked for by the user: debuffs on act bosses 90% weaker (stuns, damage cuts and 
 
 - The goal is 80, 70 and 60%, so acts 2 and 3 are too hard. A third fewer enemy items would give 96, 56 and 48%; not done, the user has yet to decide.
 - The bank of even matches only got its balance stamp renewed: no match in it has a boss, so none of its results change.
+
+## Change: the Legion's units trimmed too (2026-12-28)
+
+Asked for by the user, after the Shield Wall cut: all 18 Legion units have 3% less health and attack damage.
+
+| Fights won (every pair of factions, 34,200 matches, ±1) | Before | After |
+|---|---|---|
+| The Legion, all | 61.8% | 59.0% |
+| The Legion at 1, 2, 3★ | 63, 64, 59% | 60, 61, 56% |
+| Legion and Sun Sultanate together | 81% | 77% |
+
+- The Legion still leads, now 3 points ahead of the Oathbound (56.2%). The rarity ladder holds.
+- **Bonus budget** (`npm run factions`): 4.3% a slot, inside.
+- **Difficulty** (`npm run gauntlet`, both with the bosses' new resistance to control): the user's warbands against the bosses of acts 1, 2, 3: 89, 43, 32% > 88, 42, 32%.
+- The match model and the bank of even matches were rebuilt.
