@@ -6625,3 +6625,19 @@ and encounters included. The Ashen Marshal's second 2★ Longbowmen is a 1★ Fo
 
 Asked for by the user. The character library shows 20 units a page (four rows at the usual width) with page buttons beside the unit count, so only one page of portraits is built at a time: about 0.9 s to open and fill, 0.3 to
 0.5 s for a new page, at once for one already seen (dev server). Changing a filter goes back to page 1; a unit picked in the Factions tab opens on its own page. The Factions tab still lists every unit and uses the workers for it.
+
+## Change: easier act 1 battles from floor 6 (2026-12-28)
+
+Asked for by the user: act 1's ordinary battles from floor 7 were harder than its bosses. `evolvedCap` allows two fewer 2★ enemies on floors 7 to 14 (now 2, 2, 2, 3, 3, 3, 4, 4) and one fewer on floor 6 (2), so floor 6 is
+not harder than floor 7. Lowering `battleBudget`, even by a quarter, changed next to nothing: with no 3★ in act 1 the star cap binds before the budget does.
+
+| The user's warbands, 100 new fights each | Before | After |
+|---|---|---|
+| Battles, floors 7 to 11 (7 warbands) | 42% | 74% |
+| Battles, floors 12 to 14 (8 warbands) | 48% | 73% |
+| Elites, floors 7 to 14 (3 warbands) | 36% | 69% |
+| Act 1 bosses (9 warbands, unchanged) | 67% | 67% |
+| `npm run gauntlet`, act 1 battles | 72% | 83% |
+
+- `battleBudget` on floors 6 to 14 is down to 17 to 26 (was 21 to 42), just above what the cap lets a battle field. Battles stay the same, and a siege's three fights, which are shares of it, differ again.
+- Elites keep one more 2★ than battles, so they stay the harder fight. A warband far behind still loses: the weakest three win 0 to 37%.

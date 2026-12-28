@@ -154,7 +154,9 @@ export const act1: ActDef = {
     // Lost fights pay no gold, so the boss pays 35 instead of 15 (`economy.bossGold`) and acts 2 and 3 stay put.
     // 2026-12-27, the user's ask: no hidden percentage. What enemies had in extra health and attack damage they now
     // field as more units, stars and items, at the same difficulty (`npm run gauntlet`); see docs/PLAN.md.
-    battleBudget: [4, 7, 8, 13, 17, 21, 25, 26, 28, 30, 35, 37, 40, 42, 0],
+    // 2026-12-28: floors 6 to 14 down (were 21 to 42) to just above what the star caps let a battle field. Battles stay as
+    // they are, and a siege's three fights, shares of this, differ again.
+    battleBudget: [4, 7, 8, 13, 17, 17, 18, 19, 20, 22, 22, 23, 25, 26, 0],
     eliteBudgetMult: 1.25,
     extraUnits: [0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0],
     enemyItems: [0, 0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 5],
@@ -164,7 +166,9 @@ export const act1: ActDef = {
     // Star caps (2026-12-01): early enemies fielded more 2★ units than a fresh warband can own (fight 2
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two
     // sooner from floor 4 (a run with a 3★ by floor 7 won every fight); floor 2 stays 1★ only.
-    evolvedCap: [0, 0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 6, 7],
+    // 2026-12-28, the user's ask: two fewer from floor 7 and one fewer on floor 6, as the user's warbands won 42 to 48% of
+    // these battles against 67% of the bosses. The budget was no lever: without 3★ units this cap bound first.
+    evolvedCap: [0, 0, 0, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 7],
     // 2026-12-28, the user's ask: no 3★ enemy in act 1 (was one from floor 7, two from 12). A 3★ Daimyo in a floor 8
     // elite beat the user's warband in every replay; they come from act 2 on.
     threeStarCap: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
