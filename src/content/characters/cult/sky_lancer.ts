@@ -137,7 +137,8 @@ export default defineCharacter({
       name: 'Wyrm Bond',
       role: 'Flies with the dragon.',
       description:
-        'When the egg hatches, his mana fills and he attacks [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster] for the rest of the fight.',
+        'Attacks [buff:{stats.pct.attackSpeed}% faster]. When the egg hatches, his mana fills and he attacks [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster still] for the rest of the fight.',
+      stats: { pct: { attackSpeed: 12 } },
       triggers: [
         {
           trigger: 'onEggHatch',
@@ -160,7 +161,7 @@ export default defineCharacter({
                     stacking: 'ignore',
                     stats: {
                       pct: {
-                        attackSpeed: 30,
+                        attackSpeed: 25,
                       },
                     },
                   },

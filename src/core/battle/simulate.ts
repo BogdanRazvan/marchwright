@@ -1848,10 +1848,15 @@ class Battle {
     return this.eggs[u.team]?.unit === u;
   }
 
-  /** Feed the team's egg `amount` (spec 0122); full, it hatches at once. */
+  /** Feed the team's egg `amount` (spec 0122); full, it hatches at once. Once hatched, the dragon gets the mana. */
   feedEgg(team: Team, amount: number): void {
     const e = this.eggs[team];
-    if (!e || e.dragon || !e.unit.alive || amount <= 0) return;
+    if (!e || amount <= 0) return;
+    if (e.dragon) {
+      this.gainMana(e.dragon, amount);
+      return;
+    }
+    if (!e.unit.alive) return;
     const egg = e.unit;
     this.setMana(egg, Math.min(egg.stats.maxMana, egg.mana + amount));
     if (egg.mana >= egg.stats.maxMana) this.hatch(team);
@@ -4793,8 +4798,7 @@ class Battle {
         if (took <= 0) return 0;
         this.setMana(target, target.mana - took);
         const egg = e.feed ? this.eggs[owner.team] : null;
-        if (egg?.dragon?.alive) this.gainMana(egg.dragon, took);
-        else if (egg) this.feedEgg(owner.team, took);
+        if (egg) this.feedEgg(owner.team, took);
         const kept = egg?.dragon ?? egg?.unit;
         if (e.shieldEach !== undefined && kept?.alive)
           this.apply(

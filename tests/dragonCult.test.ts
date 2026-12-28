@@ -137,6 +137,44 @@ describe('the lines', () => {
     expect(eggMana(r).find((m) => m.tick === died)?.mana).toBe(20);
   });
 
+  it('Devotion heals the most hurt ally when one dies near him, with or without an egg', () => {
+    for (const extra of [['wyvern_rider'], []]) {
+      const r = fight(
+        [
+          setup('acolyte', 3, 5, { ...noCast, hpPct: 50 }),
+          setup('t_dummy', 3, 4, { ...quiet, hpPct: 1 }),
+          ...extra.map((id) => setup(id, 7, 7, quiet)),
+        ],
+        [setup('t_striker', 3, 3, still)],
+      );
+      const died = eventsOf(r, 'unitDied').find((d) => d.uid === uidOf(r, 't_dummy'))!.tick;
+      const heals = eventsOf(r, 'heal').filter((h) => h.tick === died && h.source === uidOf(r, 'acolyte'));
+      expect(heals.map((h) => h.target)).toEqual([uidOf(r, 'acolyte')]);
+    }
+  });
+
+  it('once the dragon is out, what would feed the egg gives it mana', () => {
+    const r = fight([setup('acolyte', 1, 5, quiet), setup('scale_guard', 2, 5, caster)], [dummy()]);
+    const dragon = spawned(r, 'dragon_whelp')[0]!;
+    const gains = casts(r, 'scale_guard')
+      .filter((c) => c.tick > dragon.tick)
+      .map((c) => {
+        const mana = eventsOf(r, 'mana').filter((m) => m.uid === dragon.uid);
+        const before = mana.findLast((m) => m.tick < c.tick)?.mana ?? 0;
+        return (mana.findLast((m) => m.tick === c.tick)?.mana ?? before) - before;
+      });
+    expect(Math.max(...gains)).toBeGreaterThanOrEqual(egg[0]!.egg!.feed);
+  });
+
+  it('the Ember Monk and the Wyvern Rider attack faster from the start, without an egg', () => {
+    for (const id of ['ember_monk', 'wyvern_rider']) {
+      const base = ctx.content.db.units[id]!.stats.attackSpeed;
+      const r = fight([setup(id, 3, 5, quiet)], [dummy()]);
+      const first = r.statLog.find((s) => s.uid === uidOf(r, id))!;
+      expect(first.stats.attackSpeed, id).toBeCloseTo(base * 1.1, 5);
+    }
+  });
+
   it('Wyrmshield shields the guard and the egg and taunts the enemies next to him', () => {
     const r = fight([setup('scale_guard', 3, 3, caster), setup('acolyte', 0, 5, quiet)], [dummy(3, 2)]);
     const at = casts(r, 'scale_guard')[0]!.tick;

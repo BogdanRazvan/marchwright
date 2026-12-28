@@ -522,22 +522,22 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description:
-          'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Dragon Whelp, as strong as your cultist with the most stars. If enemies break it first, it never hatches.',
-        egg: { unit: 'dragon_egg', hatch: 'dragon_whelp', feed: 13, starPct: [0, 155, 360] },
+          'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Dragon Whelp, as strong as your cultist with the most stars. After that, the mana goes to the dragon. If enemies break the egg first, it never hatches.',
+        egg: { unit: 'dragon_egg', hatch: 'dragon_whelp', feed: 16, starPct: [0, 155, 360] },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
-          'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Drake, as strong as your cultist with the most stars. If enemies break it first, it never hatches.',
-        egg: { unit: 'dragon_egg', hatch: 'drake', feed: 13, starPct: [15, 90, 250] },
+          'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Drake, as strong as your cultist with the most stars. After that, the mana goes to the dragon. If enemies break the egg first, it never hatches.',
+        egg: { unit: 'dragon_egg', hatch: 'drake', feed: 13, starPct: [0, 55, 185] },
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
-          'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Great Dragon, as strong as your cultist with the most stars. If enemies break it first, it never hatches.',
-        egg: { unit: 'dragon_egg', hatch: 'great_dragon', feed: 10, starPct: [20, 100, 240] },
+          'A dragon egg stands in the middle of your back row. Each skill a cultist casts gives it {egg.feed} mana; when its mana is full, it hatches into a Great Dragon, as strong as your cultist with the most stars. After that, the mana goes to the dragon. If enemies break the egg first, it never hatches.',
+        egg: { unit: 'dragon_egg', hatch: 'great_dragon', feed: 10, starPct: [0, 55, 185] },
       }),
     ],
   },

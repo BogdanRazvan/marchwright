@@ -6761,3 +6761,27 @@ Samanera Monk, whose 2★ is barely the upgrade it must be, 2% more. Their 2★ 
 - **Bonus budget** (`npm run factions`): 4.8% a slot at three, inside; 3.7% at six, under the band from 4, as before.
 - **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 88, 42, 32% > 88, 41, 32%.
 - The match model and the bank of even matches were rebuilt.
+
+## Change: the Dragon Cult lives without its egg (2026-12-28)
+
+Asked for by the user: the cultists' abilities worked too much around the egg, which made them weak. All six passives did nothing without it, and once the dragon was out the mana meant for the egg was lost. Without the egg six
+cultists won 7% of their fights.
+
+- **Acolyte line**: an ally dying within 2 cells also heals the most hurt ally for 100% of his attack damage. (They are one of the five healing lines of spec 0170.)
+- **Ember Monk and Wyvern Rider lines**: attack 10, 12, 15% faster from the start; the hatch adds 20, 25, 35% (was 25, 30, 40, all of it at the hatch).
+- **Feeding is never lost**: once hatched, the dragon gets all the mana the egg would have had, so it breathes fire more often.
+- **The egg**: 660 health (was 440), and with two or three cultists each skill gives it 16 mana (was 13).
+- **Paid for by the dragons**: Drake 1080 health and 62 attack damage (was 1300, 75), and 0, 55, 185% more by stars (was 15, 90, 250); Great Dragon 1250 and 70 (was 1660, 94), and 0, 55, 185% (was 20, 100, 240).
+  The Flame Tongue's health and attack damage are back to 2190 and 160, or he broke the rarity ladder.
+
+| Fights won | Before | After |
+|---|---|---|
+| Every pair of factions (34,200 matches, ±1) | 49% | 54% |
+| The same at 1, 2, 3★ | 54, 48, 46% | 58, 54, 52% |
+| Teams of 6 with 2, 4, 6 cultists (2,400 fights each, ±2) | 29, 50, 56% | 36, 56, 67% |
+| The same without the egg | 19, 14, 7% | 21, 19, 11% |
+| The egg hatches with 2 cultists, at 1, 2, 3★ | 48, 59, 72% | 58, 69, 79% |
+
+- **Bonus budget** (`npm run factions`): 4.2, 5.1 and 5.2% a slot at two, four and six, all inside for the first time (was 2.9, 5.6 and 5.9).
+- **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3.
+- The match model and the bank of even matches were rebuilt.

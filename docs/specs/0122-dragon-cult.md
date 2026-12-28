@@ -89,3 +89,10 @@ skips `act()` and ignores `gainMana`.
 
 - The egg's sprite is small (20 pixels); a bigger egg or a hatch animation would read better.
 - Library: show the dragon each tier hatches into on the trait card.
+
+## Changed on 2026-12-28
+
+Asked for by the user, so the cultists are worth fielding without the egg. The numbers are in `docs/PLAN.md`.
+
+- **AC-3**: once the egg has hatched, everything that would feed it (casts, `feedEgg`, `drainMana` with `feed`) gives the dragon that mana instead.
+- **Devotion** (Acolyte line) also heals the most hurt ally. **Kindled** and **Wyrm Bond** give part of their attack speed from the start of the fight, with or without the egg.

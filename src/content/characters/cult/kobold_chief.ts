@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'dig_up_kobold_chief',
       name: 'Dig Up',
       description:
-        'Digs up {0.0.count} kobolds around the farthest enemy. Their hits feed the egg. He can have at most {0.0.max}, counting those from Tunnel Crew.',
+        'Digs up {0.0.count} kobolds around the farthest enemy. Their hits feed the egg or dragon. He can have at most {0.0.max}, counting those from Tunnel Crew.',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
@@ -111,7 +111,7 @@ export default defineCharacter({
       name: 'Tunnel Crew',
       role: 'Never digs alone.',
       description:
-        'Starts each fight with {0.0.0.count} kobold, whose hits feed the egg. A kobold that comes up takes {1.0.0.amount} mana from the enemy nearest it for the egg.',
+        'Starts each fight with {0.0.0.count} kobold, whose hits feed the egg or dragon. A kobold that comes up takes {1.0.0.amount} mana from the enemy nearest it for them.',
       triggers: [
         {
           trigger: 'onBattleStart',

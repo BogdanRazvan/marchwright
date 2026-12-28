@@ -89,7 +89,7 @@ export default defineCharacter({
     cast: {
       id: 'offering',
       name: 'Tithe',
-      description: 'Heals the most hurt ally for [heal:{0.0}] and feeds the egg {1.0.amount} mana.',
+      description: 'Heals the most hurt ally for [heal:{0.0}] and gives the egg or dragon {1.0.amount} mana.',
       steps: [
         {
           target: {
@@ -128,7 +128,7 @@ export default defineCharacter({
       name: 'Devotion',
       role: 'Mends the faithful and feeds the egg.',
       description:
-        'When an ally dies within {0.within} cells (even a summoned one), its last breath feeds the egg {0.0.0.amount} mana.',
+        'When an ally (or summon) dies within {0.within} cells, the most hurt ally [heal:heals {0.1.0}] and the egg or dragon gains {0.0.0.amount} mana.',
       triggers: [
         {
           trigger: 'onAllyDeath',
@@ -144,6 +144,10 @@ export default defineCharacter({
                   amount: 20,
                 },
               ],
+            },
+            {
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 100 } } }],
             },
           ],
         },

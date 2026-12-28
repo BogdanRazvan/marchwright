@@ -131,7 +131,8 @@ export default defineCharacter({
       name: 'Kindled',
       role: 'Burns hotter once the dragon is out.',
       description:
-        'Each enemy his ground burns feeds the egg. When it hatches, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and his hits add [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s] (of attack damage).',
+        'Attacks [buff:{stats.pct.attackSpeed}% faster]. Enemies his ground burns feed the egg or dragon. At the hatch, [buff:{0.0.0.buff.stats.pct.attackSpeed}% more] and his hits add [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s] (of attack damage).',
+      stats: { pct: { attackSpeed: 10 } },
       triggers: [
         {
           trigger: 'onEggHatch',
@@ -144,7 +145,7 @@ export default defineCharacter({
                   buff: {
                     id: 'kindled',
                     stacking: 'ignore',
-                    stats: { pct: { attackSpeed: 25 } },
+                    stats: { pct: { attackSpeed: 20 } },
                     triggers: [
                       {
                         trigger: 'onAttackHit',
