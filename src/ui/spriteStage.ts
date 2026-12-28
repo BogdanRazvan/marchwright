@@ -6,7 +6,10 @@
  */
 import { animLength, composeFrame } from '../art/sprites/compose';
 import { SPRITE_DEFS } from '../art/sprites';
+import { idleArea, type Box } from '../art/sprites/still';
+import { WOLF_FORMS } from '../art/sprites/units/moonbound';
 import { SPRITE_FPS, type SpriteDef, type SpriteRole } from '../art/sprites/types';
+import { nextStill, StillPool, type StillJob } from './stillPool';
 
 export const hasSprite = (unit: string): boolean => unit in SPRITE_DEFS;
 
@@ -20,8 +23,13 @@ function frameCanvas(def: SpriteDef, role: SpriteRole, index: number): HTMLCanva
   frames.set(def, byKey);
   let c = byKey.get(key);
   if (c) return c;
-  const f = composeFrame(def, role, index, 'player');
-  c = document.createElement('canvas');
+  c = canvasOf(composeFrame(def, role, index, 'player'));
+  byKey.set(key, c);
+  return c;
+}
+
+function canvasOf(f: { w: number; h: number; rgba: Uint8Array }): HTMLCanvasElement {
+  const c = document.createElement('canvas');
   c.width = f.w;
   c.height = f.h;
   const g = c.getContext('2d');
@@ -30,7 +38,6 @@ function frameCanvas(def: SpriteDef, role: SpriteRole, index: number): HTMLCanva
     img.data.set(f.rgba);
     g.putImageData(img, 0, 0);
   }
-  byKey.set(key, c);
   return c;
 }
 
@@ -47,32 +54,12 @@ function frameAt(def: SpriteDef, role: SpriteRole, tick: number): { index: numbe
   return { index: anim.frames.length - 1, done };
 }
 
-interface Box {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
 /** Keyed by the def, like the frames: a wolf is framed by its own size, not its man's. */
 const boxes = new WeakMap<SpriteDef, Box>();
 
-/** The idle loop's drawn area (union of its frames), which sets how a figure is framed. */
 function idleBox(def: SpriteDef): Box {
   let b = boxes.get(def);
-  if (b) return b;
-  b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  def.anims.idle.frames.forEach((_, i) => {
-    const f = composeFrame(def, 'idle', i, 'player');
-    for (let y = 0; y < f.h; y++)
-      for (let x = 0; x < f.w; x++) {
-        if (!f.rgba[(y * f.w + x) * 4 + 3]) continue;
-        b.x0 = Math.min(b.x0, x);
-        b.y0 = Math.min(b.y0, y);
-        b.x1 = Math.max(b.x1, x + 1);
-        b.y1 = Math.max(b.y1, y + 1);
-      }
-  });
-  boxes.set(def, b);
+  if (!b) boxes.set(def, (b = idleArea(def)));
   return b;
 }
 
@@ -153,7 +140,8 @@ let raf = 0;
 
 function draw(l: Live, now: number): void {
   const tick = Math.floor(((now - l.start) / 1000) * SPRITE_FPS);
-  const at = frameAt(l.def, l.role, l.animate ? tick : 0);
+  // A still never asks its def for the frames: that would build the whole sprite.
+  const at = l.animate ? frameAt(l.def, l.role, tick) : { index: 0, done: false };
   let index = at.index;
   if (at.done && l.role !== 'death') {
     l.role = 'idle';
@@ -233,32 +221,73 @@ export function spriteSpan(unit: string, size: number, wide = 1): { top: number;
 
 /**
  * How long one frame may spend on stills, in ms. A unit's first picture builds its whole sprite (about 45 ms), so
- * the library's hundreds of portraits come in over many frames instead of freezing the page.
+ * without workers a list of portraits comes in over many frames instead of freezing the page.
  */
 const STILL_BUDGET = 12;
 
-/**
- * The stills to draw this frame: those on screen that are not drawn yet, until `budget` ms are spent; always
- * at least one, so a slow computer still gets through them.
- */
-export function drawStills<
-  T extends { readonly seen: boolean; readonly animate: boolean; readonly drawnKey: string },
->(figures: Iterable<T>, drawOne: (l: T) => void, clock: () => number, budget = STILL_BUDGET): void {
+/** Draws the figures that `can` be drawn now until `budget` ms are spent; always at least one. */
+export function drawStills<T>(
+  figures: Iterable<T>,
+  can: (l: T) => boolean,
+  drawOne: (l: T) => void,
+  clock: () => number,
+  budget = STILL_BUDGET,
+): void {
   const from = clock();
   for (const l of figures) {
-    if (!l.seen || l.animate || l.drawnKey !== '') continue;
+    if (!can(l)) continue;
     drawOne(l);
     if (clock() - from >= budget) return;
   }
 }
 
-function loop(now: number): void {
-  for (const l of live) if (l.seen && l.animate) draw(l, now);
+/** Fewer unbuilt stills than this are built on the page: starting workers would take longer. */
+const WORTH_WORKERS = 12;
+
+const pool = new StillPool<SpriteDef>((def, still) => {
+  boxes.set(def, still.box);
+  const byKey = frames.get(def) ?? new Map<string, HTMLCanvasElement>();
+  frames.set(def, byKey);
+  if (!byKey.has('idle|0')) byKey.set('idle|0', canvasOf(still));
+});
+
+const isBuilt = (def: SpriteDef, role: SpriteRole): boolean =>
+  boxes.has(def) && frames.get(def)?.has(`${role}|0`) === true;
+
+/** What a worker is told to build `def`; null for a def it could not find by name. */
+function jobOf(def: SpriteDef): StillJob | null {
+  if (SPRITE_DEFS[def.unit] === def) return { unit: def.unit, wolf: false };
+  return WOLF_FORMS[def.unit] === def ? { unit: def.unit, wolf: true } : null;
+}
+const waits = (l: Live): boolean => !l.animate && l.drawnKey === '' && !isBuilt(l.def, l.role);
+const forWorker = (l: Live): boolean =>
+  waits(l) && l.role === 'idle' && !pool.isBuilding(l.def) && jobOf(l.def) !== null;
+
+function stills(now: number): void {
+  let waiting = 0;
+  for (const l of live) if (waits(l)) waiting++;
+  if (waiting >= WORTH_WORKERS) pool.start();
+  pool.feed(() => {
+    const l = nextStill(live, forWorker);
+    const job = l && jobOf(l.def);
+    return l && job ? { key: l.def, job } : undefined;
+  });
+  // What is built is painted even off screen, so it is there when scrolled to. The page builds what is on
+  // screen itself while the workers load, and whatever they cannot.
   drawStills(
     live,
+    (l) =>
+      !l.animate &&
+      l.drawnKey === '' &&
+      (isBuilt(l.def, l.role) || (l.seen && !(pool.running && l.role === 'idle' && jobOf(l.def) !== null))),
     (l) => draw(l, now),
     () => performance.now(),
   );
+}
+
+function loop(now: number): void {
+  for (const l of live) if (l.seen && l.animate) draw(l, now);
+  stills(now);
   raf = live.size ? requestAnimationFrame(loop) : 0;
 }
 
@@ -283,7 +312,7 @@ export function attachSprite(
   const watched = typeof IntersectionObserver === 'function';
   const animate = opts.animate ?? true;
   // A still whose picture is ready shows at once; one that must be built waits for its turn on screen.
-  const ready = animate || frames.get(def)?.has(`${opts.role ?? 'idle'}|0`) === true;
+  const ready = animate || isBuilt(def, opts.role ?? 'idle');
   const l: Live = {
     canvas,
     def,

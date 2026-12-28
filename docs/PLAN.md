@@ -6599,3 +6599,9 @@ Asked for by the user: give the pit's wager a purse and finish the open points a
 Asked for by the user. The library drew all of its about 390 portraits before it could appear, and a unit's first picture builds every animation it has (about 45 ms each): the page froze for 18.4 s. Still portraits
 (`src/ui/spriteStage.ts`) are now drawn only when on screen, 12 ms a frame and at least one, so the library opens in about 0.4 s and its first screen of 25 units is filled after 1.5 s (dev server). Pictures already
 drawn show at once. `tests/stillPortraits.test.ts` covers the budget.
+
+## Change: the library builds the rest of its portraits in the background (2026-12-28)
+
+Asked for by the user. Up to three workers (`src/ui/still.worker.ts`, `src/ui/stillPool.ts`) build the still portraits: those on screen first, then on down the list from there, then what is above. Each is painted as soon as it
+is built, so scrolling finds it ready. In a production build the first screen is filled after 1 s and all 387 portraits after 10 s. The workers start for 12 or more unbuilt stills and stop after 10 s with nothing to do; until they
+have loaded, or if one breaks, the page draws what is on screen itself.
