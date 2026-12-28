@@ -13,7 +13,7 @@ import type { UnitInspect } from '../../render3d/types';
 import { effectView } from '../effectInfo';
 import { neverAttacks, statLines } from '../format';
 import { gameCtx as ctx } from '../store';
-import { usedSkills } from './BossBar';
+import { usedSkills } from './bossFight';
 import { PassiveTag } from './PassiveTag';
 import { HiddenSkills, ItemIcon, RarityTag, SpellTag, StarTag, TraitBadge, UnitPortrait } from './info';
 

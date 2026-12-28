@@ -3446,67 +3446,10 @@ h3 {
   font-family: var(--font-display);
   font-size: 22px;
 }
-/* An act boss's health (spec 0153): one wide bar under the rail, notched where its next skills join. */
-.boss-bar {
-  position: absolute;
-  top: 78px;
-  left: 50%;
-  width: 720px;
-  padding: 6px 16px 10px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.boss-bar-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 4px;
-  color: var(--pm-ink);
-}
-.boss-bar-head b {
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 400;
-}
-.boss-bar-hp {
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.boss-bar-track {
-  position: relative;
-  height: 16px;
-  overflow: hidden;
-  border: 1.5px solid var(--pm-ink);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--pm-ink) 14%, var(--pm-paper-hi));
-}
-.boss-bar-fill,
-.boss-bar-shield {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  transition: width 0.12s linear;
-}
-.boss-bar-fill {
-  left: 0;
-  background: var(--pm-red);
-}
-.boss-bar-shield {
-  background: #7d94a8;
-}
-.boss-bar-notch {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--pm-ink);
-  box-shadow: 0 0 0 1px var(--pm-paper-hi);
-}
 /* A boss's skill joins: its name, for a moment. It moves only when motion is welcome. */
 .boss-banner {
   position: absolute;
-  top: 158px;
+  top: 84px;
   left: 50%;
   padding: 8px 40px 10px;
   transform: translateX(-50%);

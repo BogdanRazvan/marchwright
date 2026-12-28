@@ -16,7 +16,7 @@ import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
-import { BossBanner, BossBar, bossOfFight, updateBossBar, useBanners } from '../components/BossBar';
+import { BossBanner, bossOfFight, useBanners } from '../components/bossFight';
 import { DamageMeter } from '../components/DamageMeter';
 import { MenuButton } from '../components/MenuButton';
 import { SoundControl } from '../components/SoundControl';
@@ -67,9 +67,6 @@ export function BattleScreen() {
     view.current?.select(null);
     setPicked(null);
   }, []);
-  // The boss's health changes many times a second: it is written straight to the DOM through a ref, so
-  // the screen (and its synergy chips) doesn't re-render on every tick.
-  const bossBar = useRef<HTMLDivElement>(null);
   const { shown: banner, push: pushBanner, clear: clearBanners } = useBanners();
   // The damage report follows the playback tick through its own listeners (it re-renders a few times
   // a second, not the whole screen every tick).
@@ -131,7 +128,6 @@ export function BattleScreen() {
       bv.shakeScale = st.screenShake ? 1 : 0;
       bv.showNumbers = st.damageNumbers;
       bv.setSpeed(st.battleSpeed);
-      bv.onBoss = (hp, max, shield) => updateBossBar(bossBar.current, hp, max, shield);
       bv.onSelect = setPicked;
       // The lineups stand on the board while the fight is simulated (spec 0070 E).
       const input = inputRef.current;
@@ -260,8 +256,6 @@ export function BattleScreen() {
     return () => window.clearTimeout(t);
   }, [done, menuOpen, dispatch, hoardLost]);
 
-  const boss = useMemo(() => bossOfFight(result), [result]);
-
   if (!run || !phase || !traits) return null;
 
   const node = run.map.nodes[phase.node];
@@ -338,7 +332,6 @@ export function BattleScreen() {
             <SoundControl />
           </div>
         </div>
-        {boss && <BossBar ref={bossBar} def={boss} />}
         {banner && <BossBanner key={banner.id} text={banner.text} />}
         <div className="battle-synergies player">
           <TraitChips

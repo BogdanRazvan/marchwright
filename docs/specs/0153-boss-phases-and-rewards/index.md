@@ -49,7 +49,7 @@ common item. Floors 1 to 14 of acts 2 and 3 are harder, to make up for both.
   used, a skill shows in the battle inspector.
 
 *Seeing it*
-- **AC-10**: A boss battle shows a wide health bar at the top with the boss's name, health, shield and a notch
+- **AC-10** (dropped 2026-12-28, the user did not need the bar; the boss keeps the bar over its head): A boss battle shows a wide health bar at the top with the boss's name, health, shield and a notch
   at 66% and 33%. When a skill joins, its name shows as a banner for 1.5 seconds of real time at any fight speed,
   the opening skill's at its first use. The fight never pauses. Banners queue. Skipping the fight shows none. With
   reduced motion on, a banner appears and goes without moving.

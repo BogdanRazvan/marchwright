@@ -702,8 +702,6 @@ export class BattleView3D {
   showNumbers = true;
   /** Each event as it plays live (not on a skip), with where it happens on screen, -1 left .. 1 right (spec 0041). */
   onCue: ((e: BattleEvent, pan: number) => void) | null = null;
-  /** The enemy's act boss (spec 0153): health, most health and shield, a few times a second. */
-  onBoss: ((hp: number, maxHp: number, shield: number) => void) | null = null;
   /**
    * A click on a unit (its uid) or on empty ground (null). While set, units can be picked: the
    * cursor shows a hand over them and the picked one wears a gold ring.
@@ -869,7 +867,6 @@ export class BattleView3D {
   private readonly lastShotTick = new Map<number, number>();
   /** Floating numbers per unit: how many are up right now, so new ones fan out instead of stacking. */
   private readonly numStack = new Map<number, { n: number; at: number }>();
-  private bossAt = 0;
   private markSelected: number | null = null;
   private markTargets: readonly number[] = [];
   private markLine: readonly number[] = [];
@@ -1754,7 +1751,6 @@ export class BattleView3D {
     this.onBossSkill = null;
     this.onCue = null;
     this.onProgress = null;
-    this.onBoss = null;
     cancelAnimationFrame(this.raf);
     if (this.counted) liveViews--;
     this.counted = false;
@@ -2446,11 +2442,6 @@ export class BattleView3D {
     }
     this.layoutOverlay();
     if (this.lineup) this.layoutLineup(now);
-    else if (now - this.bossAt > 120 && this.onBoss) {
-      this.bossAt = now;
-      const boss = [...this.units.values()].find((u) => u.team === 'enemy' && u.def.bossSkills);
-      if (boss) this.onBoss(boss.alive ? boss.hp : 0, boss.maxHp, boss.alive ? boss.shield : 0);
-    }
 
     if (r && !this.ended) {
       const tick = Math.min(Math.floor(this.cursor), r.ticks);

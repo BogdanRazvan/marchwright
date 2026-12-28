@@ -7091,3 +7091,31 @@ his shield. `npm run power`, against cost peers: Bone Priest 0.04 → 0.04, Bone
 ## Change: the Barrow Host's bonus says its skeletons crumble (2026-12-28)
 
 Asked for by the user. Both tiers now say that skeletons lose 5% of their max health every second, read from the Risen Guard's own data. Text only.
+
+## Change: no boss health bar at the top of the fight (2026-12-28)
+
+Asked for by the user. The wide bar of spec 0153 (AC-10) is gone; the boss keeps the health bar over its head, like every unit. The banner that
+names a boss's new skill stays, moved up into the bar's place.
+
+## Change: poison is one fixed ailment, and the Plague Bearer line lives off it (2026-12-28)
+
+Asked for by the user. Every poison stack deals 25 magic damage a second (`ailments.poison.dps`), whoever added it. A unit holds 20 at most (was 12),
+and all of them end 4 seconds after the last new one. Every source now says only how many stacks it adds, and texts read "2 poison stacks".
+
+- **Plague Flask** deals no damage of its own: it adds 2 stacks, every stack on the target then deals 35 a second until the poison ends (`worsen`),
+  and the poison spreads as before, copies at 35 too.
+- **Corpse Burst** adds 1 stack an attack; the Plague Lord's also reaches the enemies next to the target (it added 2 to the target alone).
+- **Pestilent** attacks 0.95 times a second, was 0.8, and the Plague Lord 1, so that evolving never slows him.
+- **Other sources**, by stacks: Thornweaver 1, 1 and 1 more when entangled (3, 1, 2 before, of 9 each); Thornking 5, 2 and 4; Daoist, Dao Master,
+  Ghast's bone pile and the Hollow King's Rot Mist 2. The Venom Vial, Plague Censer and Hydra Fang work every 2nd attack; the Censer gives 20 attack
+  damage, was 8.
+- **Paid for elsewhere**: attack damage and health of the Plague Bearer line and Thornweaver, attack damage of Thornking and the Wraith Archer, both a little on
+  Briarmage. Before that the Plague Lord stood at 1.15 and Thornweaver at 1.27.
+
+| `npm run power`, against cost peers | Before | After |
+|---|---|---|
+| Plague Bearer, Pestilent, Plague Lord | -0.24, 0.13, -0.03 | 0.11, 0.19, 0.19 |
+| Thornweaver, Briarmage, Thornking | 0.28, 0.13, 0.22 | 0.21, 0.24, 0.19 |
+| Bone Archer, Deadeye, Wraith Archer | -0.04, 0.07, 0.14 | 0.18, 0.20, 0.16 |
+
+`npm run items` (2 seeds, against their tier): Venom Vial -0.08 → 0.09, Plague Censer 0.11 → 0.00, Hydra Fang 0.33 → 0.15.
