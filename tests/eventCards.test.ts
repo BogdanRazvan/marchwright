@@ -220,4 +220,13 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     );
     expect(l.pays.map((p) => p.text)).toEqual(['A random common item']);
   });
+
+  it('a sealed crate hides what it holds, and shows it once looked into (2026-12-28)', () => {
+    const wolf = choice('Open the long crate: something rattles inside', [{ kind: 'health', amount: -12 }]);
+    const shut = { ...wolf, sealed: true };
+    expect(choiceLedger(shut, names)).toEqual({ pays: [], gets: [], wins: [], loses: [], said: false });
+    expect(choiceCard(shut)).toMatchObject({ kind: 'Crate', detail: 'Something rattles inside' });
+    expect(choiceCard(shut).icon).not.toBe('lock');
+    expect(choiceLedger({ ...wolf, sealed: false }, names).pays.map((l) => l.text)).toEqual(['12 health']);
+  });
 });

@@ -23,7 +23,8 @@ export function choiceKind(c: EventChoice): { kind: string; icon: IconName } {
   const has = (k: EventChoice['outcomes'][number]['kind']) => c.outcomes.some((o) => o.kind === k);
   if (has('fight') || has('challenge')) return { kind: 'Fight', icon: 'swords' };
   // Spec 0109.
-  if (c.sealed !== undefined) return { kind: 'Crate', icon: c.sealed ? 'lock' : 'unlock' };
+  // No padlock: it reads as a card you can't play, and a crate can always be opened.
+  if (c.sealed !== undefined) return { kind: 'Crate', icon: 'token' };
   if (has('gamble')) return { kind: 'Gamble', icon: 'reroll' };
   if (has('peek')) return { kind: 'Scout', icon: 'book' };
   if (has('sellPicked')) return { kind: 'Transfer', icon: 'coin' };
@@ -330,6 +331,8 @@ export function choiceLedger(
   const gets: LedgerLine[] = [];
   const wins: LedgerLine[] = [];
   const loses: LedgerLine[] = [];
+  // A sealed crate keeps what it holds to itself: the card shows only its hint.
+  if (c.sealed) return { pays, gets, wins, loses, said: false };
   if (c.pay) pays.push({ text: `${c.pay} gold`, icon: 'coin' });
   const risked = c.risk !== undefined;
   sortOutcomes(c.outcomes, names, pays, gets, risked, names.fights);

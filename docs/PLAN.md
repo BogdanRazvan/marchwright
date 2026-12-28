@@ -6701,3 +6701,8 @@ Asked for by the user, as "a very minor nerf": the Legion won 8 points more than
 - **Bonus budget** (`npm run factions`): 4.2% a slot (was 4.5, band from 4), so the bonus has little room left: a further cut should come from the units.
 - **Difficulty** (`npm run gauntlet`): the user's warbands against the bosses of acts 1, 2, 3: 89, 42, 40% > 89, 42, 42%.
 - The match model and the bank of even matches were rebuilt; the bank proved 8 matches of one a side with items, not 12.
+
+## Change: sealed crates keep their secret (2026-12-28)
+
+Reported by the user. The cards of the Sealed Crates event listed what each crate held (12 health, a combined item, 15 gold), so there was nothing to guess and the Marksman's look was worth nothing. A sealed card now shows only
+its hint ("Something rattles inside"); the crate a Marksman looked into shows its contents. The padlock on the cards is gone: it read as "you can't pick this", while any crate can be opened. No rule change.
