@@ -6033,6 +6033,12 @@ h3 {
   font-weight: 800;
   white-space: nowrap;
 }
+.kw-long {
+  white-space: normal;
+}
+.kw-head {
+  white-space: nowrap;
+}
 .kw-i {
   margin-right: 2px;
   font-weight: 400;
