@@ -696,9 +696,7 @@ export class BattleView3D {
   showNumbers = true;
   /** Each event as it plays live (not on a skip), with where it happens on screen, -1 left .. 1 right (spec 0041). */
   onCue: ((e: BattleEvent, pan: number) => void) | null = null;
-  /** Each team's remaining strength (health plus shields over total health, 0..1), a few times a second. */
-  onTeams: ((player: number, enemy: number) => void) | null = null;
-  /** The enemy's act boss (spec 0153): health, most health and shield, at the same pace. */
+  /** The enemy's act boss (spec 0153): health, most health and shield, a few times a second. */
   onBoss: ((hp: number, maxHp: number, shield: number) => void) | null = null;
   /**
    * A click on a unit (its uid) or on empty ground (null). While set, units can be picked: the
@@ -865,7 +863,7 @@ export class BattleView3D {
   private readonly lastShotTick = new Map<number, number>();
   /** Floating numbers per unit: how many are up right now, so new ones fan out instead of stacking. */
   private readonly numStack = new Map<number, { n: number; at: number }>();
-  private teamsAt = 0;
+  private bossAt = 0;
   private markSelected: number | null = null;
   private markTargets: readonly number[] = [];
   private markLine: readonly number[] = [];
@@ -1750,7 +1748,6 @@ export class BattleView3D {
     this.onBossSkill = null;
     this.onCue = null;
     this.onProgress = null;
-    this.onTeams = null;
     this.onBoss = null;
     cancelAnimationFrame(this.raf);
     if (this.counted) liveViews--;
@@ -2443,18 +2440,10 @@ export class BattleView3D {
     }
     this.layoutOverlay();
     if (this.lineup) this.layoutLineup(now);
-    else if (now - this.teamsAt > 120 && this.onTeams) {
-      this.teamsAt = now;
-      const sum = { player: [0, 0], enemy: [0, 0] };
-      for (const u of this.units.values()) {
-        const t = sum[u.team];
-        t[0] = (t[0] ?? 0) + Math.max(0, u.alive ? u.hp + u.shield : 0);
-        t[1] = (t[1] ?? 0) + u.maxHp;
-      }
-      const f = (x: number[]): number => ((x[1] ?? 0) > 0 ? Math.min(1, (x[0] ?? 0) / (x[1] ?? 1)) : 0);
-      this.onTeams(f(sum.player), f(sum.enemy));
+    else if (now - this.bossAt > 120 && this.onBoss) {
+      this.bossAt = now;
       const boss = [...this.units.values()].find((u) => u.team === 'enemy' && u.def.bossSkills);
-      if (boss) this.onBoss?.(boss.alive ? boss.hp : 0, boss.maxHp, boss.alive ? boss.shield : 0);
+      if (boss) this.onBoss(boss.alive ? boss.hp : 0, boss.maxHp, boss.alive ? boss.shield : 0);
     }
 
     if (r && !this.ended) {

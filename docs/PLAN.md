@@ -6742,6 +6742,11 @@ Asked for by the user, after the Shield Wall cut: all 18 Legion units have 3% le
 - **Difficulty** (`npm run gauntlet`, both with the bosses' new resistance to control): the user's warbands against the bosses of acts 1, 2, 3: 89, 43, 32% > 88, 42, 32%.
 - The match model and the bank of even matches were rebuilt.
 
+## Change: no strength bars in the battle's top bar (2026-12-28)
+
+Asked for by the user: the "Your warband vs Enemy" bars are gone from the middle of the battle's top bar, and the space stays empty. The title
+stays on the left and the controls on the right. A boss's own health bar, under the top bar, is unchanged.
+
 ## Change: the Eastern Dynasty's 1★ units buffed slightly (2026-12-28)
 
 Asked for by the user: at 1★ the Dynasty won the fewest fights of any faction. Genin, Ashigaru, Ofuda Scribe and Rikishi have 5% more health and attack damage; the Dao Initiate, the strongest 1★ of his rarity, and the

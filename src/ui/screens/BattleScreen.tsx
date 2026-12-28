@@ -32,7 +32,7 @@ const MINIGAME_TITLES: Record<string, string> = {
 /**
  * Plays back the battle stored in the run. The outcome is already decided by the core; the
  * events are re-simulated from the stored input (deterministic) and handed to the renderer.
- * The fight fills the window; the title, strength bars, synergies and controls float over its
+ * The fight fills the window; the title, synergies and controls float over its
  * edges, clear of the board.
  */
 /** The battle bar on a siege fight (spec 0104): "Siege: the wall (1 of 3)". */
@@ -59,9 +59,8 @@ export function BattleScreen() {
     view.current?.select(null);
     setPicked(null);
   }, []);
-  // Team strength changes many times a second: it is written straight to the DOM through a ref, so
+  // The boss's health changes many times a second: it is written straight to the DOM through a ref, so
   // the screen (and its synergy chips) doesn't re-render on every tick.
-  const teamBars = useRef<HTMLDivElement>(null);
   const bossBar = useRef<HTMLDivElement>(null);
   const { shown: banner, push: pushBanner, clear: clearBanners } = useBanners();
   // The damage report follows the playback tick through its own listeners (it re-renders a few times
@@ -124,7 +123,6 @@ export function BattleScreen() {
       bv.shakeScale = st.screenShake ? 1 : 0;
       bv.showNumbers = st.damageNumbers;
       bv.setSpeed(st.battleSpeed);
-      bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
       bv.onBoss = (hp, max, shield) => updateBossBar(bossBar.current, hp, max, shield);
       bv.onSelect = setPicked;
       // The lineups stand on the board while the fight is simulated (spec 0070 E).
@@ -279,14 +277,13 @@ export function BattleScreen() {
       )}
       {phase.input.weather && <div className={`weather-layer ${phase.input.weather}`} aria-hidden="true" />}
       <div className="battle-hud">
-        {/* Spec 0086: one rail along the top: the fight, who is winning, and every control. */}
+        {/* Spec 0086: one rail along the top: the fight on the left, every control on the right. */}
         <div className="battle-rail plate">
           <div className={`battle-title ${kind}`}>
             <span className="bt-kind">{label}</span>
             <span className="bt-floor">Floor {node?.floor}</span>
           </div>
           {phase.fightEvent && <FightEventChip ev={phase.fightEvent} />}
-          <TeamBars ref={teamBars} />
           <div className="battle-controls">
             <div className="speed-group" role="group" aria-label="Speed">
               {([1, 4] as const).map((s) => (
@@ -370,32 +367,5 @@ function PauseGlyph({ paused }: { paused: boolean }) {
         </>
       )}
     </svg>
-  );
-}
-
-function updateTeamBars(el: HTMLDivElement | null, player: number, enemy: number): void {
-  if (!el) return;
-  const pct = (x: number): string => `${Math.round(x * 100)}%`;
-  el.hidden = false;
-  el.setAttribute('aria-label', `Your warband ${pct(player)}, enemy ${pct(enemy)}`);
-  const [p, e] = el.querySelectorAll<HTMLElement>('.tb-fill');
-  if (p) p.style.width = pct(player);
-  if (e) e.style.width = pct(enemy);
-}
-
-/** Who is winning: each side's remaining health (and shields), meeting in the middle. */
-function TeamBars({ ref }: { ref: React.Ref<HTMLDivElement> }) {
-  return (
-    <div ref={ref} className="team-bars" role="img" aria-label="Team strength" hidden>
-      <span className="tb-name player">Your warband</span>
-      <div className="tb-track player">
-        <div className="tb-fill" style={{ width: '100%' }} />
-      </div>
-      <span className="tb-vs">vs</span>
-      <div className="tb-track enemy">
-        <div className="tb-fill" style={{ width: '100%' }} />
-      </div>
-      <span className="tb-name enemy">Enemy</span>
-    </div>
   );
 }
