@@ -6593,3 +6593,9 @@ Asked for by the user: give the pit's wager a purse and finish the open points a
 - **Act 2 and 3 bosses are otherwise left alone.** The low average (about 40%) comes from the warband with fewer items, which wins none. The strong ones win about 73% in act 2 and 60% in act 3, close to the 70 and
   60% wanted, but they differ a lot: no warlord 25% and 82%, quartermaster 100% and 30%.
 - The bridge row leaves out the Blade option, which needs three Blades. Trading a unit away reads weak only because the test gave away the strongest unit, so those cards were not changed.
+
+## Change: the character library opens at once (2026-12-28)
+
+Asked for by the user. The library drew all of its about 390 portraits before it could appear, and a unit's first picture builds every animation it has (about 45 ms each): the page froze for 18.4 s. Still portraits
+(`src/ui/spriteStage.ts`) are now drawn only when on screen, 12 ms a frame and at least one, so the library opens in about 0.4 s and its first screen of 25 units is filled after 1.5 s (dev server). Pictures already
+drawn show at once. `tests/stillPortraits.test.ts` covers the budget.

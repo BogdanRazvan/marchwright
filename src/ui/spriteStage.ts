@@ -231,8 +231,34 @@ export function spriteSpan(unit: string, size: number, wide = 1): { top: number;
   return { top: Math.max(0, (oy + box.y0 * s) / dpr), bottom: Math.min(c, oy + box.y1 * s) / dpr };
 }
 
+/**
+ * How long one frame may spend on stills, in ms. A unit's first picture builds its whole sprite (about 45 ms), so
+ * the library's hundreds of portraits come in over many frames instead of freezing the page.
+ */
+const STILL_BUDGET = 12;
+
+/**
+ * The stills to draw this frame: those on screen that are not drawn yet, until `budget` ms are spent; always
+ * at least one, so a slow computer still gets through them.
+ */
+export function drawStills<
+  T extends { readonly seen: boolean; readonly animate: boolean; readonly drawnKey: string },
+>(figures: Iterable<T>, drawOne: (l: T) => void, clock: () => number, budget = STILL_BUDGET): void {
+  const from = clock();
+  for (const l of figures) {
+    if (!l.seen || l.animate || l.drawnKey !== '') continue;
+    drawOne(l);
+    if (clock() - from >= budget) return;
+  }
+}
+
 function loop(now: number): void {
-  for (const l of live) if (l.seen && (l.animate || l.drawnKey === '')) draw(l, now);
+  for (const l of live) if (l.seen && l.animate) draw(l, now);
+  drawStills(
+    live,
+    (l) => draw(l, now),
+    () => performance.now(),
+  );
   raf = live.size ? requestAnimationFrame(loop) : 0;
 }
 
@@ -254,19 +280,23 @@ export function attachSprite(
 ): SpriteFigure {
   const def = opts.def ?? SPRITE_DEFS[unit];
   if (!def) throw new Error(`no sprite for ${unit}`);
+  const watched = typeof IntersectionObserver === 'function';
+  const animate = opts.animate ?? true;
+  // A still whose picture is ready shows at once; one that must be built waits for its turn on screen.
+  const ready = animate || frames.get(def)?.has(`${opts.role ?? 'idle'}|0`) === true;
   const l: Live = {
     canvas,
     def,
     role: opts.role ?? 'idle',
     start: performance.now(),
-    animate: opts.animate ?? true,
+    animate,
     fill: opts.fill ?? DEFAULT_FILL,
     crop: opts.whole ? 0 : cropOf(def),
     snug: opts.snug ?? false,
     drawnKey: '',
     w: -1,
     h: -1,
-    seen: true,
+    seen: ready || !watched,
   };
   live.add(l);
   const ro = new ResizeObserver((entries) => {
@@ -274,18 +304,16 @@ export function attachSprite(
     l.w = box ? box.width : -1;
     l.h = box ? box.height : -1;
     l.drawnKey = '';
-    if (!l.animate) draw(l, performance.now());
   });
   ro.observe(canvas);
-  const io =
-    typeof IntersectionObserver === 'function'
-      ? new IntersectionObserver((entries) => {
-          const e = entries[entries.length - 1];
-          if (e) l.seen = e.isIntersecting;
-        })
-      : null;
+  const io = watched
+    ? new IntersectionObserver((entries) => {
+        const e = entries[entries.length - 1];
+        if (e) l.seen = e.isIntersecting;
+      })
+    : null;
   io?.observe(canvas);
-  draw(l, performance.now());
+  if (ready) draw(l, performance.now());
   if (!raf) raf = requestAnimationFrame(loop);
   return {
     play(role) {
