@@ -33,9 +33,8 @@ existing movement rules for those stay as they were.
   falls; a team that fielded no king keeps it.
 - **AC-5**: A pawn with `promotePct` that reaches the enemy back row becomes a queen piece and gains that much
   health and attack damage (the Pawn line's passive, with or without the trait).
-- **AC-6**: A king piece with `noAttack` never attacks and never walks at an enemy; it still casts and its aura still
-  works. It holds its square while an ally is within `keepWithin` cells, else walks to the nearest one. Its panels list
-  no attack stats and the Library offers no attack animation.
+- **AC-6**: A king piece with `noAttack` never attacks and never walks; it still casts and its aura still works. Only a
+  push, a pull or a swap moves it. Its panels list no attack stats and the Library offers no attack or run animation.
 - **AC-7**: The `diagonals` target kind picks the units on both diagonals through the owner's current target.
 - **AC-8**: Each line's active and passive works in battle (`tests/chessCourt.test.ts`).
 - **AC-9**: 18 sprites in carved ivory or ebony (`FACTION_LOOKS`), none of another faction's marks; no two read as

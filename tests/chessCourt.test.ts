@@ -196,21 +196,14 @@ describe('the Chess Court lines', () => {
     expect(new Set(shields.map((s) => s.target)).size).toBe(2);
   });
 
-  it('the King line never walks at an enemy: alone he holds his square, with allies he keeps one within 2 cells', () => {
+  it('the King line never moves nor attacks, alone or with his allies far away', () => {
     for (const id of ['prince', 'regent', 'the_king']) {
       const alone = fight([setup(id, 3, 6)], [setup('t_dummy', 3, 0, still)]);
-      expect(moves(alone, uidOf(alone, id)), id).toHaveLength(0);
-
-      const near = fight([setup(id, 3, 6), setup('t_dummy', 5, 7, still)], [setup('t_dummy', 3, 0, still)]);
-      expect(moves(near, uidOf(near, id)), id).toHaveLength(0);
-
       const far = fight([setup(id, 3, 7), setup('t_dummy', 3, 4, still)], [setup('t_dummy', 3, 3, still)]);
-      expect(
-        moves(far, uidOf(far, id)).map((m) => m.to.y),
-        id,
-      ).toEqual([6]);
-      for (const r of [alone, near, far])
+      for (const r of [alone, far]) {
+        expect(moves(r, uidOf(r, id)), id).toHaveLength(0);
         expect(eventsOf(r, 'attack').filter((a) => a.uid === uidOf(r, id))).toHaveLength(0);
+      }
     }
   });
 

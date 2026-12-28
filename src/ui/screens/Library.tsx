@@ -89,11 +89,13 @@ function SpriteStage({ def, form, onForm }: { def: UnitDef; form: Form; onForm: 
         />
       </div>
       <div className="lib-anims speed-group" role="group" aria-label="Animations">
-        {SPRITE_CLIPS.filter((c) => c.role !== 'attack' || !neverAttacks(def)).map((c) => (
-          <button key={c.role} className="seg" onClick={() => fig.current?.play(c.role)}>
-            {c.label}
-          </button>
-        ))}
+        {SPRITE_CLIPS.filter((c) => (c.role !== 'attack' && c.role !== 'run') || !neverAttacks(def)).map(
+          (c) => (
+            <button key={c.role} className="seg" onClick={() => fig.current?.play(c.role)}>
+              {c.label}
+            </button>
+          ),
+        )}
       </div>
     </div>
   );

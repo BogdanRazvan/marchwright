@@ -6847,3 +6847,11 @@ Still 5 factions. Player bot, 81 to 85 runs each, about ±6:
 | 3★ units on floor 45 | 6.9 | 7.4 | 7.3 | 7.1 | 6.7 |
 
 Before, 57% of the recruit cards on floor 45 were of finished lines. A new line joining for each finished one gave the same 53% as 22 lines, with a rule more to explain. Saved runs keep the pool they started with.
+## Change: the Prince line never moves (2026-12-28)
+
+Asked for by the user: the Prince, Regent and King stay on the square they start on for the whole fight, allies near or not (`keepWithin` is gone). Where you place him now matters. Enemies can still push or pull him, and an ally can still swap places with him.
+The Library has no Run button for them.
+
+- **Balance**: Chess Court wins 44.0% over every pair of factions (34,200 matches, ±1), was 44.1%, so his numbers stay.
+- **Difficulty** (`npm run gauntlet`): unchanged, 88, 41, 32% against the bosses of acts 1, 2, 3. The rarity ladder holds.
+- The match model and the bank of even matches were rebuilt.

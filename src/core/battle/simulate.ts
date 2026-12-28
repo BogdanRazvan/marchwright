@@ -2702,7 +2702,7 @@ class Battle {
     if (t < u.sleepUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
     if (u.def.passive?.piece?.noAttack) {
-      this.reign(u, u.def.passive.piece.keepWithin);
+      this.reign(u);
       return;
     }
 
@@ -2789,24 +2789,12 @@ class Battle {
     this.moveToward(u);
   }
 
-  /**
-   * The turn of a unit that never attacks (the King, spec 0127): it has no target. It casts when its mana is full,
-   * and holds its square while an ally stands within `keepWithin` cells; else it walks to the nearest one.
-   */
-  reign(u: Unit, keepWithin: number): void {
-    const t = this.tick;
+  /** The turn of a unit that never attacks nor walks (the King, spec 0127): no target, only its cast when its mana is full. */
+  reign(u: Unit): void {
     u.target = null;
     const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
-    if (castsLeft && t >= u.silenceUntil && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana) {
+    if (castsLeft && this.tick >= u.silenceUntil && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana)
       this.cast(u, false);
-      return;
-    }
-    if (t < u.rootUntil || u.stats.moveSpeed <= 0 || t < u.travelUntil) return;
-    const ally = this.nearestOf(
-      u,
-      this.alliesOf(u).filter((o) => o !== u),
-    );
-    if (ally && cheb(u.cell, ally.cell) > keepWithin) this.moveToward(u, ally, 1, keepWithin);
   }
 
   /**

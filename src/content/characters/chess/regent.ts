@@ -129,8 +129,8 @@ export default defineCharacter({
       name: 'Royal Presence',
       role: 'He never strikes a blow. He never has to.',
       description:
-        'He never attacks: he stays by his allies and gains {stats.flat.manaRegen} mana a second. Allies within {0.0.target.radius} cells of him have [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage].',
-      piece: { kind: 'king', noAttack: true, keepWithin: 2 },
+        'He never moves or attacks, but gains {stats.flat.manaRegen} mana a second. Allies within {0.0.target.radius} cells of him have [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage].',
+      piece: { kind: 'king', noAttack: true },
       stats: { flat: { manaRegen: 9 } },
       triggers: [
         {
