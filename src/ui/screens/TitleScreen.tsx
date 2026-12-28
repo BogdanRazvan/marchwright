@@ -375,7 +375,7 @@ export function TitleScreen() {
                 value={seed}
                 inputMode="numeric"
                 onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder="random"
+                placeholder="None"
                 aria-label="Seed for a new run, optional"
               />
             </label>
